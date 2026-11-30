@@ -129,16 +129,16 @@ Interface, checkpoints and delegation policy: [ADR-014](../adr/ADR-014-harness-i
 
 ### Budgets and limits
 
-Initial engineering limits per run, enforced by the harness and reserved at admission (ADR-018). Stage 3 tunes them from evals. **Cost caps per run, per workspace allocation and per study are set under Q-34 before automated runs; admission refuses runs while a cap is unset.**
+Initial limits per run, enforced by the harness and reserved at admission (ADR-018). Stage 3 tunes them from evals. Cost caps, workspace and study allocations and review capacity are in [ADR-022](../adr/ADR-022-initial-budget-caps.md) (Q-34); admission refuses any run whose cap is unset.
 
-| Task type | Steps | Model calls | Tool calls | Input tokens | Output tokens | Wall time | Retries | Children |
-|---|---|---|---|---|---|---|---|---|
-| `companion.propose_change` | 6 | 3 | 30 | 30k | 3k | 45 s | 2 | 0 |
-| `companion.interpret_condition_note` | 2 | 2 | 3 | 4k | 0.5k | 15 s | 1 | 0 |
-| `companion.extract_stops` | 6 | 3 | 20 | 20k | 2k | 60 s | 2 | 0 |
-| `research.link_cases` | 8 | 6 | 40 | 60k | 6k | 5 min | 2 | 0 |
-| `research.code_case` | 6 | 3 | 15 | 40k | 4k | 3 min | 2 | 0 |
-| `research.draft_brief` | 12 | 6 | 40 | 150k | 12k | 10 min | 2 | 0 |
+| Task type | Steps | Model calls | Tool calls | Input tokens | Output tokens | Wall time | Retries | Children | Cost cap |
+|---|---|---|---|---|---|---|---|---|---|
+| `companion.propose_change` | 6 | 3 | 30 | 30k | 3k | 45 s | 2 | 0 | ₹15 |
+| `companion.interpret_condition_note` | 2 | 2 | 3 | 4k | 0.5k | 15 s | 1 | 0 | ₹3 |
+| `companion.extract_stops` | 6 | 3 | 20 | 20k | 2k | 60 s | 2 | 0 | ₹10 |
+| `research.link_cases` | 8 | 6 | 40 | 60k | 6k | 5 min | 2 | 0 | ₹30 |
+| `research.code_case` | 6 | 3 | 15 | 40k | 4k | 3 min | 2 | 0 | ₹20 |
+| `research.draft_brief` | 12 | 6 | 40 | 150k | 12k | 10 min | 2 | 0 | ₹70 |
 
 ## Tools and external effects
 
@@ -224,7 +224,7 @@ Planned as T-xx in Stage 3 (TEST_STRATEGY.md). Milestone column follows PROCESS.
 | 7 | Model routing, budgets, fallback and data residency | [ADR-018](../adr/ADR-018-model-routing-budgets-residency.md) |
 | 8 | Artifacts, identity, provenance and trusted verification | [ADR-019](../adr/ADR-019-artifacts-identity-provenance-verification.md) |
 | 9 | The streamed UI (AG-UI) and approval binding | [ADR-008](../adr/ADR-008-sse-streams-agui-and-approval-binding.md) |
-| 10 | Operational security, retention, SLOs and disaster recovery | [ADR-021](../adr/ADR-021-operational-security-retention-slos-dr.md) (baseline; SECURITY.md and OBSERVABILITY.md complete it in Stage 2b) |
+| 10 | Operational security, retention, SLOs and disaster recovery | [ADR-021](../adr/ADR-021-operational-security-retention-slos-dr.md), with cost caps in [ADR-022](../adr/ADR-022-initial-budget-caps.md) |
 
 Each ADR names owner, options, rationale, test scenario and rollback.
 

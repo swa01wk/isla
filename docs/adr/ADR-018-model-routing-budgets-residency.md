@@ -8,17 +8,18 @@ Owner: Tech lead · **Approved by the product owner on 2026-11-30** (Stage 2a th
 **Decision.**
 - **Provider:** Amazon Bedrock in the production AWS account (ADR-002), calling Anthropic Claude models **only through the India geographic inference profile**. Global or other-geography profiles are blocked by an IAM policy on the task roles.
 - **No training, no retention:** Bedrock does not use inputs or outputs to train models; model invocation logging to S3 or CloudWatch is **off**; our own redacted traces are the only record (OBSERVABILITY.md, Stage 2b).
-- **Capability routing:** tasks declare a capability, not a model:
+- **Capability routing:** tasks declare a capability, not a model. Pinned on 2026-12-01 to the India profile IDs that AWS publishes: the India endpoint serves Claude Opus 5, Claude Sonnet 5 and Claude Haiku 4.5 through geographic cross-Region inference.
 
-| Capability | Used by | Model tier |
-|---|---|---|
-| `judgment_structured` | `companion.propose_change`, `research.code_case`, `research.link_cases` | Claude Sonnet-class |
-| `extraction` | `companion.extract_stops`, `companion.interpret_condition_note` | Claude Haiku-class |
-| `synthesis_long_context` | `research.draft_brief` | Claude Sonnet-class (Opus-class only if evals show the need) |
+| Capability | Used by | Primary (India profile ID) | Fallback on named failures |
+|---|---|---|---|
+| `judgment_structured` | `companion.propose_change`, `research.link_cases`, `research.code_case` | Claude Sonnet 5 · `in.anthropic.claude-sonnet-5` | None: degrade to deterministic options (ADR-020) or wait for a reviewer-triggered retry |
+| `extraction` | `companion.extract_stops`, `companion.interpret_condition_note` | Claude Haiku 4.5 · `in.anthropic.claude-haiku-4-5-20251001-v1:0` | Claude Sonnet 5, then manual entry |
+| `synthesis_long_context` | `research.draft_brief` | Claude Sonnet 5 · `in.anthropic.claude-sonnet-5` | None: human-written brief (Q-27). Claude Opus 5 (`in.anthropic.claude-opus-5`) only as a released route if evals show the need |
 
-  Exact model IDs available on the India profile are pinned in TECH_STACK.md (Stage 2b) and released as versioned configuration with evals, never changed in place.
-- **Fallback:** only on named failures (throttling, model unavailable, timeout), only to another Claude model **on the same India profile**, with the output revalidated by the same three stages and within the run's remaining budget. The model actually used is recorded. If nothing on the India profile is available, the run fails with `provider_unavailable` and the product degrades: deterministic top candidates with templated explanations for proposals ([ADR-020](ADR-020-substitutes-found-in-code.md)), manual entry for extraction, human-written briefs for research (Q-27).
-- **Budgets:** reserved at admission (before dispatch) per run, covering model calls, tool calls, input and output tokens, wall time, retries and cost; settled against observed usage; enforced per workspace owner allocation and per study cap (R-120, R-121). Two runs competing for the last allowance: the second is refused at admission. Initial engineering limits per task type are in [AGENT_ARCHITECTURE.md](../architecture/AGENT_ARCHITECTURE.md#budgets-and-limits); **cost caps per run and per study are set under Q-34 before any automated run**, and until then admission refuses runs whose cap is unset.
+  - **Typed output without native structured outputs:** AWS documents that structured outputs are not supported for Haiku 4.5 through the India profile. So every task gets typed output the same way, on every model: a forced tool call whose input schema is the task's output schema (agent-result.schema.json). Stage 1 of acceptance validates it, with one retry carrying the validation errors (ADR-013). Native structured outputs may be used where supported, as an optimisation only.
+  - **Releases:** a model route is versioned configuration released with its evals, never changed in place. Before M0 exits, confirm the IDs in the account with `ListInferenceProfiles`, since AWS's announcement shows the Haiku ID with a typo. TECH_STACK.md (Stage 2b) links here.
+- **Fallback rules:** only on named failures (throttling, model unavailable, timeout), only to the model in the table **on the same India profile**, with the output revalidated by the same three stages and within the run's remaining budget. The model actually used is recorded. If nothing on the India profile is available, the run fails with `provider_unavailable` and the product degrades: deterministic top candidates with templated explanations for proposals ([ADR-020](ADR-020-substitutes-found-in-code.md)), manual entry for extraction, human-written briefs for research (Q-27).
+- **Budgets:** reserved at admission (before dispatch) per run, covering model calls, tool calls, input and output tokens, wall time, retries and cost; settled against observed usage; enforced per workspace owner allocation and per study cap (R-120, R-121). Two runs competing for the last allowance: the second is refused at admission. Initial engineering limits per task type are in [AGENT_ARCHITECTURE.md](../architecture/AGENT_ARCHITECTURE.md#budgets-and-limits); cost caps per run, per workspace allocation and per study, plus review capacity, are set in [ADR-022](ADR-022-initial-budget-caps.md) (Q-34). Admission still refuses any run whose cap is unset in `ops.budget_policy`.
 - **Every inference records** model ID, inference profile, generation settings, prompt and skill versions, schema validation result, tokens, cost and latency (R-105).
 
 **Alternatives.**
@@ -28,6 +29,6 @@ Owner: Tech lead · **Approved by the product owner on 2026-11-30** (Stage 2a th
 
 **Consequences.** Residency and retention are configuration we must keep enforced (IAM policy, logging off); model choices are swappable behind `ModelPort`.
 
-**Verification.** An integration test that asserts every Bedrock call uses the India profile ARN; an infrastructure check that model invocation logging is disabled; C11 (budget exhausted mid-loop → safe stop); a test of two parallel runs competing for the last allowance.
+**Verification.** An integration test that asserts every Bedrock call uses an `in.anthropic.*` profile; a contract test that a forced-tool output failing the schema is retried once and then rejected; an infrastructure check that model invocation logging is disabled; C11 (budget exhausted mid-loop → safe stop); a test of two parallel runs competing for the last allowance.
 
 **Rollback.** Changing provider is a new ADR with product-owner approval; the harness and contracts do not change.

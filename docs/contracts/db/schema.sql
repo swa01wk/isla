@@ -1209,3 +1209,196 @@ CREATE POLICY own_responses ON core.response FOR INSERT TO isla_api
 CREATE POLICY api_supersede_responses ON core.response FOR UPDATE TO isla_api
   USING (actor_user_id = current_setting('app.actor_id', true)::uuid);
 CREATE POLICY worker_responses ON core.response FOR SELECT TO isla_worker USING (true);
+
+-- =====================================================================
+-- Added 2026-12-01 (closing G2 2a gaps): private-condition write functions, row-level security on the
+-- remaining member-scoped tables, and lookup indexes.
+-- =====================================================================
+
+-- Private-condition writes. The API validates the payload against SetConditionRequest (openapi.yaml) first;
+-- these functions enforce who may write (R-28, R-29, R-24). All run as isla_private_owner.
+CREATE FUNCTION private.member_id_for(p_actor uuid, p_workspace uuid) RETURNS uuid
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, core AS $$
+  SELECT id FROM core.membership WHERE workspace_id = p_workspace AND user_id = p_actor AND left_at IS NULL;
+$$;
+
+CREATE FUNCTION private.set_condition(p_actor uuid, p_workspace uuid, p_payload jsonb) RETURNS uuid
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, private, core AS $$
+DECLARE v_member uuid := private.member_id_for(p_actor, p_workspace); v_id uuid := gen_random_uuid();
+BEGIN
+  IF v_member IS NULL THEN RAISE EXCEPTION 'permission_denied' USING ERRCODE = '42501'; END IF;
+  INSERT INTO private.member_condition (id, workspace_id, member_id, item_id, target_kind, revision_no, condition_kind,
+         hard, spend_ceiling, spend_unknown, time_value, need_value, status)
+  VALUES (v_id, p_workspace, v_member, p_payload->'target'->>'item_id', p_payload->'target'->>'kind',
+         (p_payload->>'revision_no')::int, coalesce(p_payload->>'condition_kind', 'none'),
+         coalesce((p_payload->>'hard')::boolean, true), (p_payload->'spend_ceiling'->>'amount')::numeric,
+         coalesce((p_payload->>'spend_unknown')::boolean, false), p_payload->'time', p_payload->'need', 'active');
+  IF p_payload ? 'note' AND p_payload->>'note' IS NOT NULL THEN
+    INSERT INTO private.private_note (condition_id, note) VALUES (v_id, p_payload->>'note');
+  END IF;
+  RETURN v_id;
+END $$;
+
+-- Only the member who set a condition can change or withdraw it (R-29, R-36).
+CREATE FUNCTION private.update_condition(p_actor uuid, p_condition uuid, p_payload jsonb, p_from_note boolean) RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, private, core AS $$
+BEGIN
+  UPDATE private.member_condition c SET
+    condition_kind = coalesce(p_payload->>'condition_kind', c.condition_kind),
+    hard = coalesce((p_payload->>'hard')::boolean, c.hard),
+    spend_ceiling = CASE WHEN p_payload ? 'spend_ceiling' THEN (p_payload->'spend_ceiling'->>'amount')::numeric ELSE c.spend_ceiling END,
+    spend_unknown = coalesce((p_payload->>'spend_unknown')::boolean, c.spend_unknown),
+    time_value = CASE WHEN p_payload ? 'time' THEN p_payload->'time' ELSE c.time_value END,
+    need_value = CASE WHEN p_payload ? 'need' THEN p_payload->'need' ELSE c.need_value END,
+    interpreted_from_note = c.interpreted_from_note OR p_from_note,
+    confirmed_at = CASE WHEN p_from_note THEN now() ELSE c.confirmed_at END,
+    status = 'active', updated_at = now()
+  FROM core.membership m
+  WHERE c.id = p_condition AND m.id = c.member_id AND m.user_id = p_actor AND m.left_at IS NULL AND c.status <> 'withdrawn';
+  IF NOT FOUND THEN RAISE EXCEPTION 'permission_denied' USING ERRCODE = '42501'; END IF;
+END $$;
+
+CREATE FUNCTION private.withdraw_condition(p_actor uuid, p_condition uuid) RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, private, core AS $$
+BEGIN
+  UPDATE private.member_condition c SET status = 'withdrawn', updated_at = now()
+  FROM core.membership m WHERE c.id = p_condition AND m.id = c.member_id AND m.user_id = p_actor;
+  IF NOT FOUND THEN RAISE EXCEPTION 'permission_denied' USING ERRCODE = '42501'; END IF;
+END $$;
+
+-- When a member leaves or is removed, their conditions stop applying (R-24). Called in the same transaction.
+CREATE FUNCTION private.retire_member_conditions(p_workspace uuid, p_member uuid) RETURNS integer
+LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog, private AS $$
+  WITH u AS (UPDATE private.member_condition SET status = 'withdrawn', updated_at = now()
+             WHERE workspace_id = p_workspace AND member_id = p_member AND status <> 'withdrawn' RETURNING 1)
+  SELECT count(*)::int FROM u;
+$$;
+
+-- The note, for companion.interpret_condition_note only, and only for the member who asked (ADR-017).
+CREATE FUNCTION private.read_own_note(p_actor uuid, p_condition uuid) RETURNS text
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, private, core AS $$
+  SELECT n.note FROM private.private_note n
+  JOIN private.member_condition c ON c.id = n.condition_id
+  JOIN core.membership m ON m.id = c.member_id AND m.user_id = p_actor AND m.left_at IS NULL
+  WHERE n.condition_id = p_condition;
+$$;
+
+CREATE FUNCTION private.set_private_memory(p_actor uuid, p_workspace uuid, p_note text, p_actual_spend numeric) RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, private, core AS $$
+DECLARE v_member uuid := private.member_id_for(p_actor, p_workspace);
+BEGIN
+  IF v_member IS NULL THEN RAISE EXCEPTION 'permission_denied' USING ERRCODE = '42501'; END IF;
+  INSERT INTO private.private_memory (member_id, note, actual_spend) VALUES (v_member, p_note, p_actual_spend)
+  ON CONFLICT (member_id) DO UPDATE SET note = EXCLUDED.note, actual_spend = EXCLUDED.actual_spend, updated_at = now();
+END $$;
+
+ALTER FUNCTION private.member_id_for(uuid, uuid) OWNER TO isla_private_owner;
+ALTER FUNCTION private.set_condition(uuid, uuid, jsonb) OWNER TO isla_private_owner;
+ALTER FUNCTION private.update_condition(uuid, uuid, jsonb, boolean) OWNER TO isla_private_owner;
+ALTER FUNCTION private.withdraw_condition(uuid, uuid) OWNER TO isla_private_owner;
+ALTER FUNCTION private.retire_member_conditions(uuid, uuid) OWNER TO isla_private_owner;
+ALTER FUNCTION private.read_own_note(uuid, uuid) OWNER TO isla_private_owner;
+ALTER FUNCTION private.set_private_memory(uuid, uuid, text, numeric) OWNER TO isla_private_owner;
+REVOKE ALL ON ALL FUNCTIONS IN SCHEMA private FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION private.set_condition(uuid, uuid, jsonb), private.update_condition(uuid, uuid, jsonb, boolean),
+  private.withdraw_condition(uuid, uuid), private.retire_member_conditions(uuid, uuid),
+  private.set_private_memory(uuid, uuid, text, numeric) TO isla_api;
+GRANT EXECUTE ON FUNCTION private.retire_member_conditions(uuid, uuid) TO isla_worker;
+GRANT EXECUTE ON FUNCTION private.read_own_note(uuid, uuid) TO isla_agent;
+-- re-grant the read functions revoked from PUBLIC above
+GRANT EXECUTE ON FUNCTION private.my_conditions(uuid, uuid), private.condition_counts(uuid, uuid),
+  private.spend_fit(uuid, uuid, text, numeric, numeric, boolean) TO isla_api;
+GRANT EXECUTE ON FUNCTION private.condition_counts(uuid, uuid), private.spend_fit(uuid, uuid, text, numeric, numeric, boolean) TO isla_worker, isla_agent;
+
+-- Row-level security helpers. The API sets, per transaction, app.actor_id and, only on the documented
+-- pre-membership paths (session lookup by token, invite preview and join, public projections), app.scope = 'system'.
+-- Every 'system' use is audited and listed in SECURITY.md (Stage 2b).
+CREATE FUNCTION core.actor() RETURNS uuid LANGUAGE sql STABLE AS $$
+  SELECT nullif(current_setting('app.actor_id', true), '')::uuid;
+$$;
+CREATE FUNCTION core.system_scope() RETURNS boolean LANGUAGE sql STABLE AS $$
+  SELECT coalesce(current_setting('app.scope', true), '') = 'system';
+$$;
+-- Owned by the table owner, which bypasses RLS, so the membership check does not recurse.
+CREATE FUNCTION core.is_member(p_workspace uuid) RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, core AS $$
+  SELECT EXISTS (SELECT 1 FROM core.membership WHERE workspace_id = p_workspace AND user_id = core.actor() AND left_at IS NULL);
+$$;
+CREATE FUNCTION core.can_access(p_workspace uuid) RETURNS boolean LANGUAGE sql STABLE AS $$
+  SELECT core.system_scope() OR core.is_member(p_workspace);
+$$;
+GRANT EXECUTE ON FUNCTION core.actor(), core.system_scope(), core.is_member(uuid), core.can_access(uuid) TO isla_api, isla_worker, isla_agent;
+
+-- Workspace-scoped tables: members only (NFR-06). Workers and the agent worker read all rows they have grants for.
+DO $$
+DECLARE t text;
+BEGIN
+  FOREACH t IN ARRAY ARRAY['revision','revision_item','proposal','proposal_option','group_constraint','shortlist_item','invite','outcome','outcome_prompt'] LOOP
+    EXECUTE format('ALTER TABLE core.%I ENABLE ROW LEVEL SECURITY', t);
+    EXECUTE format('CREATE POLICY members_only ON core.%I FOR ALL TO isla_api USING (core.can_access(%s)) WITH CHECK (core.can_access(%s))',
+                   t, CASE WHEN t = 'proposal_option' THEN '(SELECT p.workspace_id FROM core.proposal p WHERE p.id = proposal_id)' ELSE 'workspace_id' END,
+                      CASE WHEN t = 'proposal_option' THEN '(SELECT p.workspace_id FROM core.proposal p WHERE p.id = proposal_id)' ELSE 'workspace_id' END);
+    EXECUTE format('CREATE POLICY worker_all ON core.%I FOR ALL TO isla_worker USING (true) WITH CHECK (true)', t);
+    EXECUTE format('CREATE POLICY agent_read ON core.%I FOR SELECT TO isla_agent USING (true)', t);
+  END LOOP;
+END $$;
+
+ALTER TABLE core.workspace ENABLE ROW LEVEL SECURITY;
+CREATE POLICY members_read ON core.workspace FOR SELECT TO isla_api USING (core.can_access(id));
+CREATE POLICY owner_create ON core.workspace FOR INSERT TO isla_api WITH CHECK (owner_id = core.actor() OR core.system_scope());
+CREATE POLICY members_update ON core.workspace FOR UPDATE TO isla_api USING (core.can_access(id));
+CREATE POLICY worker_all ON core.workspace FOR ALL TO isla_worker USING (true) WITH CHECK (true);
+CREATE POLICY agent_read ON core.workspace FOR SELECT TO isla_agent USING (true);
+
+ALTER TABLE core.membership ENABLE ROW LEVEL SECURITY;
+CREATE POLICY members_read ON core.membership FOR SELECT TO isla_api USING (core.can_access(workspace_id) OR user_id = core.actor());
+CREATE POLICY join_or_owner ON core.membership FOR INSERT TO isla_api WITH CHECK (user_id = core.actor() OR core.can_access(workspace_id));
+CREATE POLICY members_update ON core.membership FOR UPDATE TO isla_api USING (core.can_access(workspace_id));
+CREATE POLICY worker_all ON core.membership FOR ALL TO isla_worker USING (true) WITH CHECK (true);
+CREATE POLICY agent_read ON core.membership FOR SELECT TO isla_agent USING (true);
+CREATE POLICY private_owner_read ON core.membership FOR SELECT TO isla_private_owner USING (true);
+
+-- Personal tables: the actor's own rows only.
+ALTER TABLE core.notification ENABLE ROW LEVEL SECURITY;
+CREATE POLICY own_rows ON core.notification FOR ALL TO isla_api USING (user_id = core.actor() OR core.system_scope()) WITH CHECK (user_id = core.actor() OR core.system_scope());
+CREATE POLICY worker_all ON core.notification FOR ALL TO isla_worker USING (true) WITH CHECK (true);
+ALTER TABLE core.notification_pref ENABLE ROW LEVEL SECURITY;
+CREATE POLICY own_rows ON core.notification_pref FOR ALL TO isla_api USING (user_id = core.actor()) WITH CHECK (user_id = core.actor());
+CREATE POLICY worker_all ON core.notification_pref FOR ALL TO isla_worker USING (true) WITH CHECK (true);
+ALTER TABLE core.preference_profile ENABLE ROW LEVEL SECURITY;
+CREATE POLICY own_rows ON core.preference_profile FOR ALL TO isla_api USING (user_id = core.actor()) WITH CHECK (user_id = core.actor());
+ALTER TABLE core.action_grant ENABLE ROW LEVEL SECURITY;
+CREATE POLICY own_rows ON core.action_grant FOR ALL TO isla_api USING (user_id = core.actor()) WITH CHECK (user_id = core.actor() OR core.system_scope());
+CREATE POLICY worker_all ON core.action_grant FOR ALL TO isla_worker USING (true) WITH CHECK (true);
+ALTER TABLE core.experience_draft ENABLE ROW LEVEL SECURITY;
+CREATE POLICY author_only ON core.experience_draft FOR ALL TO isla_api USING (author_id = core.actor()) WITH CHECK (author_id = core.actor());
+ALTER TABLE core.correction_draft ENABLE ROW LEVEL SECURITY;
+CREATE POLICY author_only ON core.correction_draft FOR ALL TO isla_api USING (author_id = core.actor()) WITH CHECK (author_id = core.actor() AND core.is_member(workspace_id));
+CREATE POLICY worker_all ON core.correction_draft FOR ALL TO isla_worker USING (true) WITH CHECK (true);
+
+-- Lookup indexes (foreign keys and the queries named in ARCHITECTURE.md)
+CREATE INDEX ON core.auth_session (user_id);
+CREATE INDEX ON core.magic_link (email);
+CREATE INDEX ON core.venue_source (venue_id);
+CREATE INDEX ON core.version_stop (venue_id);
+CREATE INDEX ON core.experience_version (parent_version_id);
+CREATE INDEX ON core.membership (user_id) WHERE left_at IS NULL;
+CREATE INDEX ON core.invite (workspace_id);
+CREATE INDEX ON core.proposal (workspace_id, status);
+CREATE INDEX ON core.response (target_option_id);
+CREATE INDEX ON core.attendance_report (workspace_id, member_id);
+CREATE INDEX ON core.notification (user_id, created_at DESC);
+CREATE INDEX ON core.notification (status, scheduled_for) WHERE status IN ('pending', 'deferred');
+CREATE INDEX ON private.member_condition (workspace_id, item_id) WHERE status = 'active';
+CREATE INDEX ON private.member_condition (member_id);
+CREATE INDEX ON agent.run (workspace_id, created_at DESC);
+CREATE INDEX ON agent.model_call (attempt_id);
+CREATE INDEX ON agent.tool_call (attempt_id);
+CREATE INDEX ON agent.artifact (run_id);
+CREATE INDEX ON agent.artifact (content_hash);
+CREATE INDEX ON ops.job (lease_expires_at) WHERE status = 'claimed';
+CREATE INDEX ON ops.audit_event (target_type, target_id);
+CREATE INDEX ON ops.usage_record (allocation_key, at);
+CREATE INDEX ON research.evidence (study_id, state);
+CREATE INDEX ON research.code (case_id);
+CREATE INDEX ON research.case_source (evidence_id);

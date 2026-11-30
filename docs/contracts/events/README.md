@@ -72,7 +72,7 @@ Naming: past-tense PascalCase. `aggregate_seq` equals the aggregate's `row_versi
 
 ## Analytics events
 
-The PRD's pilot event families (*Event contract*), emitted only at these triggers (R-115). A model invocation is never a conversion. Author previews, staff test traffic, bots and demo content are stored with `excluded` set and never counted. KPI definitions are owned by [REQUIREMENTS.md, KPIs](../../product/REQUIREMENTS.md#kpis); the KPI → event mapping and dashboards are in OBSERVABILITY.md (Stage 2b).
+The PRD's pilot event families (*Event contract*), emitted only at these triggers (R-115). A model invocation is never a conversion. Author previews, staff test traffic, bots and demo content are stored with `excluded` set and never counted. KPI definitions and the events each is measured by are owned by [REQUIREMENTS.md, KPIs](../../product/REQUIREMENTS.md#kpis). Every event named there for KPI-02–KPI-12 exists in this schema (checked 2026-12-01). KPI-01 and KPI-05 come from coded cases and paired comparisons in `research-api`; KPI-10 comes from `ops.usage_record`. Dashboards are in OBSERVABILITY.md (Stage 2b).
 
 | Event | Authoritative trigger |
 |---|---|

@@ -22,17 +22,17 @@ servers:
 security:
   - sessionCookie: []
 tags:
-  - {name: identity, description: Sign-in, guest join and recovery (ADR-006)}
+  - {name: identity, description: 'Sign-in, guest join and recovery (ADR-006)'}
   - {name: public, description: Public experience pages and reports}
-  - {name: publishing, description: Creator drafts, preview, publish, versions}
-  - {name: workspaces, description: Workspaces, invites and members}
+  - {name: publishing, description: 'Creator drafts, preview, publish, versions'}
+  - {name: workspaces, description: 'Workspaces, invites and members'}
   - {name: constraints, description: Group constraints and private conditions}
-  - {name: decision, description: Proposals, responses and agreement}
-  - {name: revisions, description: Revisions, edits, history and request outcomes}
+  - {name: decision, description: 'Proposals, responses and agreement'}
+  - {name: revisions, description: 'Revisions, edits, history and request outcomes'}
   - {name: runs, description: Agent runs and their streams (AG-UI)}
   - {name: day-of, description: Day view}
-  - {name: outcomes, description: Attendance, corrections and private memory}
-  - {name: me, description: Notifications, consent, preferences}
+  - {name: outcomes, description: 'Attendance, corrections and private memory'}
+  - {name: me, description: 'Notifications, consent, preferences'}
   - {name: ops, description: Pilot operations (staff only)}
 
 paths:
@@ -307,7 +307,7 @@ paths:
           application/json:
             schema: {$ref: '#/components/schemas/ClientEvent'}
       responses:
-        '202': {description: Recorded or ignored (ineligible, excluded or duplicate); the response never says which}
+        '202': {description: 'Recorded or ignored (ineligible, excluded or duplicate); the response never says which'}
 
   # ---------------------------------------------------------------- publishing
   /v1/experiences:
@@ -2118,7 +2118,7 @@ components:
       properties:
         feasibility: {$ref: './common.schema.json#/$defs/Feasibility'}
         comparison: {$ref: '#/components/schemas/ChangeComparison'}
-        material: {type: boolean, description: Time, place or price change → affected members must reaccept (R-55)}
+        material: {type: boolean, description: 'Time, place or price change → affected members must reaccept (R-55)'}
     HistoryEntry:
       type: object
       required: [kind, at, summary]

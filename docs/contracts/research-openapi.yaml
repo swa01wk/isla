@@ -14,13 +14,13 @@ servers:
 security:
   - sessionCookie: []
 tags:
-  - {name: study, description: Experiment card, freeze, groups, assignment, offers, interventions (F-15)}
+  - {name: study, description: 'Experiment card, freeze, groups, assignment, offers, interventions (F-15)'}
   - {name: evidence, description: Consent-checked intake and raw files (F-16)}
-  - {name: cases, description: Cases, codes and agent runs (F-16)}
-  - {name: review, description: Human review of cases, codes, claims and briefs (F-17)}
-  - {name: metrics, description: Snapshots and deterministic metrics (F-16, F-18)}
+  - {name: cases, description: 'Cases, codes and agent runs (F-16)'}
+  - {name: review, description: 'Human review of cases, codes, claims and briefs (F-17)'}
+  - {name: metrics, description: 'Snapshots and deterministic metrics (F-16, F-18)'}
   - {name: briefs, description: Weekly briefs and the decision log (F-17)}
-  - {name: withdrawal, description: Withdrawal checklist (R-89, R-104)}
+  - {name: withdrawal, description: 'Withdrawal checklist (R-89, R-104)'}
   - {name: runs, description: Research agent runs}
 
 paths:
@@ -804,7 +804,7 @@ components:
         person_alias: {type: string, description: Mapped to a study pseudonym in the restricted lookup (R-98)}
         group_alias: {type: string}
         behavior_time: {type: object, properties: {from: {type: string}, to: {type: string}, uncertain: {type: boolean}}}
-        text: {type: string, maxLength: 20000, description: Stored as evidence; treated as data, never instructions (NFR-18)}
+        text: {type: string, maxLength: 20000, description: 'Stored as evidence; treated as data, never instructions (NFR-18)'}
         excerpt_permission: {type: boolean}
     Evidence:
       type: object

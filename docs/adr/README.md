@@ -27,5 +27,7 @@ One ADR per significant choice, written when the choice is made. Template: docs/
 | [ADR-019](ADR-019-artifacts-identity-provenance-verification.md) | Immutable, hashed artifacts with provenance; separate service identities; verifiers the agent cannot change | Accepted | 2026-11-30 | Tech lead | #8 |
 | [ADR-020](ADR-020-substitutes-found-in-code.md) | Substitutes are found and validated in code over the catalogue; the model chooses among safe candidates and explains | Accepted | 2026-11-30 | Tech lead | — |
 | [ADR-021](ADR-021-operational-security-retention-slos-dr.md) | Operations baseline: kill switches, retention by data class, availability and recovery targets, restore drills | Accepted | 2026-11-30 | Tech lead | #10 |
+| [ADR-022](ADR-022-initial-budget-caps.md) | Initial cost caps, allocations and review capacity for agent runs (Q-34) | Accepted | 2026-12-01 | Tech lead | — |
+| [ADR-023](ADR-023-infrastructure-as-code-terraform.md) | Infrastructure as code with Terraform, one state per AWS account | Accepted | 2026-12-01 | Tech lead | — |
 
 Decided by *Product owner*: choices that are expensive to reverse (cloud, database, venue data, guest identity, model provider), asked and approved in the Stage 2a thread on 2026-11-30. All others were decided by the tech lead and can be challenged in review.

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Validate Isla's contracts: every JSON Schema compiles (2020-12), every $ref resolves,
 every canonical example validates, recorded AG-UI streams validate event by event,
-and both OpenAPI files are structurally sound with resolvable references.
+and both OpenAPI files validate against the official OpenAPI 3.1 schema (vendor/oas-3.1)
+with resolvable references and no stray keys.
 
 Usage: python3 -I docs/contracts/check_contracts.py   (from the repo root)
 Needs: jsonschema >= 4.18, referencing, PyYAML. Wired into `make check` in M0.
@@ -14,6 +15,7 @@ import sys
 import yaml
 from jsonschema import Draft202012Validator
 from referencing import Registry, Resource
+from referencing.jsonschema import DRAFT202012
 
 ROOT = pathlib.Path(__file__).resolve().parent
 errors: list[str] = []
@@ -154,6 +156,23 @@ for spec_name in ("openapi.yaml", "research-openapi.yaml"):
                 fail(f"{spec_name}: unresolved $ref {ref}")
                 break
             node = node[token]
+    # official OpenAPI 3.1 schema (vendored) and stray keys from unquoted commas in flow-style YAML
+    vend = ROOT / "vendor" / "oas-3.1"
+    oas = {n: yaml.safe_load((vend / f"{n}.yaml").read_text()) for n in ("schema", "dialect", "meta", "schema-base")}
+    oas_reg = Registry().with_resources((d["$id"], Resource.from_contents(d, default_specification=DRAFT202012)) for d in oas.values())
+    for err in Draft202012Validator(oas["schema-base"], registry=oas_reg).iter_errors(spec):
+        fail(f"{spec_name}: OAS 3.1: {list(err.absolute_path)}: {err.message[:200]}")
+
+    def stray(node, path):
+        if isinstance(node, dict):
+            for k, v in node.items():
+                if v is None and isinstance(k, str) and " " in k:
+                    fail(f"{spec_name}: stray key {k!r} at {'/'.join(map(str, path))} (quote the value)")
+                stray(v, path + [k])
+        elif isinstance(node, list):
+            for i, v in enumerate(node):
+                stray(v, path + [i])
+    stray(spec, [])
     print(f"{spec_name}: {len(op_ids)} operations")
 
 print(f"{len(schemas)} schemas, {count} examples and stream events checked")

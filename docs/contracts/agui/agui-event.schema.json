@@ -3,7 +3,7 @@
   "$id": "https://schemas.isla.invalid/v0/agui/agui-event.schema.json",
   "x-contract-version": "0.1.0",
   "title": "AG-UI events emitted by Isla",
-  "description": "The subset of AG-UI core events Isla emits on run and workspace streams, with Isla's constraints on their content. Field names follow AG-UI (camelCase). The per-stream sequence travels as the SSE `id`, not in the body. Field names must be re-checked against the AG-UI SDK version pinned in TECH_STACK.md (Stage 2b).",
+  "description": "The subset of AG-UI core events Isla emits on run and workspace streams, with Isla's constraints on their content. Field names follow the AG-UI 1.x event set (camelCase), verified against docs.ag-ui.com on 2026-12-01 (ADR-008). The per-stream sequence travels as the SSE `id`, not in the body. Reasoning, subagent and draft meta events are not emitted.",
   "type": "object",
   "required": [
     "type"
@@ -30,11 +30,18 @@
         "ACTIVITY_DELTA",
         "CUSTOM"
       ],
-      "description": "MESSAGES_SNAPSHOT and RAW are not emitted: Isla has no chat transcript and never forwards raw provider events."
+      "description": "MESSAGES_SNAPSHOT, RAW, REASONING_*, SUBAGENT_* and chunk events are not emitted: Isla has no chat transcript, forwards no raw provider events, streams no model reasoning and has no sub-agents (ADR-014)."
     },
     "timestamp": {
       "type": "integer",
       "description": "Milliseconds since epoch."
+    },
+    "rawEvent": {
+      "description": "Never set by Isla: provider events are not forwarded."
+    },
+    "metadata": {
+      "type": "object",
+      "description": "Optional AG-UI base field; Isla puts only `isla_schema_version` here."
     }
   },
   "allOf": [
@@ -85,6 +92,21 @@
           "result": {
             "type": "object",
             "description": "Reference only, e.g. {proposalId, status}. Never the model output."
+          },
+          "outcome": {
+            "type": "object",
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "enum": [
+                  "success",
+                  "interrupt"
+                ]
+              }
+            },
+            "description": "AG-UI run outcome. Isla uses `success` only; waits for people are durable rows, not run interrupts (AGENT_ARCHITECTURE.md)."
           }
         }
       }
@@ -221,6 +243,9 @@
           "toolCallName": {
             "type": "string",
             "description": "Registry tool name, e.g. planning.search_candidates."
+          },
+          "parentMessageId": {
+            "type": "string"
           }
         }
       }
@@ -293,6 +318,9 @@
             "type": "string",
             "maxLength": 300,
             "description": "Redacted summary, e.g. \"4 candidates found\"."
+          },
+          "role": {
+            "const": "tool"
           }
         }
       }
@@ -396,6 +424,10 @@
           },
           "content": {
             "$ref": "state.schema.json#/$defs/Activity"
+          },
+          "replace": {
+            "type": "boolean",
+            "default": true
           }
         }
       }

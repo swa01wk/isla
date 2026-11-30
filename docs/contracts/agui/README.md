@@ -13,7 +13,7 @@ AG-UI is the vocabulary of Isla's two server-to-client streams. Canonical `Execu
 | [examples/proposal-run.sse](examples/proposal-run.sse) | Recorded run stream for a café swap, replayed in tests |
 | [examples/workspace-stream.sse](examples/workspace-stream.sse) | Recorded workspace stream for the same agreement, as the organizer sees it |
 
-**SDK versions** are pinned in TECH_STACK.md (Stage 2b) and upgraded only through a spec. Field names in the schemas follow the AG-UI core event types and must be re-checked against the pinned version.
+**Protocol version:** the AG-UI 1.x core event set, with field names verified against the AG-UI event reference on 2026-12-01 (ADR-008). SDK packages are pinned by the M0 lockfiles and upgraded only through a spec that re-runs the recorded streams.
 
 ## Streams
 

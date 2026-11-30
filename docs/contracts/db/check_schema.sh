@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Loads schema.sql into an empty database first, then runs privacy and separation checks (ADR-003, ADR-010, ADR-017).
 # Usage: check_schema.sh <pg socket dir or host> <empty database name>. Each line prints the expected result in brackets.
+D=$1; DB=$2; P="psql -h $D -U postgres -d $DB -tA"
 $P -q <<'SQL'
 create role t_api login in role isla_api; create role t_ra login in role isla_research_agent; create role t_agent login in role isla_agent;
 insert into core.app_user(id,kind,display_name) values ('00000000-0000-0000-0000-000000000001','account','Aarav'),('00000000-0000-0000-0000-000000000002','guest','Meera'),('00000000-0000-0000-0000-000000000003','guest','Kabir');
@@ -25,3 +26,16 @@ echo "12 agent writes a revision (deny): $(q "set role t_agent; insert into core
 echo "13 response for someone else (RLS deny): $(q "begin; set role t_api; set local app.actor_id='$K'; insert into core.response(id,workspace_id,member_id,actor_user_id,response_type,target_revision_no,request_id) values (gen_random_uuid(),'$W','20000000-0000-0000-0000-000000000002','$K','accept',3,'k'); rollback")"
 echo "14 own response (allowed): $(q "begin; set role t_api; set local app.actor_id='$K'; insert into core.response(id,workspace_id,member_id,actor_user_id,response_type,target_revision_no,request_id) values (gen_random_uuid(),'$W','20000000-0000-0000-0000-000000000003','$K','accept',3,'k2'); rollback")"
 echo "15 api updates audit log (deny): $(q "set role t_api; update ops.audit_event set reason='x'")"
+W2=10000000-0000-0000-0000-000000000002
+$P -q -c "insert into core.workspace(id,owner_id,kind,initiation_label) values ('$W2','$K','plan_next','unknown'); insert into core.membership values ('20000000-0000-0000-0000-000000000009','$W2','$K','owner',null,now(),null,null); insert into core.revision(workspace_id,revision_no,origin,material,agreement_status,budget,content_hash,committed_by,request_id,validator_version) values ('$W2',1,'owner_edit',true,'unconfirmed','{}','h','$K','r','v'),('$W',1,'owner_edit',true,'unconfirmed','{}','h','$ORG','r','v')"
+echo "16 guest sets a condition via function (uuid): $(q "set role t_api; select private.set_condition('$G','$W','{\"target\":{\"kind\":\"stop\",\"item_id\":\"itm_walk0001\"},\"revision_no\":3,\"condition_kind\":\"time\",\"hard\":true,\"time\":{\"not_after\":\"17:00\"},\"note\":\"need to leave by five\"}'::jsonb) is not null")"
+CID=$($P -c "select id from private.member_condition where item_id='itm_walk0001'" | head -1)
+echo "17 another member updates it (deny): $(q "set role t_api; select private.update_condition('$K','$CID','{\"hard\":false}'::jsonb,false)")"
+echo "18 non-member sets a condition (deny): $(q "set role t_api; select private.set_condition('$ORG','$W2','{\"target\":{\"kind\":\"stop\",\"item_id\":\"itm_walk0001\"},\"revision_no\":1}'::jsonb)")"
+echo "19 agent reads the note for the member who asked: $(q "set role t_agent; select private.read_own_note('$G','$CID')")"
+echo "20 agent reads the note on another member's behalf (empty): [$(q "set role t_agent; select coalesce(private.read_own_note('$K','$CID'),'')")]"
+echo "21 member of W reads W2 revisions (0): $(q "begin; set role t_api; set local app.actor_id='$ORG'; select count(*) from core.revision where workspace_id='$W2'; rollback")"
+echo "22 member of W reads own revisions (1): $(q "begin; set role t_api; set local app.actor_id='$ORG'; select count(*) from core.revision where workspace_id='$W'; rollback")"
+echo "23 no actor set reads workspaces (0): $(q "set role t_api; select count(*) from core.workspace")"
+echo "24 member leaves → conditions retired (2): $(q "set role t_api; select private.retire_member_conditions('$W','20000000-0000-0000-0000-000000000002')")"
+echo "25 counts after leaving (0 rows): $(q "set role t_api; select count(*) from private.condition_counts('$ORG','$W')")"
