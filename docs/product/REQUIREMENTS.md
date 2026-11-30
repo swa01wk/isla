@@ -1,11 +1,11 @@
 # Requirements: Isla
 
-Baseline: **draft for G1** · Source: [PRD v2.4](../sources/PRD-v2.4.md) (30 Nov 2026) · Stage 1, 2026-11-30
+Baseline: **candidate for G1 sign-off** · Source: [PRD v2.4](../sources/PRD-v2.4.md) (30 Nov 2026) · Stage 1, 2026-11-30
 Open questions and the assumptions this baseline builds on: [QUESTIONS.md](QUESTIONS.md). Status and gate sign-off: [plans/STATUS.md](../../plans/STATUS.md).
 
 ## How to read this document
 
-**Baseline scope (A-01).** This baseline commits the PRD's *MVP decision*: the **Discovery** stage and the **Local social pilot** (Bengaluru, Indiranagar, two- or three-stop afternoons). Travel MVP requirements are recorded for traceability with priority **Won't (this baseline)**; they get their own intake pass before any travel milestone. Expansion items are out of scope.
+**Baseline scope (Q-01, resolved from the PRD).** This baseline commits the PRD's *MVP decision*: the **Discovery** stage and the **Local social pilot** (Bengaluru, Indiranagar, two- or three-stop afternoons). Travel MVP requirements are recorded for traceability with priority **Won't (this baseline)**; they get their own intake pass before any travel milestone. Expansion items are out of scope.
 
 **Priority** is MoSCoW for this baseline. **Release** is the PRD release the requirement belongs to: *Discovery*, *Pilot* (local social pilot), *Travel* (travel MVP).
 
@@ -15,7 +15,7 @@ Open questions and the assumptions this baseline builds on: [QUESTIONS.md](QUEST
 
 ## Product framing
 
-The PRD names no personas, journeys or stories by ID. The IDs below are proposed here; the content is derived from the PRD's *People and user stories* table, *Value for the first user and the next group* and *Participant journeys and screens*. Items marked **proposed** fill a gap the PRD leaves and are listed in Q-02.
+The PRD names no personas, journeys or stories by ID. The IDs below are ours; the content comes from the PRD's *People and user stories* table, *Value for the first user and the next group* and *Participant journeys and screens*. Items marked **added** restate PRD requirements that the PRD's own story table does not cover, and cite their PRD source (Q-02, resolved).
 
 ### Personas
 
@@ -29,7 +29,7 @@ The PRD names no personas, journeys or stories by ID. The IDs below are proposed
 | P-06 | Group traveler | Owner, co-planner or invited viewer of a shared multi-day trip | Competing preferences, concurrent edits, protecting fixed commitments | Knows exactly what changed, who approved it and where to meet | *People…* (Group trip owner; Co-planner; Invited viewer) | Travel |
 | P-07 | Research operator / reviewer | Runs the internal evidence workflow: case intake, coding, review, study setup | Conflicting accounts, missing data, withdrawals, model inferences that look like testimony | Keeps disputed accounts, records review reasons, regenerates affected briefs, removes withdrawn sources | *People…* (Research operator); *Internal research agent* | Discovery, Pilot |
 | P-08 | Product lead | Decides whether to fund the next pilot | Needs to separate Isla's effect from founder help, charisma, weather | Inspects comparison, counts, unknowns and contrary cases; records a decision and what would reopen it | *People…* (Product lead) | Discovery, Pilot |
-| P-09 | Pilot operator **(proposed)** | Recruits creators, handles support and moderation, logs assistance | Reports that expose personal details; founder reminders that skew results | Triages reports with a case ID and history; every intervention is logged | *Delivery roadmap* (Accountability: "Pilot operations"); *Risks and owners* | Pilot |
+| P-09 | Pilot operator **(added)** | Recruits creators, handles support and moderation, logs assistance | Reports that expose personal details; founder reminders that skew results | Triages reports with a case ID and history; every intervention is logged | *Delivery roadmap* (Accountability: "Pilot operations"); *Risks and owners* | Pilot |
 
 Personas are not roles: workspace roles (owner, member, viewer…) are in R-23 and Q-09.
 
@@ -45,12 +45,12 @@ Personas are not roles: workspace roles (owner, member, viewer…) are in R-23 a
 | J-06 | Solo traveler builds a first itinerary from a blank idea | **Plan a trip** | Intake → compare areas with sourced cards → save places → draft → resolve a timing conflict → approve → reopen and change later | Missing opening hours → provisional stop | One approved, revisable itinerary | Travel | *Travel planning journeys* §1 |
 | J-07 | Four travelers revise a shared trip while protecting a commitment | Co-planner proposes a change | Members contribute preferences → lock a dinner → proposal checked against lock, route, budget → impact preview → vote on current revision → approve → one revision everywhere → viewer reads meeting details | Stale proposal shows current revision first; decision rule not met → approved itinerary stays | One approved revision with an approval record | Travel | *Travel planning journeys* §2 |
 | J-08 | Operator and product lead decide what the pilot supports | Weekly brief cycle, or a new or conflicting account | Link accounts to one case → mark disputed → agent drafts brief from frozen cohort → reviewer inspects sources, records corrections → product lead compares arms, records decision | Source withdrawn → dependent findings flagged, recomputed or retired | Decision record traceable to a frozen cohort and contrary cases | Discovery, Pilot | *Research review journey* |
-| J-09 | Report and moderation **(proposed)** | Someone reports a public guide or correction | Report → content hidden if it exposes personal details → operator triage with case ID → decision recorded → content restored, edited or withdrawn | Author unpublishes first; abusive user blocked | Moderation decision with history | Pilot | *§Publishing* PRD·P12; *Publication states*; *Risks and owners* |
-| J-10 | Study setup and enrolment **(proposed)** | Discovery gate passed | Research lead defines question, eligibility, assignment, windows, decision rules → freeze study revision → enroll groups → assign order → log offers and interventions | Amendment with rationale; late entrant with immature window | Frozen study revision and assignment log | Pilot | *Discovery and field pilot*; PRD·R01; *Pilot setup before recruiting* |
+| J-09 | Report and moderation **(added)** | Someone reports a public guide or correction | Report → content hidden if it exposes personal details → operator triage with case ID → decision recorded → content restored, edited or withdrawn | Author unpublishes first; abusive user blocked | Moderation decision with history | Pilot | *§Publishing* PRD·P12; *Publication states*; *Risks and owners* |
+| J-10 | Study setup and enrolment **(added)** | Discovery gate passed | Research lead defines question, eligibility, assignment, windows, decision rules → freeze study revision → enroll groups → assign order → log offers and interventions | Amendment with rationale; late entrant with immature window | Frozen study revision and assignment log | Pilot | *Discovery and field pilot*; PRD·R01; *Pilot setup before recruiting* |
 
 ### User stories
 
-Stories US-01 to US-16 are the PRD's own table, in its order. US-17 to US-20 are proposed (Q-02).
+Stories US-01 to US-16 are the PRD's own table, in its order. US-17 to US-20 are added from PRD requirements (Q-02).
 
 | ID | Persona | Story | Journey | Release | Acceptance (how the person can tell it worked) | Requirements |
 |---|---|---|---|---|---|---|
@@ -70,25 +70,25 @@ Stories US-01 to US-16 are the PRD's own table, in its order. US-17 to US-20 are
 | US-14 | P-06 | As an invited viewer, I want the approved meeting details without the private discussion | J-07 | Travel | Link shows approved info for my role; revoked link stops access, including old edit screens | R-132 |
 | US-15 | P-07 | As a research operator, I want to keep both accounts of a disputed outing, inspect sources and correct the case | J-08 | Discovery, Pilot | One disputed case, a review reason, a regenerated brief; withdrawn source removed from readers | R-94, R-97–R-106, R-108, R-111, R-113 |
 | US-16 | P-08 | As the product lead, I want to know whether Isla helped friends go, saved organizer time or spread a correction | J-08 | Discovery, Pilot | Inspect ordinary-chat comparison, counts, unknowns, contrary cases; record a decision and what would reopen it | R-68, R-101, R-107, R-109, R-110, R-112, R-114–R-121 |
-| US-17 | P-04 | **Proposed.** As a participant, I want to report a guide or correction that exposes me or is abusive, so that it is hidden quickly | J-09 | Pilot | Report from the page; content exposing personal details is hidden pending triage | R-79, R-80 |
-| US-18 | P-09 | **Proposed.** As the pilot operator, I want to triage reports and block abusive users with a recorded decision | J-09 | Pilot | Case ID, decision history, unpublish/revoke/block, kill switch for affected links and jobs | R-76, R-81, R-82 |
-| US-19 | P-07 | **Proposed.** As the research lead, I want to freeze the study, assignment and decision rules before the first exposure | J-10 | Pilot | Frozen study revision; amendments timestamped with author and rationale; arms and offers logged | R-91–R-93, R-95, R-96 |
-| US-20 | P-04 | **Proposed.** As a participant, I want only the notifications I opted into, with a clear reason | J-02, J-03 | Pilot | In-product first; external channel only after opt-in; quiet hours and opt-out respected; no pressure to explain a decline | R-83–R-86 |
+| US-17 | P-04 | **Added.** As a participant, I want to report a guide or correction that exposes me or is abusive, so that it is hidden quickly | J-09 | Pilot | Report from the page; content exposing personal details is hidden pending triage | R-79, R-80 |
+| US-18 | P-09 | **Added.** As the pilot operator, I want to triage reports and block abusive users with a recorded decision | J-09 | Pilot | Case ID, decision history, unpublish/revoke/block, kill switch for affected links and jobs | R-76, R-81, R-82 |
+| US-19 | P-07 | **Added.** As the research lead, I want to freeze the study, assignment and decision rules before the first exposure | J-10 | Pilot | Frozen study revision; amendments timestamped with author and rationale; arms and offers logged | R-91–R-93, R-95, R-96 |
+| US-20 | P-04 | **Added.** As a participant, I want only the notifications I opted into, with a clear reason | J-02, J-03 | Pilot | In-product first; external channel only after opt-in; quiet hours and opt-out respected; no pressure to explain a decline | R-83–R-86 |
 
 ### Agent steps
 
-The PRD names the agents (*Companion and specialist responsibilities*) but gives no maturity levels, verifiers or escalation owners. Everything in the **Target level**, **Verifier**, **Approver** and **Escalation** fields is proposed (Q-04). Per PROCESS.md, fixed rules stay in ordinary code: feasibility validation (PRD·T07), budget arithmetic (PRD·T09), agreement-rule evaluation (PRD·P06), attendance reconciliation and metric queries (PRD·R06) are **deterministic services, not agent steps**.
+The PRD names the agents (*Companion and specialist responsibilities*) but gives no maturity levels, verifiers or escalation owners. Target levels apply PROCESS.md's maturity definitions to the behaviour the PRD requires of each step; verifiers, approvers and escalation owners are the ones the PRD names (Q-04, resolved). Per PROCESS.md, fixed rules stay in ordinary code: feasibility validation (PRD·T07), budget arithmetic (PRD·T09), agreement-rule evaluation (PRD·P06), attendance reconciliation and metric queries (PRD·R06) are **deterministic services, not agent steps**.
 
 | ID | Journey step | Agent (PRD name) | Prepares | Human decision it feeds | Judgment the agent contributes | Target level | Allowed effects | Excluded | Acceptance evidence · Verifier | Approver | Escalation owner (unresolved result) | Req. |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | AS-01 | J-02: guest flags a stop → proposal | Isla Companion (Itinerary Architect + Budget Buddy) | ≤2 alternative revisions changing the flagged stop or time (substitute, time change, removal), with trade-offs | Guest's private fit check; organizer + one other accept the same revision | Choosing substitutes that preserve the character of the outing; explaining trade-offs and unknowns in plain words | L3 | Read the workspace, the authorised private constraints (via the planning service only) and the venue catalogue; write **candidate** proposals to working state | Canonical writes; changing any member's limit; messaging members; bookings, payments; reading research data | Every option passes schema → policy/freshness → acceptance checks in code (hours, route time vs window, hard limits, locks); sources and retrieval times attached · Verifier: deterministic validator (PRD·T07, R-34) | Organizer + one other explicit yes (R-48); guest confirms own fit | Organizer: plan stays open, guest may revise own limit (R-36) | R-31–R-40, R-44 |
 | AS-02 | J-03: venue closed or unknown on the day | Companion (Trip Watcher, on demand) | Alternatives for the affected stop | Affected members accept a revision | Picking nearby comparable alternatives | L3 | Same as AS-01, triggered by a member request only (no background monitoring in pilot) | Same as AS-01; proactive alerts | Same three validation stages · Verifier: deterministic validator | Agreement rule on the new revision | Organizer; original approved plan stays (R-62) | R-62 |
-| AS-03 | J-05: paste an idea into **Plan the next one** | Companion (Trip Concierge + Travel Scout, pilot links only) | Draft stops extracted from a pasted link or note, each resolved to a catalogue entity or marked unresolved | Owner confirms or edits the draft stops | Extracting places and order from free text; disambiguating similar names | L2 (Should) | Write a draft in the owner's new workspace | Fetching restricted content; publishing others' media; creating reservations | Every extracted stop resolves to one entity or is shown as unresolved for manual entry · Verifier: owner | Owner | Owner (manual entry path) | R-42 |
+| AS-03 | J-05: paste an idea into **Plan the next one** | Companion (Trip Concierge + Travel Scout, pilot links only) | Draft stops extracted from a pasted link or note, each resolved to a catalogue entity or marked unresolved | Owner confirms or edits the draft stops | Extracting places and order from free text; disambiguating similar names | L3 | Write a draft in the owner's new workspace | Fetching restricted content; publishing others' media; creating reservations | Every extracted stop resolves to one entity or is shown as unresolved for manual entry · Verifier: owner | Owner | Owner (manual entry path) | R-42 |
 | AS-04 | J-08: link accounts into cases | Internal research agent | Candidate case links and duplicate matches | Reviewer confirms ambiguous matches | Matching two accounts of one outing; separating two attempts at one template | L3 | Write candidate cases | Approving its own work; reading raw identity map; reading private chats | Each link cites source IDs; ambiguous matches routed to review · Verifier: research reviewer | Research reviewer | Research lead | R-99, R-102 |
 | AS-05 | J-08: code cases | Internal research agent | Barrier codes with evidence spans, competing explanation, unknowns | Reviewer accepts, edits, splits, merges or rejects | Applying the versioned codebook to free-text evidence | L3 | Write candidate codes | Generating quotes; coding without an excerpt as fact | Every code has an evidence span or is labelled hypothesis; regression fixture pass · Verifier: independent reviewer (never the agent) | Research reviewer | Research lead | R-100 |
 | AS-06 | J-08: draft weekly brief | Internal research agent | Draft brief from a frozen snapshot: one claim per question, strongest counterexample, confounders, next experiment | Reviewer approves; product lead decides | Synthesis and alternative explanations over deterministic counts | L4 (target; claimed only from tested behaviour) | Write a draft brief; call approved aggregate queries; request human review; draft follow-up wording | Changing counts; contacting participants; publishing; altering allocation | Every material clause links to evidence or is labelled interpretation; counts reproduce from the snapshot · Verifier: independent reviewer + deterministic count check | Reviewer (brief); product lead (decision) | Research lead | R-107–R-110 |
-| AS-07 | J-06/J-07 travel steps | Concierge, Scout, Architect, Budget Buddy, Group Coordinator | Intake, grounded candidates, day plans, savings, compromises | Owner or group approval | As PRD | L3 (deferred) | As PRD *Companion and specialist responsibilities* | As PRD | Deferred with travel (A-01) | Owner / group policy | Trip owner | R-123–R-133 |
-| AS-08 | J-07 travel monitoring | Trip Watcher | Deduplicated alerts tied to an item | Member dismisses, snoozes or requests alternatives | Severity and relevance | L5 for alerts only (deferred) | Raise and close alerts within a configured budget | Changing the itinerary | Deferred with travel (A-01) | Member | Trip owner | R-134 |
+| AS-07 | J-06/J-07 travel steps | Concierge, Scout, Architect, Budget Buddy, Group Coordinator | Intake, grounded candidates, day plans, savings, compromises | Owner or group approval | As PRD | L3 (deferred) | As PRD *Companion and specialist responsibilities* | As PRD | Deferred with travel (Q-01) | Owner / group policy | Trip owner | R-123–R-133 |
+| AS-08 | J-07 travel monitoring | Trip Watcher | Deduplicated alerts tied to an item | Member dismisses, snoozes or requests alternatives | Severity and relevance | L5 for alerts only (deferred) | Raise and close alerts within a configured budget | Changing the itinerary | Deferred with travel (Q-01) | Member | Trip owner | R-134 |
 
 ### Value and defensibility
 
@@ -108,7 +108,7 @@ These are hypotheses, not claims, until their proof checkpoint is met. Threshold
 | D-04 | **Creator supply sustains itself** | Repeat creators / creators with a full window (KPI-10); no threshold in PRD (Q-03) | *Acquisition…* (Supply and cost) |
 | D-05 | **Organizers or creators pay** | Real paid commitment and retained payment from a separate cohort after repeat use; not tested in this baseline | *Commercial hypothesis* |
 
-The travel hypothesis (a person reaches a feasible, approved, revisable itinerary) is deferred with the travel MVP (A-01).
+The travel hypothesis (a person reaches a feasible, approved, revisable itinerary) is deferred with the travel MVP (Q-01).
 
 ## Functional requirements
 
@@ -205,7 +205,7 @@ PRD: *Supply at launch* · Priority: Must · Release: Pilot · Story: US-02 · J
 
 #### R-17 Editorial check before listing
 Before a seed guide enters the curated collection, an editor checks that a stranger can understand the sequence, approximate cost, duration, tip and uncertain details (Q-10).
-PRD: *Supply at launch* · Priority: Should · Release: Pilot · Story: US-01 · Journey: J-01
+PRD: *Supply at launch* · Priority: Must · Release: Pilot · Story: US-01 · Journey: J-01
 - Given a published guide not yet checked, when the collection is built, then the guide is reachable by direct link but not listed until an editor marks it checked.
 
 #### R-18 Creator permission is recorded for seeded guides
@@ -240,7 +240,7 @@ PRD: *Recommended preparation for the first pilot* (guest access walkthrough); P
 - Given someone else opens the same invite, when they join, then they cannot see the first guest's private condition.
 
 #### R-23 Server-side roles
-Workspace roles are enforced on the server. Pilot roles are owner and member (A-09). A user acting outside their role receives a permission error even if an old client shows the control.
+Workspace roles are enforced on the server. Pilot roles are owner and member (Q-09). A user acting outside their role receives a permission error even if an old client shows the control.
 PRD: PRD·T13; *Access entitlements and pricing hypotheses* · Priority: Must · Release: Pilot · Story: US-03 · Journey: J-02
 - Given a member using a stale client that still shows an owner-only control, when they submit that action, then the server rejects it with a permission error and nothing changes.
 
@@ -272,13 +272,13 @@ PRD: PRD·P04; PRD·T01; PRD·T02 · Priority: Must · Release: Pilot · Story: 
 - Given a starting area, when it is saved, then only a coarse area (not an address) is stored.
 
 #### R-28 "I'd go if…" on a specific stop or time
-A guest can select **I'd go if…** on a stop or time, enter a condition privately or skip the condition. The response is bound to that item and the proposal revision. Condition types: Q-07.
+A guest can select **I'd go if…** on a stop or time, enter a condition privately or skip the condition. The response is bound to that item and the proposal revision. A condition is one of the PRD·P04 constraint fields scoped to that item (spend ceiling, time, an optional need such as access or diet), marked hard limit or preference, plus an optional private note; a note used for planning is turned into a structured value the guest confirms (Q-07).
 PRD: PRD·P04 · Priority: Must · Release: Pilot · Story: US-04 · Journey: J-02
 - Given revision 3, when a guest sets a ₹620 ceiling via **I'd go if…** on the café, then the response is stored against the café item and revision 3.
 - Given a guest selects **I'd go if…** and skips the condition, when the response is saved, then a conditional response with no condition is stored.
 
 #### R-29 Private conditions stay private
-A private condition is visible only to the member who set it, who can inspect and change it. No one else, including the organizer, can see or change its value. The planning service reads it with only the access needed to evaluate fit.
+A private condition is visible only to the member who set it, who can inspect and change it. No one else, including the organizer, can see or change its value or see which member set it (Q-06). The planning service reads it with only the access needed to evaluate fit.
 PRD: PRD·P04; PRD·P05; *Trip state…* (Workspace and revision) · Priority: Must · Release: Pilot · Story: US-04 · Journey: J-02
 - Given a guest's ₹620 ceiling, when the organizer or another member views the workspace, its API responses or the event stream, then the value does not appear.
 - Given the organizer attempts to edit another member's limit, when the request reaches the server, then the server rejects it.
@@ -330,7 +330,7 @@ PRD: *Bengaluru Sunday* example; *Acceptance walkthroughs* (Local social) · Pri
 - Given a guest with a ₹620 ceiling and an option at ₹520–600, when the guest views it, then they see "fits your limit"; when the organizer views it, then they see only ₹520–600 per person.
 
 #### R-38 Per-person cost arithmetic
-Budget calculation produces per-item and whole-outing per-person ranges, storing amount, currency, estimate basis, quantity and included people, distinguishing shared from individual charges, and repricing when party size changes. Pilot currency is INR (A-14).
+Budget calculation produces per-item and whole-outing per-person ranges, storing amount, currency, estimate basis, quantity and included people, distinguishing shared from individual charges, and repricing when party size changes. Pilot currency is INR (Q-14).
 PRD: PRD·T09 (local total) · Priority: Must · Release: Pilot · Story: US-03 · Journey: J-02
 - Given ₹1,600 shared transport and four ₹300 admissions for four people, when the budget is calculated, then the total is ₹2,800 or ₹700 each.
 - Given an unknown fee, when the subtotal is shown, then the subtotal discloses that it may increase.
@@ -354,7 +354,7 @@ PRD: PRD·T05 (local shortlist) · Priority: Should · Release: Pilot · Story: 
 
 #### R-42 Start from a pasted link or note
 A user can start from a link or note they supply. Extracted candidates carry source, extraction status and attribution. An unavailable or restricted link yields a manual entry path. Importing never creates a reservation or publishes another person's media.
-PRD: PRD·T03 (pilot links); PRD·P11 · Priority: Should · Release: Pilot · Story: US-10 · Journey: J-05
+PRD: PRD·T03 (pilot links); PRD·P11 · Priority: Must · Release: Pilot · Story: US-10 · Journey: J-05
 - Given a restricted link, when it is pasted, then the user is offered manual stop entry.
 - Given two similarly named cafés in a note, when it is imported, then the user is asked to disambiguate the locality.
 
@@ -378,9 +378,9 @@ PRD: PRD·P06 · Priority: Must · Release: Pilot · Story: US-03 · Journey: J-
 - Given a member accepts revision 4, when revision 5 is created, then their acceptance applies only to revision 4.
 
 #### R-46 Response progress
-Members see response counts against eligible invitees, who has answered and outstanding conditions, without the content of any private condition (visibility: Q-06).
+Members see response counts against the proposal's eligible set, who has answered, who has accepted (by name), and outstanding conditions as a count on the item they affect. A member with a condition, or who declined, appears only as "answered, not accepted"; no condition's content or author is shown (Q-06).
 PRD: PRD·P06; *People…* (Organizer) · Priority: Must · Release: Pilot · Story: US-03 · Journey: J-02
-- Given 5 eligible invitees with 2 accepts and 1 conditional, when the organizer opens the decision view, then the organizer sees "3 of 5 answered, 1 condition outstanding".
+- Given 5 eligible members where the organizer and one guest accepted, one guest set a condition on the café and two have not replied, when the organizer opens the decision view, then they see "3 of 5 answered", the two accepters by name, "1 condition on the café", and the third member only as "answered, not accepted".
 
 #### R-47 Conditional interest never becomes an automatic yes
 When a proposal satisfies a guest's condition, the guest is asked to confirm that revision.
@@ -388,7 +388,7 @@ PRD: PRD·P06 · Priority: Must · Release: Pilot · Story: US-04 · Journey: J-
 - Given a guest's condition is satisfied by revision 5, when revision 5 is presented to them, then their status stays conditional until they explicitly accept revision 5.
 
 #### R-48 Agreement rule
-A revision is agreed when the organizer approves it and at least one other member explicitly says yes to the same revision. Others remain unconfirmed. A tie or missing agreement leaves the proposal open (rule: Q-05).
+A revision is agreed when the organizer approves it and at least one other member explicitly says yes to the same revision. Others remain unconfirmed. A tie or missing agreement leaves the proposal open (Q-05: adopted for the pilot and frozen with the study revision, R-91).
 PRD: PRD·P06; *Screens…* (Group decision) · Priority: Must · Release: Pilot · Story: US-03 · Journey: J-02
 - Given the organizer approves revision 5 and a guest approved revision 4, when the agreement rule is evaluated, then revision 5 is not agreed.
 - Given the organizer and one guest approve revision 5, when the agreement rule is evaluated, then revision 5 is agreed and the other members show as unconfirmed.
@@ -425,7 +425,7 @@ PRD: PRD·P07; PRD·T12 · Priority: Must · Release: Pilot · Story: US-03 · J
 - Given member A committed revision 6, when member B submits an edit based on revision 5, then B's edit is rejected and B sees revision 6 with a new comparison.
 
 #### R-55 Material changes need reacceptance
-Changes to time, place or price require affected members to reaccept; spelling corrections do not. An old yes never agrees a new revision. Only affected members are notified (who counts as affected: Q-24).
+Changes to time, place or price require affected members to reaccept; spelling corrections do not. An old yes never agrees a new revision. Only affected members are notified. Affected members are those whose current response refers to the superseded revision, plus any member with a condition on a changed item (Q-24).
 PRD: PRD·P07; *Quality, privacy and acceptance tests* (release scenarios) · Priority: Must · Release: Pilot · Story: US-03 · Journey: J-02
 - Given an agreed revision, when the café's time changes, then affected members' status returns to unconfirmed for the new revision.
 - Given only a spelling fix, when the revision is committed, then statuses carry over.
@@ -476,7 +476,7 @@ PRD: PRD·P08; *Planning…* (Action classes) · Priority: Must · Release: Pilo
 ### F-09 Outcomes and attendance
 
 #### R-64 "Did you go?"
-After the scheduled end (Q-12), each participant is asked independently "Did you go?" with yes, partly, no, prefer not to say, and an optional change or reason.
+After the scheduled end (the end of the agreed time window, Q-12), each participant is asked independently "Did you go?" with yes, partly, no, prefer not to say, and an optional change or reason.
 PRD: PRD·P09; *Screens…* (Outcome and publication) · Priority: Must · Release: Pilot · Story: US-06 · Journey: J-03
 - Given an agreed outing whose scheduled end has passed, when outcome prompts are issued, then each member, and only that member, is asked about their own attendance.
 - Given "prefer not to say", when it is submitted, then it is stored as such, not as no.
@@ -498,10 +498,11 @@ PRD: PRD·P09 · Priority: Must · Release: Pilot · Story: US-06 · Journey: J-
 - Given another member, when they open the workspace after the outing, then they cannot see who reported what.
 
 #### R-68 Outcome reconciliation
-An outing is corroborated only when two distinct eligible participants independently confirm attendance; conflicting reports mark it disputed; partial attendance is labelled; a correction supersedes a member's earlier report without counting a second attendee. Partial-attendance qualifying rule: Q-25.
+An outing is corroborated only when two distinct eligible participants independently confirm attendance; conflicting reports mark it disputed; partial attendance is labelled; a correction supersedes a member's earlier report without counting a second attendee. A partial outing counts as corroborated only when two participants independently confirm they were together at the same planned stop, and keeps its partial label (Q-25).
 PRD: *Internal research agent* (Evidence classes); *Quality…* (release scenarios); *Acquisition…* (Social outcome); *Pilot setup before recruiting* · Priority: Must · Release: Pilot · Story: US-16 · Journey: J-08
 - Given one yes, one no and four silent, when the outcome is reconciled, then the outing is disputed, excluded from the corroborated numerator and the four remain unknown.
-- Given two reports agreeing on partial participation only, when the outcome is reconciled, then the outing is labelled partial and counts as corroborated only if the shared activity meets the rule fixed before launch.
+- Given two participants independently report being together at the bookstore and café but not the walk, when the outcome is reconciled, then the outing is corroborated and labelled partial.
+- Given a group started from a correction and no member reports trying the changed stop, when correction spread is computed, then the outing can be corroborated but is not a complete correction example.
 - Given the same member reports twice, when the outcome is reconciled, then one effective report exists.
 
 #### R-69 Private memory and actual spend
@@ -664,24 +665,24 @@ PRD: *Discovery and field pilot* · Priority: Must · Release: Pilot · Story: U
 
 #### R-97 Consent-checked intake
 Accept structured interview notes, optional redacted excerpts, first-party events, post-outing answers and founder intervention logs, recording source, consent scope and withdrawal status. Missing research permission blocks ingestion.
-PRD: PRD·R02 · Priority: Must · Release: Discovery · Story: US-15 · Journey: J-08
+PRD: PRD·R02 · Priority: Must · Release: Pilot · Story: US-15 · Journey: J-08
 - Given an interview note without research permission, when it is imported, then it is rejected with the reason.
 
 #### R-98 Normalization
 Times are stored in UTC with local date and timezone; aliases map to study pseudonyms in a restricted lookup; uncertain dates are intervals; duplicate imports keep one source record.
-PRD: PRD·R03 · Priority: Must · Release: Discovery · Story: US-15 · Journey: J-08
+PRD: PRD·R03 · Priority: Must · Release: Pilot · Story: US-15 · Journey: J-08
 - Given "last weekend" with no reference date, when it is normalized, then the date stays uncertain.
 - Given the same note imported twice, when imports are processed, then one source record exists.
 
 #### R-99 Case reconstruction
 Each case links the original suggestion, people involved, intended window, actions, outcome and reported blocker. Ambiguous matches need reviewer confirmation (agent step AS-04).
-PRD: PRD·R04 · Priority: Must · Release: Discovery · Story: US-15 · Journey: J-08
+PRD: PRD·R04 · Priority: Must · Release: Pilot · Story: US-15 · Journey: J-08
 - Given two interviews about one outing, when cases are reconstructed, then one case with two sources exists.
 - Given two attempts at one template, when cases are reconstructed, then two cases exist.
 
 #### R-100 Qualitative coding with the versioned codebook
 Codes use the versioned codebook (awareness … unknown), with evidence spans, source type, main and secondary barriers, competing explanation and unknowns. An inference without an excerpt stays an analyst hypothesis. Participant quotes are never generated (agent step AS-05).
-PRD: PRD·R05; *Codebook for stalled suggestions* · Priority: Must · Release: Discovery · Story: US-15 · Journey: J-08
+PRD: PRD·R05; *Codebook for stalled suggestions* · Priority: Must · Release: Pilot · Story: US-15 · Journey: J-08
 - Given a high price with no evidence that budget mattered, when the case is coded, then the budget barrier is coded unknown.
 - Given "let's go sometime" with no follow-up, when the case is coded, then it is coded exploratory.
 
@@ -697,12 +698,12 @@ PRD: PRD·R07 · Priority: Must · Release: Pilot · Story: US-15 · Journey: J-
 
 #### R-103 Research record states
 Research records move received → consent checked → normalized → linked → coded → review required → approved or rejected → included in snapshot. Corrupt records are quarantined with a reason; cases can be reopened. A claim cannot be approved until its citations resolve to permitted evidence and the reviewer has seen material counterevidence.
-PRD: *Trip state and public lineage* (Research state) · Priority: Must · Release: Discovery · Story: US-15 · Journey: J-08
+PRD: *Trip state and public lineage* (Research state) · Priority: Must · Release: Pilot · Story: US-15 · Journey: J-08
 - Given a claim citing withdrawn evidence, when a reviewer tries to approve it, then it cannot be approved.
 
 #### R-104 Corrections and withdrawals propagate
 A source correction, consent withdrawal or identity merge invalidates dependent claims and aggregates. Withdrawn evidence disappears from reader access immediately; affected briefs are flagged and recomputed or retired; earlier decisions are annotated as superseded.
-PRD: PRD·R11; *Quality…* (release scenario: finding withdrawn) · Priority: Must · Release: Discovery · Story: US-15 · Journey: J-08
+PRD: PRD·R11; *Quality…* (release scenario: finding withdrawn) · Priority: Must · Release: Pilot · Story: US-15 · Journey: J-08
 - Given a withdrawn source, when a reader opens a brief that cited it, then the excerpt is gone and the brief is flagged.
 
 #### R-105 Reproducibility record
@@ -724,7 +725,7 @@ PRD: PRD·R08 · Priority: Should · Release: Pilot · Story: US-16 · Journey: 
 
 #### R-108 Human review of cases and claims
 A reviewer accepts, edits, splits, merges or rejects a case or claim, or requests follow-up; old value and reason are preserved; approval records reviewer and time. No agent approves its own work. Follow-up wording is a draft for a human.
-PRD: PRD·R09 · Priority: Must · Release: Discovery · Story: US-15 · Journey: J-08
+PRD: PRD·R09 · Priority: Must · Release: Pilot · Story: US-15 · Journey: J-08
 - Given an agent-produced claim, when the agent's service identity attempts approval, then it is denied.
 
 #### R-109 Weekly brief from a frozen snapshot
@@ -744,12 +745,12 @@ PRD: *Internal research agent* (Research interface) · Priority: Must · Release
 
 #### R-112 Decision log
 The product lead records date, reviewer, question, decision and scope, counts with denominators, supporting and conflicting evidence, alternatives, untested assumptions, next action and owner, review date and the condition that would change the decision. Recommendations are kept distinct from authorized actions.
-PRD: *Research and product operating forms* (Decision log); *Research review journey* · Priority: Must · Release: Discovery · Story: US-16 · Journey: J-08
+PRD: *Research and product operating forms* (Decision log); *Research review journey* · Priority: Must · Release: Pilot · Story: US-16 · Journey: J-08
 - Given a decision record, when it is saved, then it links to a frozen snapshot and lists at least one contrary case or "none observed".
 
 #### R-113 Case intake form
 Case intake captures the PRD's case fields (study revision, group alias, case ID, source and permission … reviewer, resolution).
-PRD: *Research and product operating forms* (Case intake); *Discovery before implementation* · Priority: Must · Release: Discovery · Story: US-15 · Journey: J-08
+PRD: *Research and product operating forms* (Case intake); *Discovery before implementation* · Priority: Must · Release: Pilot · Story: US-15 · Journey: J-08
 - Given a second reviewer with only the case record, when they read it, then they can reconstruct what people wanted, what they did and what is unknown.
 
 ### F-18 Product analytics and KPI instrumentation
@@ -807,7 +808,7 @@ PRD: *Access entitlements…* · Priority: Could · Release: Pilot · Story: US-
 
 ### F-20 Travel intake and grounded discovery (deferred)
 
-All travel-only requirements are **Won't (this baseline)** per A-01. Their acceptance criteria are the PRD's own examples, kept so the travel intake can start from them. Parts of T01–T18 the pilot reuses are already in F-03–F-09.
+All travel-only requirements are **Won't (this baseline)** per Q-01. Their acceptance criteria are the PRD's own examples, kept so the travel intake can start from them. Parts of T01–T18 the pilot reuses are already in F-03–F-09.
 
 #### R-123 Plan a trip intake
 **Plan a trip** accepts a guided form or a natural-language request and creates a private workspace with destination or region, origin, dates or flexibility, party size, currency, budget basis, interests and pace, asking only for what the next decision needs.
@@ -912,9 +913,9 @@ Each NFR: statement, PRD section, priority, acceptance. Values marked (A-xx) are
 | NFR-21 | Auditability | Every consequential action (revision commit, approval, publish, moderation, consent change, intervention, claim review) records actor, time, reason and before/after | *Planning…* (Action classes); PRD·R09 | Must | Given any such action in a test run, then an audit record with those fields exists. |
 | NFR-22 | Separation of duties | Consumer app, consent filter, analytics, model workers and reviewers use separate service identities, storage access and audit logs; the identity map is restricted | *Separation of duties*; *Workspace records…* (Participation) | Must | Given the research worker's identity, when it reads the identity map or a workspace, then access is denied. |
 | NFR-23 | Data / time | Times are stored in UTC with local date and timezone; pilot timezone Asia/Kolkata; correct across midnight | PRD·R03; *Operational release check* | Must | Given an outing ending at 23:30 IST, then it is attributed to that local date. |
-| NFR-24 | Data / money | Contracts publish numeric precision and rounding; amounts in major units; pilot currency INR (A-14) | *Canonical travel entities* (illustrative item) | Should | Given a per-person split of ₹1,000 among 3, then the documented rounding rule is applied consistently. |
+| NFR-24 | Data / money | Contracts publish numeric precision and rounding; amounts in major units; pilot currency INR (Q-14) | *Canonical travel entities* (illustrative item) | Should | Given a per-person split of ₹1,000 among 3, then the documented rounding rule is applied consistently. |
 | NFR-25 | Observability | OpenTelemetry tracing records workflow ID, actor, workspace where authorised, redacted tool references, latency, cost and result; raw private constraints never logged | *Service architecture* (Observability and billing) | Must | Given a proposal run, then one trace links request, agent run, tool calls and commit with no private values. |
-| NFR-26 | Language | UI and notifications in English for the pilot (A-14) | — (gap) | Must | Given any pilot screen, then copy is English. |
+| NFR-26 | Language | UI and notifications in English for the pilot (Q-14) | — (gap) | Must | Given any pilot screen, then copy is English. |
 | NFR-27 | Compatibility | Supported browsers: current and previous major versions of Chrome on Android and Safari on iOS, plus current desktop Chrome, Safari, Firefox and Edge (A-16) | — (gap; *MVP decision*: mobile web link) | Must | Given the supported matrix, then the pilot journeys pass E2E on each. |
 | NFR-28 | Compliance | Personal data handling complies with India's Digital Personal Data Protection Act 2023 and its rules (A-37) | — (gap; *Quality…* operating defaults) | Must | Given the privacy review in Stage 2, then each DPDP obligation identified in A-37 maps to a control. |
 | NFR-29 | Security testing | The same workspace is tested as owner, member, removed member, external reader (and editor and viewer when introduced); operational release checks cover simultaneous edits, stale voting links, revocation during a worker run, invalid component payloads, map-provider failure, ambiguous import, deleted public content and unavailable research service | *Operational release check* | Must | Given the release checklist, then QA records fixture, expected, actual, owner and corrective action for each item. |
@@ -927,10 +928,10 @@ Features become specs in Stage 3. Musts per feature are what the pilot needs end
 | ID | Feature | Release | Requirements | Musts | Main journeys |
 |---|---|---|---|---|---|
 | F-01 | Experience publishing | Pilot | R-01–R-10 | 9 of 10 | J-01 |
-| F-02 | Discovery and the public experience page | Pilot | R-11–R-18 | 6 of 8 | J-01 |
+| F-02 | Discovery and the public experience page | Pilot | R-11–R-18 | 7 of 8 | J-01 |
 | F-03 | Workspaces and invitations | Pilot | R-19–R-26 | 7 of 8 | J-01, J-02 |
 | F-04 | Constraints and "I'd go if…" | Pilot | R-27–R-30 | 3 of 4 | J-02 |
-| F-05 | Companion proposals and feasibility | Pilot | R-31–R-44 | 12 of 14 | J-02 |
+| F-05 | Companion proposals and feasibility | Pilot | R-31–R-44 | 13 of 14 | J-02 |
 | F-06 | Group decision | Pilot | R-45–R-51 | 7 of 7 | J-02 |
 | F-07 | Revisions and concurrency | Pilot | R-52–R-59 | 6 of 8 | J-02 |
 | F-08 | Day-of use | Pilot | R-60–R-63 | 4 of 4 | J-03 |
@@ -941,8 +942,8 @@ Features become specs in Stage 3. Musts per feature are what the pilot needs end
 | F-13 | Notifications | Pilot | R-83–R-86 | 3 of 4 | J-02, J-03 |
 | F-14 | Consent and privacy controls | Pilot | R-87–R-90 | 4 of 4 | J-03 |
 | F-15 | Pilot study operations (internal) | Pilot | R-91–R-96 | 6 of 6 | J-10 |
-| F-16 | Research evidence pipeline (internal) | Discovery, Pilot | R-97–R-106 | 10 of 10 | J-08 |
-| F-17 | Research synthesis and review (internal) | Discovery, Pilot | R-107–R-113 | 6 of 7 | J-08 |
+| F-16 | Research evidence pipeline (internal) | Pilot (Discovery uses manual equivalents, Q-27) | R-97–R-106 | 10 of 10 | J-08 |
+| F-17 | Research synthesis and review (internal) | Pilot (Discovery uses manual equivalents, Q-27) | R-107–R-113 | 6 of 7 | J-08 |
 | F-18 | Product analytics and KPI instrumentation | Pilot | R-114–R-119 | 6 of 6 | J-08 |
 | F-19 | Cost and usage | Pilot | R-120–R-122 | 2 of 3 | J-08 |
 | F-20 | Travel intake and grounded discovery | Travel (deferred) | R-123–R-127 | 0 | J-06 |
@@ -967,14 +968,14 @@ Targets are the PRD's pilot decision thresholds where it sets one; otherwise the
 | KPI-10 | Supply and cost | Repeat creators ÷ creators with a full window; cost per corroborated group-outing (attributable inference, provider and support cost ÷ corroborated outings), manual labour separate | None set; cost ceiling per Q-34 | Metering (R-120) | *Acquisition…* (Supply and cost) |
 | KPI-11 | Guardrails | Withdrawals, opt-outs, privacy incidents, incorrect feasibility claims, disputed outcomes, reviewer correction rate, missing-response rate, organizer minutes | 0 private-data disclosures and 0 confirmation bypasses (release-blocking); others tracked | `consent_changed`, `claim_reviewed`, incident log | *Acquisition…* (Guardrails); *Agent evaluation* |
 | KPI-12 | Weekly corroborated attendees | Distinct eligible people confirming their own attendance in a corroborated group outing, per Monday-start IST week | None set (track); group counts drive decisions | `attendance_reported`, `outcome_reconciled` (R-118) | *Acquisition…* (Social outcome) |
-| KPI-13 | Travel: first approved itinerary | Created travel workspaces reaching a first approved itinerary within a frozen window ÷ created workspaces | Deferred (A-01; window Q-36) | `trip_created`, `itinerary_patch_committed` | *Travel success metrics* |
-| KPI-14 | Travel diagnostics | Trust, followability, collaboration, in-trip value, agent reliability, cost proportionality | Deferred (A-01) | Travel event families | *Travel success metrics* |
+| KPI-13 | Travel: first approved itinerary | Created travel workspaces reaching a first approved itinerary within a frozen window ÷ created workspaces | Deferred (Q-01; window Q-36) | `trip_created`, `itinerary_patch_committed` | *Travel success metrics* |
+| KPI-14 | Travel diagnostics | Trust, followability, collaboration, in-trip value, agent reliability, cost proportionality | Deferred (Q-01) | Travel event families | *Travel success metrics* |
 
 ## Out of scope
 
 | ID | Item | Why | PRD section |
 |---|---|---|---|
-| X-01 | All travel-only capabilities (R-123–R-136), the Bali proof of concept, travel KPIs | Deferred to a separate travel baseline (A-01); PRD schedules the Bali POC separately from pilot delivery | *Release scope*; *Investment decision*; *Travel delivery reference* |
+| X-01 | All travel-only capabilities (R-123–R-136), the Bali proof of concept, travel KPIs | Deferred to a separate travel baseline (Q-01); PRD schedules the Bali POC separately from pilot delivery | *Release scope*; *Investment decision*; *Travel delivery reference* |
 | X-02 | Follows, saved collections, browsable group history, personalised recommendations, social feed, richer discovery | Contingent on demonstrated repeat use | PRD·P11; *Discovery at pilot scale*; *Release scope* (Expansion) |
 | X-03 | Booking, availability guarantees, payment collection, refunds, cancellations, supplier messaging, affiliate-biased recommendations | Excluded from the pilot; need a dedicated action service later | PRD·P08; *Action classes*; *Commercial hypothesis*; *Expansion…* (Booking Bot) |
 | X-04 | Dedicated safety agent, emergency information, concierge escalation | Deferred | *Expansion…* (Safety Sentinel) |
@@ -982,7 +983,7 @@ Targets are the PRD's pilot decision thresholds where it sets one; otherwise the
 | X-06 | Expense splitting, receipt OCR, settlements, bank feeds | Need consent, accounting and payment capabilities | *Expansion…* (Group Guru) |
 | X-07 | AR/VR previews, voice, language assistance, full offline mode and sync | Need coverage and reliable synchronisation | *Expansion…* (Travel Companion; Travel Scout) |
 | X-08 | Paid tiers, subscriptions, price experiments | Pilot access is free; tested only after repeat use | *Commercial hypothesis*; *Access entitlements…* |
-| X-09 | Integrations with WhatsApp, calendars or contacts | The group's chat stays the distribution channel; sharing is a link (A-20) | *MVP decision*; PRD·P03 |
+| X-09 | Integrations with WhatsApp, calendars or contacts | The group's chat stays the distribution channel; sharing is a link (Q-20) | *MVP decision*; PRD·P03 |
 | X-10 | Broad paid acquisition | Not before voluntary repeat use | *Acquisition experiment* |
 | X-11 | Substitute products (Weekend, WhatsApp Events, Stippl, Mindtrip, Goyondo, others) | Context and baseline only | *Product hypotheses and alternatives* |
 | X-12 | Non-software research operations: recruitment, interview script and interviews, incentives, gate reviews, weekly operations | Owned by the research lead and product lead; Isla only provides the tooling in F-15–F-17 | *Discovery and field pilot*; *Delivery roadmap* |
@@ -997,9 +998,9 @@ Every PRD heading maps to at least one requirement, framing item, KPI or out-of-
 
 | PRD section | Covered by |
 |---|---|
-| Preamble and *MVP decision* | Baseline scope (A-01); P-01–P-04; J-01–J-05; NFR-27; X-09 |
+| Preamble and *MVP decision* | Baseline scope (Q-01); P-01–P-04; J-01–J-05; NFR-27; X-09 |
 | Product purpose and scope | R-10, R-11, R-19; V-03; D-01 |
-| Release scope | A-01; F-01–F-19; R-97–R-100, R-108, R-112, R-113 (Discovery); X-01, X-02 |
+| Release scope | Q-01; F-01–F-19; Discovery uses manual equivalents of R-97–R-100, R-108, R-112, R-113 (Q-27); X-01, X-02 |
 | The experience lifecycle | Discover R-11–R-16; Decide R-27–R-29, R-45–R-51; Plan R-31–R-40; Organise R-60; Travel R-60–R-62; Track R-64–R-69; Remember and share R-70–R-76; travel stages X-01 |
 | Product hypotheses and alternatives | V-01, V-02, D-03; R-93; X-11 |
 | Value for the first user and the next group | P-01–P-04; D-01–D-03; R-86; R-116 |
