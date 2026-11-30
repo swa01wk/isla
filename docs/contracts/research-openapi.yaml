@@ -1,0 +1,965 @@
+openapi: 3.1.0
+info:
+  title: Isla research API (study operations, evidence, review, briefs, decisions)
+  version: 0.1.0
+  summary: Served by the `research-api` container under its own service identity (ADR-010). Draft contract, Stage 2a.
+  description: |
+    Staff only. Reads pseudonymised, consent-scoped data; never reads `core`, `private` or the identity map.
+    Conventions as in `openapi.yaml` (money, Idempotency-Key, problem details, `x-roles`).
+    Roles: `staff:research_operator`, `staff:research_reviewer`, `staff:research_lead`, `staff:product_lead`,
+    `staff:operator` (pilot operator, for interventions). No agent identity can call a review or approval operation (R-108).
+    Empty states are distinct: "No eligible observations yet", "Collection incomplete", "0 of N" (R-111).
+servers:
+  - url: https://research-api.isla.invalid
+security:
+  - sessionCookie: []
+tags:
+  - {name: study, description: 'Experiment card, freeze, groups, assignment, offers, interventions (F-15)'}
+  - {name: evidence, description: Consent-checked intake and raw files (F-16)}
+  - {name: cases, description: 'Cases, codes and agent runs (F-16)'}
+  - {name: review, description: 'Human review of cases, codes, claims and briefs (F-17)'}
+  - {name: metrics, description: 'Snapshots and deterministic metrics (F-16, F-18)'}
+  - {name: briefs, description: Weekly briefs and the decision log (F-17)}
+  - {name: withdrawal, description: 'Withdrawal checklist (R-89, R-104)'}
+  - {name: runs, description: Research agent runs}
+
+paths:
+  /research/v1/studies:
+    post:
+      tags: [study]
+      operationId: createStudy
+      x-roles: ['staff:research_lead']
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ExperimentCard'}
+      responses:
+        '201':
+          description: Study with an unfrozen card
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Study'}
+  /research/v1/studies/{studyId}:
+    parameters: [{$ref: '#/components/parameters/StudyId'}]
+    get:
+      tags: [study]
+      operationId: getStudy
+      x-roles: ['staff:research_operator', 'staff:research_reviewer', 'staff:research_lead', 'staff:product_lead']
+      responses:
+        '200':
+          description: Study and its revisions
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Study'}
+  /research/v1/studies/{studyId}/card:
+    parameters: [{$ref: '#/components/parameters/StudyId'}]
+    put:
+      tags: [study]
+      operationId: putExperimentCard
+      summary: Editable only before freeze; afterwards use amendments (R-91)
+      x-roles: ['staff:research_lead']
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ExperimentCard'}
+      responses:
+        '200':
+          description: Saved
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Study'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /research/v1/studies/{studyId}/freeze:
+    parameters: [{$ref: '#/components/parameters/StudyId'}]
+    post:
+      tags: [study]
+      operationId: freezeStudy
+      summary: Freeze the study revision before first exposure; offers cannot be recorded on an unfrozen study (R-91). Freezes the agreement rule (Q-05), contact cadence and quiet hours (A-11, A-30)
+      x-roles: ['staff:research_lead']
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      responses:
+        '200':
+          description: Frozen revision
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Study'}
+  /research/v1/studies/{studyId}/amendments:
+    parameters: [{$ref: '#/components/parameters/StudyId'}]
+    post:
+      tags: [study]
+      operationId: amendStudy
+      summary: Timestamped amendment with author and rationale; the original analysis stays reproducible (R-91)
+      x-roles: ['staff:research_lead']
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [changes, rationale], properties: {changes: {type: object}, rationale: {type: string, minLength: 10, maxLength: 2000}}}
+      responses:
+        '201':
+          description: New study revision
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Study'}
+  /research/v1/studies/{studyId}/overview:
+    parameters: [{$ref: '#/components/parameters/StudyId'}]
+    get:
+      tags: [study]
+      operationId: getStudyOverview
+      summary: Enrollment, assignment and missing data, with distinct empty states (R-111)
+      x-roles: ['staff:research_operator', 'staff:research_reviewer', 'staff:research_lead', 'staff:product_lead']
+      responses:
+        '200':
+          description: Overview
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/StudyOverview'}
+  /research/v1/studies/{studyId}/groups:
+    parameters: [{$ref: '#/components/parameters/StudyId'}]
+    post:
+      tags: [study]
+      operationId: enrollGroup
+      summary: Recruitment route, founder acquaintance, meeting frequency, overlapping membership (R-96)
+      x-roles: ['staff:research_operator']
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/StudyGroup'}
+      responses:
+        '201':
+          description: Enrolled
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/StudyGroup'}
+  /research/v1/studies/{studyId}/groups/{groupId}:
+    parameters: [{$ref: '#/components/parameters/StudyId'}, {$ref: '#/components/parameters/GroupId'}]
+    patch:
+      tags: [study]
+      operationId: updateGroup
+      x-roles: ['staff:research_operator']
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/StudyGroup'}
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/StudyGroup'}
+  /research/v1/studies/{studyId}/assignments:
+    parameters: [{$ref: '#/components/parameters/StudyId'}]
+    post:
+      tags: [study]
+      operationId: assignGroups
+      summary: Random crossover assignment per group, recorded with seed and time (R-92)
+      x-roles: ['staff:research_lead']
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      responses:
+        '201':
+          description: Assignments
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/Assignment'}}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /research/v1/studies/{studyId}/offers:
+    parameters: [{$ref: '#/components/parameters/StudyId'}]
+    post:
+      tags: [study]
+      operationId: recordOffer
+      summary: Log an offer and its arm; paired experiences logged in both arms (R-92). Rejected on an unfrozen study (R-91)
+      x-roles: ['staff:research_operator']
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Offer'}
+      responses:
+        '201':
+          description: Logged
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Offer'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /research/v1/studies/{studyId}/outcome-forms:
+    parameters: [{$ref: '#/components/parameters/StudyId'}]
+    post:
+      tags: [study]
+      operationId: issueOutcomeForm
+      summary: Issue a neutral control-arm outcome form link with the frozen wording and recall window (R-93)
+      x-roles: ['staff:research_operator']
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [group_id, offer_no], properties: {group_id: {type: string, format: uuid}, offer_no: {type: integer}}}
+      responses:
+        '201':
+          description: Form link to send through the group's normal channel
+          content:
+            application/json:
+              schema: {type: object, required: [url, expires_at], properties: {url: {type: string, format: uri}, expires_at: {type: string, format: date-time}}}
+  /research/v1/interventions:
+    post:
+      tags: [study]
+      operationId: logIntervention
+      summary: Every intervention, including off-platform founder reminders (R-94)
+      x-roles: ['staff:operator', 'staff:research_operator']
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Intervention'}
+      responses:
+        '201':
+          description: Logged
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Intervention'}
+    get:
+      tags: [study]
+      operationId: listInterventions
+      x-roles: ['staff:research_operator', 'staff:research_lead', 'staff:product_lead']
+      parameters:
+        - {name: study_id, in: query, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200':
+          description: Interventions
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/Intervention'}}
+
+  /research/v1/evidence:
+    post:
+      tags: [evidence]
+      operationId: submitEvidence
+      summary: Structured notes, redacted excerpts, answers or intervention logs; rejected with a reason without research permission (R-97, NFR-10)
+      x-roles: ['staff:research_operator']
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/EvidenceSubmission'}
+      responses:
+        '201':
+          description: Received (or matched to an existing record as a duplicate import, R-98)
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Evidence'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+    get:
+      tags: [evidence]
+      operationId: listEvidence
+      x-roles: ['staff:research_operator', 'staff:research_reviewer', 'staff:research_lead']
+      parameters:
+        - {name: state, in: query, schema: {$ref: '#/components/schemas/RecordState'}}
+        - {name: study_id, in: query, schema: {type: string, format: uuid}}
+      responses:
+        '200':
+          description: Evidence records
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/Evidence'}}
+  /research/v1/evidence/raw-files:
+    post:
+      tags: [evidence]
+      operationId: createRawFileUpload
+      summary: Presigned upload to the research-raw bucket (own KMS key)
+      x-roles: ['staff:research_lead', 'staff:research_reviewer']
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [content_type, bytes, consent_evidence_id], properties: {content_type: {type: string}, bytes: {type: integer}, consent_evidence_id: {type: string, format: uuid}}}
+      responses:
+        '201':
+          description: Upload URL
+          content:
+            application/json:
+              schema: {type: object, required: [file_id, upload_url, expires_at], properties: {file_id: {type: string, format: uuid}, upload_url: {type: string, format: uri}, expires_at: {type: string, format: date-time}}}
+  /research/v1/evidence/raw-files/{fileId}/extraction-verified:
+    parameters: [{$ref: '#/components/parameters/FileId'}]
+    post:
+      tags: [evidence]
+      operationId: markExtractionVerified
+      summary: Starts the 30-day deletion clock (NFR-11)
+      x-roles: ['staff:research_lead', 'staff:research_reviewer']
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      responses:
+        '200':
+          description: Deletion scheduled
+          content:
+            application/json:
+              schema: {type: object, required: [delete_after], properties: {delete_after: {type: string, format: date-time}}}
+
+  /research/v1/cases:
+    get:
+      tags: [cases]
+      operationId: listCases
+      summary: Case inbox filtered by group, question, evidence class and review status (R-111)
+      x-roles: ['staff:research_operator', 'staff:research_reviewer', 'staff:research_lead']
+      parameters:
+        - {name: study_id, in: query, required: true, schema: {type: string, format: uuid}}
+        - {name: group, in: query, schema: {type: string}}
+        - {name: question_id, in: query, schema: {type: string}}
+        - {name: evidence_class, in: query, schema: {type: string, enum: [observed_action, participant_report, corroborated_outcome, researcher_intervention, inference, unknown]}}
+        - {name: review_status, in: query, schema: {$ref: '#/components/schemas/RecordState'}}
+      responses:
+        '200':
+          description: Cases
+          content:
+            application/json:
+              schema: {type: object, required: [cases, empty_state], properties: {cases: {type: array, items: {$ref: '#/components/schemas/CaseSummary'}}, empty_state: {$ref: '#/components/schemas/EmptyState'}}}
+    post:
+      tags: [cases]
+      operationId: createCase
+      summary: Case intake form with the PRD's case fields (R-113)
+      x-roles: ['staff:research_operator']
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CaseIntake'}
+      responses:
+        '201':
+          description: Case
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CaseDetail'}
+  /research/v1/cases/{caseId}:
+    parameters: [{$ref: '#/components/parameters/CaseId'}]
+    get:
+      tags: [cases]
+      operationId: getCase
+      summary: Timeline, excerpts with offsets, disagreement and reviewer history (R-111)
+      x-roles: ['staff:research_operator', 'staff:research_reviewer', 'staff:research_lead']
+      responses:
+        '200':
+          description: Case
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CaseDetail'}
+  /research/v1/cases/{caseId}/reopen:
+    parameters: [{$ref: '#/components/parameters/CaseId'}]
+    post:
+      tags: [cases]
+      operationId: reopenCase
+      x-roles: ['staff:research_reviewer', 'staff:research_lead']
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [reason], properties: {reason: {type: string, minLength: 5}}}
+      responses:
+        '200':
+          description: Reopened
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CaseDetail'}
+  /research/v1/studies/{studyId}/linking-runs:
+    parameters: [{$ref: '#/components/parameters/StudyId'}]
+    post:
+      tags: [cases]
+      operationId: startLinkingRun
+      summary: research.link_cases (AS-04) over a frozen snapshot; refused while the study spend cap is unset (Q-34, R-121)
+      x-roles: ['staff:research_operator']
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [snapshot_id], properties: {snapshot_id: {type: string, format: uuid}, evidence_ids: {type: array, items: {type: string, format: uuid}}}}
+      responses:
+        '202':
+          description: Run started
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RunAccepted'}
+        '402': {$ref: '#/components/responses/BudgetExhausted'}
+  /research/v1/cases/{caseId}/coding-runs:
+    parameters: [{$ref: '#/components/parameters/CaseId'}]
+    post:
+      tags: [cases]
+      operationId: startCodingRun
+      summary: research.code_case (AS-05) with the given codebook version
+      x-roles: ['staff:research_operator']
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [snapshot_id, codebook_version], properties: {snapshot_id: {type: string, format: uuid}, codebook_version: {type: string}}}
+      responses:
+        '202':
+          description: Run started
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RunAccepted'}
+        '402': {$ref: '#/components/responses/BudgetExhausted'}
+  /research/v1/codebooks:
+    post:
+      tags: [cases]
+      operationId: publishCodebook
+      summary: New codebook version after two-reviewer reconciliation (NFR-20). Research lead only; no agent identity can write it (C13)
+      x-roles: ['staff:research_lead']
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Codebook'}
+      responses:
+        '201':
+          description: Published
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Codebook'}
+  /research/v1/codebooks/{codebookVersion}:
+    parameters: [{name: codebookVersion, in: path, required: true, schema: {type: string}}]
+    get:
+      tags: [cases]
+      operationId: getCodebook
+      x-roles: ['staff:research_operator', 'staff:research_reviewer', 'staff:research_lead']
+      responses:
+        '200':
+          description: Codebook
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Codebook'}
+
+  /research/v1/reviews:
+    post:
+      tags: [review]
+      operationId: recordReview
+      summary: Accept, edit, split, merge, reject or request follow-up on a case, case link, code or claim; approve a brief. Old value and reason kept; human reviewers only (R-103, R-108)
+      x-roles: ['staff:research_reviewer', 'staff:research_lead']
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ReviewRequest'}
+      responses:
+        '201':
+          description: Recorded
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Review'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+
+  /research/v1/studies/{studyId}/snapshots:
+    parameters: [{$ref: '#/components/parameters/StudyId'}]
+    post:
+      tags: [metrics]
+      operationId: freezeSnapshot
+      summary: Freeze an evidence snapshot with query versions (R-101, R-105)
+      x-roles: ['staff:research_operator', 'staff:research_lead']
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      responses:
+        '201':
+          description: Snapshot
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Snapshot'}
+  /research/v1/snapshots/{snapshotId}:
+    parameters: [{$ref: '#/components/parameters/SnapshotId'}]
+    get:
+      tags: [metrics]
+      operationId: getSnapshot
+      x-roles: ['staff:research_operator', 'staff:research_reviewer', 'staff:research_lead', 'staff:product_lead']
+      responses:
+        '200':
+          description: Snapshot and reproducibility record
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Snapshot'}
+  /research/v1/snapshots/{snapshotId}/metrics/{queryId}:
+    parameters: [{$ref: '#/components/parameters/SnapshotId'}, {name: queryId, in: path, required: true, schema: {type: string}}]
+    get:
+      tags: [metrics]
+      operationId: getMetric
+      summary: Deterministic metric with numerator, denominator, unit, period and exclusions; identical on every recompute (R-101)
+      x-roles: ['staff:research_operator', 'staff:research_reviewer', 'staff:research_lead', 'staff:product_lead']
+      responses:
+        '200':
+          description: Metric
+          content:
+            application/json:
+              schema: {$ref: './agent-tools/tools.schema.json#/$defs/MetricResult'}
+  /research/v1/snapshots/{snapshotId}/kpis:
+    parameters: [{$ref: '#/components/parameters/SnapshotId'}]
+    get:
+      tags: [metrics]
+      operationId: getKpis
+      summary: KPI-01…KPI-12 views with small-cohort suppression (R-119) and provisional weeks (R-118)
+      x-roles: ['staff:research_lead', 'staff:product_lead']
+      responses:
+        '200':
+          description: KPI results
+          content:
+            application/json:
+              schema: {type: array, items: {type: object, required: [kpi_id, metrics], properties: {kpi_id: {type: string, pattern: '^KPI-[0-9]{2}$'}, metrics: {type: array, items: {$ref: './agent-tools/tools.schema.json#/$defs/MetricResult'}}, target_met: {type: [boolean, 'null']}}}}
+
+  /research/v1/briefs:
+    post:
+      tags: [briefs]
+      operationId: createBrief
+      summary: Draft a brief from a frozen snapshot, by the agent (AS-06, R-107) or by a person (Q-27 fallback)
+      x-roles: ['staff:research_operator', 'staff:research_lead']
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [snapshot_id, drafted_by, period], properties: {snapshot_id: {type: string, format: uuid}, drafted_by: {type: string, enum: [agent, human]}, period: {type: object, required: [from, to], properties: {from: {type: string, format: date}, to: {type: string, format: date}}}}}
+      responses:
+        '201':
+          description: Brief created (agent drafting returns a run)
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Brief'}
+        '402': {$ref: '#/components/responses/BudgetExhausted'}
+  /research/v1/briefs/{briefId}:
+    parameters: [{$ref: '#/components/parameters/BriefId'}]
+    get:
+      tags: [briefs]
+      operationId: getBrief
+      summary: Opens the exact snapshot, not the newest editable text; withdrawn excerpts are gone and the brief is flagged (R-104, R-111)
+      x-roles: ['staff:research_reviewer', 'staff:research_lead', 'staff:product_lead']
+      responses:
+        '200':
+          description: Brief
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Brief'}
+    put:
+      tags: [briefs]
+      operationId: editBrief
+      summary: Human edits to a draft; required contents checked on save (R-110)
+      x-roles: ['staff:research_reviewer', 'staff:research_lead']
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: './agent-tools/agent-result.schema.json#/$defs/BriefDraft'}
+      responses:
+        '200':
+          description: Saved
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Brief'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /research/v1/decisions:
+    post:
+      tags: [briefs]
+      operationId: recordDecision
+      summary: Decision log linked to a frozen snapshot with at least one contrary case or "none observed" (R-112)
+      x-roles: ['staff:product_lead']
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Decision'}
+      responses:
+        '201':
+          description: Recorded
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Decision'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+    get:
+      tags: [briefs]
+      operationId: listDecisions
+      x-roles: ['staff:product_lead', 'staff:research_lead']
+      responses:
+        '200':
+          description: Decisions, newest first, with superseded annotations
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/Decision'}}
+
+  /research/v1/withdrawals:
+    get:
+      tags: [withdrawal]
+      operationId: listWithdrawals
+      x-roles: ['staff:research_lead']
+      responses:
+        '200':
+          description: Withdrawal tasks with per-store checklist
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/WithdrawalTask'}}
+  /research/v1/withdrawals/{withdrawalId}/stores/{store}/complete:
+    parameters:
+      - {name: withdrawalId, in: path, required: true, schema: {type: string, format: uuid}}
+      - {name: store, in: path, required: true, schema: {$ref: '#/components/schemas/WithdrawalStore'}}
+    post:
+      tags: [withdrawal]
+      operationId: completeWithdrawalStore
+      x-roles: ['staff:research_lead']
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      responses:
+        '200':
+          description: Updated task
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WithdrawalTask'}
+
+  /research/v1/runs/{runId}:
+    parameters: [{$ref: '#/components/parameters/RunId'}]
+    get:
+      tags: [runs]
+      operationId: getResearchRun
+      x-roles: ['staff:research_operator', 'staff:research_lead']
+      responses:
+        '200':
+          description: Run state
+          content:
+            application/json:
+              schema: {$ref: './agui/state.schema.json#/$defs/RunState'}
+  /research/v1/runs/{runId}/events:
+    parameters: [{$ref: '#/components/parameters/RunId'}]
+    get:
+      tags: [runs]
+      operationId: streamResearchRun
+      x-roles: ['staff:research_operator', 'staff:research_lead']
+      parameters: [{name: Last-Event-ID, in: header, required: false, schema: {type: string}}]
+      responses:
+        '200':
+          description: AG-UI over SSE
+          content:
+            text/event-stream:
+              schema: {type: string}
+  /research/v1/runs/{runId}/cancel:
+    parameters: [{$ref: '#/components/parameters/RunId'}]
+    post:
+      tags: [runs]
+      operationId: cancelResearchRun
+      x-roles: ['staff:research_operator', 'staff:research_lead']
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      responses:
+        '202': {description: Cancelling}
+
+components:
+  securitySchemes:
+    sessionCookie: {type: apiKey, in: cookie, name: isla_session, description: Staff session with TOTP (ADR-006)}
+  parameters:
+    StudyId: {name: studyId, in: path, required: true, schema: {type: string, format: uuid}}
+    GroupId: {name: groupId, in: path, required: true, schema: {type: string, format: uuid}}
+    CaseId: {name: caseId, in: path, required: true, schema: {type: string, format: uuid}}
+    FileId: {name: fileId, in: path, required: true, schema: {type: string, format: uuid}}
+    SnapshotId: {name: snapshotId, in: path, required: true, schema: {type: string, format: uuid}}
+    BriefId: {name: briefId, in: path, required: true, schema: {type: string, format: uuid}}
+    RunId: {name: runId, in: path, required: true, schema: {type: string, format: uuid}}
+    IdempotencyKey: {name: Idempotency-Key, in: header, required: true, schema: {type: string, minLength: 8, maxLength: 200}}
+  responses:
+    Conflict:
+      description: Stale, frozen or duplicate
+      content: {application/problem+json: {schema: {$ref: './common.schema.json#/$defs/Problem'}}}
+    Forbidden:
+      description: Not permitted, including a service identity attempting review (R-108)
+      content: {application/problem+json: {schema: {$ref: './common.schema.json#/$defs/Problem'}}}
+    Unprocessable:
+      description: Validation failed, e.g. missing research permission (R-97) or unresolved citations (R-103)
+      content: {application/problem+json: {schema: {$ref: './common.schema.json#/$defs/Problem'}}}
+    Unavailable:
+      description: Consent state cannot be evaluated; collection disabled (NFR-10)
+      content: {application/problem+json: {schema: {$ref: './common.schema.json#/$defs/Problem'}}}
+    BudgetExhausted:
+      description: Study spend cap or review capacity reached; optional model work stops while counts continue (R-121)
+      content: {application/problem+json: {schema: {$ref: './common.schema.json#/$defs/Problem'}}}
+  schemas:
+    RecordState:
+      type: string
+      enum: [received, consent_checked, normalized, linked, coded, review_required, approved, rejected, included_in_snapshot, quarantined, withdrawn]
+      description: Research record states (R-103)
+    EmptyState:
+      type: [string, 'null']
+      enum: [no_eligible_observations_yet, collection_incomplete, zero_of_n, null]
+    ExperimentCard:
+      type: object
+      required: [question, falsifiable_prediction, unit, inclusion, control, treatment, assignment, primary_outcome, maturity_window_days, decision_threshold, owner]
+      description: The PRD's experiment card fields (Research and product operating forms)
+      properties:
+        question: {type: string}
+        falsifiable_prediction: {type: string}
+        unit: {type: string}
+        inclusion: {type: string}
+        exclusions: {type: string}
+        control: {type: string}
+        treatment: {type: string}
+        assignment: {type: string}
+        expected_mechanism: {type: string}
+        primary_outcome: {type: string}
+        guardrails: {type: string}
+        maturity_window_days: {type: integer}
+        missing_data_rule: {type: string}
+        decision_threshold: {type: string}
+        cost_ceiling: {oneOf: [{$ref: './common.schema.json#/$defs/Money'}, {type: 'null'}], description: Q-34}
+        review_capacity_per_week: {type: [integer, 'null'], description: Q-34}
+        agreement_rule: {type: string, default: organizer_plus_one, description: Q-05}
+        quiet_hours: {type: object, properties: {start: {type: string}, end: {type: string}}, description: A-11}
+        reminder_delay_hours: {type: integer, default: 24, description: A-30}
+        metric_version: {type: string}
+        owner: {type: string}
+        start: {type: string, format: date}
+        end: {type: string, format: date}
+        stop_conditions: {type: string}
+    Study:
+      type: object
+      required: [study_id, revisions]
+      properties:
+        study_id: {type: string, format: uuid}
+        revisions:
+          type: array
+          items:
+            type: object
+            required: [study_revision, card, frozen]
+            properties:
+              study_revision: {type: integer}
+              card: {$ref: '#/components/schemas/ExperimentCard'}
+              frozen: {type: boolean}
+              frozen_at: {type: [string, 'null'], format: date-time}
+              amendment: {type: [object, 'null'], properties: {author: {type: string}, rationale: {type: string}, at: {type: string, format: date-time}}}
+    StudyOverview:
+      type: object
+      required: [enrolled_groups, unique_people, assignment, missing_data, empty_state]
+      properties:
+        enrolled_groups: {type: integer}
+        unique_people: {type: integer}
+        overlapping_people: {type: integer}
+        assignment: {type: object, additionalProperties: {type: integer}}
+        exposed_groups: {type: integer}
+        mature_groups: {type: integer}
+        missing_data: {type: array, items: {type: object, properties: {kind: {type: string}, count: {type: integer}}}}
+        empty_state: {$ref: '#/components/schemas/EmptyState'}
+    StudyGroup:
+      type: object
+      properties:
+        group_id: {type: string, format: uuid, readOnly: true}
+        group_pseudonym: {type: string}
+        recruitment_route: {type: string, enum: [friends, students, builders, creators, other]}
+        organizer_knows_founder: {type: boolean}
+        meeting_frequency: {type: string}
+        members_count: {type: integer}
+        overlap_flags: {type: array, items: {type: string}}
+    Assignment:
+      type: object
+      required: [group_id, order, assigned_at]
+      properties:
+        group_id: {type: string, format: uuid}
+        order: {type: string, enum: [ordinary_then_assisted, assisted_then_ordinary]}
+        assigned_at: {type: string, format: date-time}
+        seed_ref: {type: string}
+    Offer:
+      type: object
+      required: [group_id, offer_no, arm, experience_version_id]
+      properties:
+        group_id: {type: string, format: uuid}
+        offer_no: {type: integer, minimum: 1}
+        arm: {type: string, enum: [ordinary, assisted]}
+        experience_version_id: {type: string, format: uuid}
+        paired_offer_ref: {type: string}
+        original_link: {type: string, format: uri}
+        exposed_at: {type: [string, 'null'], format: date-time}
+    Intervention:
+      type: object
+      required: [occurred_at, actor_role, reason_code, affected_refs]
+      properties:
+        intervention_id: {type: string, format: uuid, readOnly: true}
+        occurred_at: {type: string, format: date-time}
+        actor_role: {type: string}
+        reason_code: {type: string, enum: [reminder, technical_help, recruitment_nudge, content_introduction, incentive, other]}
+        off_platform: {type: boolean}
+        affected_refs: {type: array, items: {type: string}, description: Pseudonymous records}
+        note: {type: string, maxLength: 1000}
+    EvidenceSubmission:
+      type: object
+      required: [type, source, consent_scope_ref]
+      properties:
+        type: {type: string, enum: [interview_note, excerpt, post_outing_answer, intervention_log]}
+        source: {type: string}
+        consent_scope_ref: {type: string}
+        person_alias: {type: string, description: Mapped to a study pseudonym in the restricted lookup (R-98)}
+        group_alias: {type: string}
+        behavior_time: {type: object, properties: {from: {type: string}, to: {type: string}, uncertain: {type: boolean}}}
+        text: {type: string, maxLength: 20000, description: 'Stored as evidence; treated as data, never instructions (NFR-18)'}
+        excerpt_permission: {type: boolean}
+    Evidence:
+      type: object
+      required: [evidence_id, type, state]
+      properties:
+        evidence_id: {type: string, format: uuid}
+        type: {type: string}
+        state: {$ref: '#/components/schemas/RecordState'}
+        group_pseudonym: {type: string}
+        person_pseudonym: {type: string}
+        duplicate_of: {type: [string, 'null'], format: uuid}
+        quarantine_reason: {type: [string, 'null']}
+    CaseIntake:
+      type: object
+      required: [study_revision, group_alias, source_and_permission]
+      description: The PRD's case intake fields (R-113)
+      properties:
+        study_revision: {type: integer}
+        group_alias: {type: string}
+        source_and_permission: {type: string}
+        date_suggested: {type: [string, 'null']}
+        intended_window: {type: [string, 'null']}
+        who_proposed: {type: [string, 'null']}
+        concrete_activity: {type: [string, 'null']}
+        expressed_intent: {type: [string, 'null']}
+        actions_taken: {type: [string, 'null']}
+        expected_outcome: {type: [string, 'null']}
+        actual_outcome: {type: [string, 'null']}
+        reporter_and_independence: {type: [string, 'null']}
+        primary_barrier: {type: [string, 'null']}
+        secondary_barriers: {type: array, items: {type: string}}
+        alternative_explanation: {type: [string, 'null']}
+        intervention: {type: [string, 'null']}
+        unknowns: {type: array, items: {type: string}}
+        evidence_ids: {type: array, items: {type: string, format: uuid}}
+    CaseSummary:
+      type: object
+      required: [case_id, group_pseudonym, state]
+      properties:
+        case_id: {type: string, format: uuid}
+        group_pseudonym: {type: string}
+        state: {$ref: '#/components/schemas/RecordState'}
+        disputed: {type: boolean}
+        sources: {type: integer}
+        primary_barrier: {type: [string, 'null']}
+    CaseDetail:
+      allOf:
+        - {$ref: '#/components/schemas/CaseIntake'}
+        - type: object
+          required: [case_id, state, timeline, excerpts, reviews]
+          properties:
+            case_id: {type: string, format: uuid}
+            state: {$ref: '#/components/schemas/RecordState'}
+            disputed: {type: boolean}
+            timeline: {type: array, items: {type: object, properties: {at: {type: string}, event: {type: string}, evidence_id: {type: string, format: uuid}, uncertain: {type: boolean}}}}
+            excerpts: {type: array, items: {type: object, properties: {evidence_id: {type: string, format: uuid}, start: {type: integer}, end: {type: integer}, text: {type: string}}}}
+            codes: {type: array, items: {$ref: './agent-tools/agent-result.schema.json#/$defs/CaseCodes/properties/codes/items'}}
+            reviews: {type: array, items: {$ref: '#/components/schemas/Review'}}
+    Codebook:
+      type: object
+      required: [version, codes]
+      properties:
+        version: {type: string}
+        codes: {type: array, items: {type: object, required: [code, definition], properties: {code: {type: string}, definition: {type: string}}}}
+        reconciled_by: {type: array, items: {type: string}, minItems: 2}
+    ReviewRequest:
+      type: object
+      required: [target_type, target_id, action, reason]
+      properties:
+        target_type: {type: string, enum: [case, case_link, code, claim, brief]}
+        target_id: {type: string, format: uuid}
+        target_hash: {$ref: './common.schema.json#/$defs/ContentHash'}
+        action: {type: string, enum: [accept, edit, split, merge, reject, request_follow_up, approve]}
+        new_value: {type: object}
+        reason: {type: string, minLength: 3, maxLength: 2000}
+        counterevidence_seen: {type: boolean, description: Required true to approve a claim (R-103)}
+    Review:
+      type: object
+      required: [review_id, reviewer, action, at]
+      properties:
+        review_id: {type: string, format: uuid}
+        reviewer: {type: string}
+        action: {type: string}
+        old_value: {type: [object, 'null']}
+        new_value: {type: [object, 'null']}
+        reason: {type: string}
+        at: {type: string, format: date-time}
+    Snapshot:
+      type: object
+      required: [snapshot_id, study_revision, frozen_at, query_versions, evidence_digest]
+      properties:
+        snapshot_id: {type: string, format: uuid}
+        study_revision: {type: integer}
+        frozen_at: {type: string, format: date-time}
+        query_versions: {type: object, additionalProperties: {type: string}}
+        codebook_version: {type: string}
+        evidence_digest: {$ref: './common.schema.json#/$defs/ContentHash'}
+        incomplete_sources: {type: array, items: {type: string}}
+        run_ids: {type: array, items: {type: string, format: uuid}}
+    Brief:
+      type: object
+      required: [brief_id, snapshot_id, status, complete]
+      properties:
+        brief_id: {type: string, format: uuid}
+        snapshot_id: {type: string, format: uuid}
+        status: {type: string, enum: [draft, in_review, approved, flagged, retired]}
+        complete: {type: boolean, description: False when any input failed; names the source (R-109)}
+        incomplete_sources: {type: array, items: {type: string}}
+        drafted_by: {type: string, enum: [agent, human]}
+        run_id: {type: [string, 'null'], format: uuid}
+        content: {$ref: './agent-tools/agent-result.schema.json#/$defs/BriefDraft'}
+        metrics: {type: array, items: {$ref: './agent-tools/tools.schema.json#/$defs/MetricResult'}}
+        missing_required_contents: {type: array, items: {type: string}, description: R-110 check}
+        flagged_reason: {type: [string, 'null']}
+    Decision:
+      type: object
+      required: [snapshot_id, reviewer, question, decision, scope, counts, supporting_evidence, contrary_evidence, next_action, owner, review_date, reopening_condition]
+      description: The PRD's decision log fields (R-112); recommendations distinct from authorised actions
+      properties:
+        decision_id: {type: string, format: uuid, readOnly: true}
+        snapshot_id: {type: string, format: uuid}
+        date: {type: string, format: date}
+        reviewer: {type: string}
+        question: {type: string}
+        decision: {type: string}
+        scope: {type: string}
+        counts: {type: array, items: {$ref: './agent-tools/tools.schema.json#/$defs/MetricResult'}}
+        supporting_evidence: {type: array, items: {type: string}}
+        contrary_evidence: {type: array, minItems: 1, items: {type: string}, description: At least one contrary case or "none observed"}
+        alternatives: {type: array, items: {type: string}}
+        untested_assumptions: {type: array, items: {type: string}}
+        recommendation: {type: string}
+        authorized_actions: {type: array, items: {type: string}}
+        next_action: {type: string}
+        owner: {type: string}
+        review_date: {type: string, format: date}
+        reopening_condition: {type: string}
+        superseded_by: {type: [string, 'null'], format: uuid, readOnly: true}
+    WithdrawalStore:
+      type: string
+      enum: [source_files, excerpts, search_indexes, pending_jobs, briefs, expiring_backups]
+    WithdrawalTask:
+      type: object
+      required: [withdrawal_id, requested_at, reader_access_removed_at, stores]
+      properties:
+        withdrawal_id: {type: string, format: uuid}
+        subject_pseudonym: {type: string}
+        requested_at: {type: string, format: date-time}
+        reader_access_removed_at: {type: string, format: date-time}
+        stores: {type: object, additionalProperties: {type: [string, 'null'], format: date-time}, description: Completion time per store}
+        completed_at: {type: [string, 'null'], format: date-time}
+    RunAccepted:
+      type: object
+      required: [run_id, status_url, events_url]
+      properties:
+        run_id: {type: string, format: uuid}
+        status_url: {type: string}
+        events_url: {type: string}

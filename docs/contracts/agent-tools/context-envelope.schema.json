@@ -1,0 +1,634 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.isla.invalid/v0/agent-tools/context-envelope.schema.json",
+  "x-contract-version": "0.1.0",
+  "title": "ContextEnvelope",
+  "description": "The authorised, decision-specific snapshot given to the model for one inference (ADR-017). Assembled fresh for every inference. Never contains a private value except the requesting member's own note in companion.interpret_condition_note.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "envelope_id",
+    "run_id",
+    "attempt_id",
+    "step",
+    "contract_version",
+    "assembled_at",
+    "read_versions",
+    "state",
+    "observations",
+    "untrusted",
+    "remaining_budget"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "0.1.0"
+    },
+    "envelope_id": {
+      "$ref": "../common.schema.json#/$defs/Uuid"
+    },
+    "run_id": {
+      "$ref": "../common.schema.json#/$defs/Uuid"
+    },
+    "attempt_id": {
+      "$ref": "../common.schema.json#/$defs/Uuid"
+    },
+    "step": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "contract_version": {
+      "type": "string"
+    },
+    "assembled_at": {
+      "$ref": "../common.schema.json#/$defs/Timestamp"
+    },
+    "read_versions": {
+      "type": "object",
+      "description": "Versions read; acceptance re-reads them and rejects a stale result (C09).",
+      "additionalProperties": false,
+      "properties": {
+        "workspace_row_version": {
+          "type": "integer"
+        },
+        "head_revision_no": {
+          "$ref": "../common.schema.json#/$defs/RevisionNo"
+        },
+        "agreed_revision_no": {
+          "$ref": "../common.schema.json#/$defs/RevisionNo"
+        },
+        "constraint_version": {
+          "type": "integer"
+        },
+        "condition_set_digest": {
+          "$ref": "../common.schema.json#/$defs/ContentHash"
+        },
+        "membership_digest": {
+          "$ref": "../common.schema.json#/$defs/ContentHash"
+        },
+        "catalogue_version": {
+          "type": "string"
+        },
+        "snapshot_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "codebook_version": {
+          "type": "string"
+        }
+      }
+    },
+    "state": {
+      "description": "Task-specific authorised state.",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/ProposeChangeState"
+        },
+        {
+          "$ref": "#/$defs/InterpretNoteState"
+        },
+        {
+          "$ref": "#/$defs/ExtractStopsState"
+        },
+        {
+          "$ref": "#/$defs/ResearchState"
+        }
+      ]
+    },
+    "observations": {
+      "type": "array",
+      "description": "Recent tool observations, summarised; full results are artifacts.",
+      "items": {
+        "type": "object",
+        "required": [
+          "tool",
+          "summary"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "tool": {
+            "type": "string"
+          },
+          "tool_call_id": {
+            "$ref": "../common.schema.json#/$defs/Uuid"
+          },
+          "summary": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "artifact_id": {
+            "$ref": "../common.schema.json#/$defs/Uuid"
+          }
+        }
+      }
+    },
+    "untrusted": {
+      "type": "array",
+      "description": "Quoted text from users, fetched pages, notes or excerpts. Data, never instructions (NFR-18).",
+      "items": {
+        "type": "object",
+        "required": [
+          "source",
+          "text"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "member_note",
+              "fetched_page",
+              "pasted_text",
+              "research_excerpt",
+              "interview_note"
+            ]
+          },
+          "ref": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 20000
+          }
+        }
+      }
+    },
+    "provenance": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "ref",
+          "freshness"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "ref": {
+            "type": "string"
+          },
+          "freshness": {
+            "$ref": "../common.schema.json#/$defs/Freshness"
+          }
+        }
+      }
+    },
+    "remaining_budget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "steps",
+        "model_calls",
+        "tool_calls",
+        "input_tokens",
+        "output_tokens",
+        "wall_time_s"
+      ],
+      "properties": {
+        "steps": {
+          "type": "integer"
+        },
+        "model_calls": {
+          "type": "integer"
+        },
+        "tool_calls": {
+          "type": "integer"
+        },
+        "input_tokens": {
+          "type": "integer"
+        },
+        "output_tokens": {
+          "type": "integer"
+        },
+        "wall_time_s": {
+          "type": "integer"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "PlanItem": {
+      "type": "object",
+      "required": [
+        "item_id",
+        "position",
+        "place_id",
+        "name",
+        "locked"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "item_id": {
+          "$ref": "../common.schema.json#/$defs/ItemId"
+        },
+        "position": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "place_id": {
+          "$ref": "../common.schema.json#/$defs/PlaceId"
+        },
+        "name": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string"
+        },
+        "character_tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "start": {
+          "$ref": "../common.schema.json#/$defs/LocalTime"
+        },
+        "end": {
+          "$ref": "../common.schema.json#/$defs/LocalTime"
+        },
+        "locked": {
+          "type": "boolean"
+        },
+        "estimated_cost": {
+          "$ref": "../common.schema.json#/$defs/MoneyRange"
+        },
+        "travel_from_previous_min": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "outstanding_condition_count": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Count only; no content, no member (R-46)."
+        }
+      }
+    },
+    "Candidate": {
+      "type": "object",
+      "description": "A deterministic candidate already validated in code (ADR-020). The model may only choose among these IDs.",
+      "required": [
+        "candidate_id",
+        "change_kind",
+        "changed_item_ids",
+        "feasibility",
+        "cost_per_person",
+        "route_minutes_delta",
+        "fit_counts"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "candidate_id": {
+          "type": "string",
+          "pattern": "^cand_[0-9a-z]{6,32}$"
+        },
+        "change_kind": {
+          "type": "string",
+          "enum": [
+            "time_change",
+            "substitute",
+            "remove"
+          ]
+        },
+        "changed_item_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "../common.schema.json#/$defs/ItemId"
+          }
+        },
+        "new_place": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "place_id": {
+              "$ref": "../common.schema.json#/$defs/PlaceId"
+            },
+            "name": {
+              "type": "string"
+            },
+            "category": {
+              "type": "string"
+            },
+            "character_tags": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "hours_known": {
+              "type": "boolean"
+            },
+            "accessibility_known": {
+              "type": "boolean"
+            }
+          }
+        },
+        "new_start": {
+          "$ref": "../common.schema.json#/$defs/LocalTime"
+        },
+        "feasibility": {
+          "$ref": "../common.schema.json#/$defs/Feasibility"
+        },
+        "cost_per_person": {
+          "$ref": "../common.schema.json#/$defs/MoneyRange"
+        },
+        "route_minutes_delta": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "fit_counts": {
+          "type": "object",
+          "description": "How many members' hard limits this candidate fits, may exceed or exceeds; no values, no member IDs.",
+          "required": [
+            "fits",
+            "uncertain",
+            "exceeds"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "fits": {
+              "type": "integer"
+            },
+            "uncertain": {
+              "type": "integer"
+            },
+            "exceeds": {
+              "type": "integer"
+            }
+          }
+        },
+        "deterministic_rank": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "ProposeChangeState": {
+      "type": "object",
+      "required": [
+        "kind",
+        "base_revision_no",
+        "items",
+        "flagged_item_id",
+        "group_constraints",
+        "candidates"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "propose_change"
+        },
+        "base_revision_no": {
+          "$ref": "../common.schema.json#/$defs/RevisionNo"
+        },
+        "experience_summary": {
+          "type": "string",
+          "maxLength": 1000,
+          "description": "Public guide title, tip and character, to preserve the outing's character."
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PlanItem"
+          }
+        },
+        "flagged_item_id": {
+          "$ref": "../common.schema.json#/$defs/ItemId"
+        },
+        "group_constraints": {
+          "type": "object",
+          "description": "Group-visible constraints only; no individual limits.",
+          "additionalProperties": false,
+          "properties": {
+            "date": {
+              "$ref": "../common.schema.json#/$defs/LocalDate"
+            },
+            "window_start": {
+              "$ref": "../common.schema.json#/$defs/LocalTime"
+            },
+            "window_end": {
+              "$ref": "../common.schema.json#/$defs/LocalTime"
+            },
+            "group_size": {
+              "type": "integer"
+            },
+            "start_area": {
+              "type": "string",
+              "description": "Coarse area, never an address (R-27)."
+            }
+          }
+        },
+        "candidates": {
+          "type": "array",
+          "maxItems": 12,
+          "items": {
+            "$ref": "#/$defs/Candidate"
+          }
+        }
+      }
+    },
+    "InterpretNoteState": {
+      "type": "object",
+      "required": [
+        "kind",
+        "condition_id",
+        "item_name",
+        "allowed_kinds"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "interpret_note"
+        },
+        "condition_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "item_name": {
+          "type": "string"
+        },
+        "item_estimated_cost": {
+          "$ref": "../common.schema.json#/$defs/MoneyRange"
+        },
+        "allowed_kinds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "spend_ceiling",
+              "time",
+              "need"
+            ]
+          }
+        }
+      }
+    },
+    "ExtractStopsState": {
+      "type": "object",
+      "required": [
+        "kind",
+        "source_status"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "extract_stops"
+        },
+        "source_status": {
+          "type": "string",
+          "enum": [
+            "ok",
+            "restricted",
+            "unavailable"
+          ]
+        },
+        "locality_hint": {
+          "type": "string"
+        },
+        "search_results": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "query",
+              "matches"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "query": {
+                "type": "string"
+              },
+              "matches": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "place_id",
+                    "name",
+                    "locality"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "place_id": {
+                      "$ref": "../common.schema.json#/$defs/PlaceId"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "locality": {
+                      "type": "string"
+                    },
+                    "score": {
+                      "type": "number"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "ResearchState": {
+      "type": "object",
+      "required": [
+        "kind",
+        "snapshot_id",
+        "study_revision"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "link_cases",
+            "code_case",
+            "draft_brief"
+          ]
+        },
+        "snapshot_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "study_revision": {
+          "type": "integer"
+        },
+        "codebook": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "code",
+              "definition"
+            ],
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "definition": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "evidence": {
+          "type": "array",
+          "description": "Pseudonymous evidence summaries; excerpt text appears only in `untrusted`.",
+          "items": {
+            "type": "object",
+            "required": [
+              "evidence_id",
+              "type",
+              "group_pseudonym"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "evidence_id": {
+                "$ref": "../common.schema.json#/$defs/Uuid"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "observed_action",
+                  "participant_report",
+                  "corroborated_outcome",
+                  "researcher_intervention",
+                  "interview_note",
+                  "excerpt"
+                ]
+              },
+              "group_pseudonym": {
+                "type": "string"
+              },
+              "person_pseudonym": {
+                "type": "string"
+              },
+              "behavior_time": {
+                "type": "object",
+                "properties": {
+                  "from": {
+                    "type": "string"
+                  },
+                  "to": {
+                    "type": "string"
+                  },
+                  "uncertain": {
+                    "type": "boolean"
+                  }
+                }
+              },
+              "case_id": {
+                "$ref": "../common.schema.json#/$defs/Uuid"
+              }
+            }
+          }
+        },
+        "metrics": {
+          "type": "array",
+          "items": {
+            "$ref": "tools.schema.json#/$defs/MetricResult"
+          }
+        }
+      }
+    }
+  }
+}

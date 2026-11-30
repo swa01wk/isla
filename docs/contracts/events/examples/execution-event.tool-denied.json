@@ -1,0 +1,29 @@
+{
+  "event_id": "0193a6e1-7c2b-703e-803e-00000000003e",
+  "schema_version": "0.1.0",
+  "type": "ToolDenied",
+  "occurred_at": "2026-12-06T04:01:05Z",
+  "tenant_id": "isla-pilot",
+  "run_id": "0193a6e1-7c2b-7002-8002-000000000002",
+  "task_id": "0193a6e1-7c2b-7002-8002-000000000002",
+  "attempt_id": "0193a6e1-7c2b-7003-8003-000000000003",
+  "sequence": 7,
+  "actor": {
+    "type": "gateway"
+  },
+  "correlation_id": "4bf92f3577b34da6a3ce929d0e0e4736",
+  "contract_version": "companion.propose_change@0.1.0",
+  "graph_revision": 0,
+  "scope": {
+    "kind": "workspace",
+    "workspace_id": "0193a6e1-7c2b-7001-8001-000000000001"
+  },
+  "summary": "Denied: tool not allowed for this task",
+  "data": {
+    "task_type": "companion.propose_change",
+    "tool": "research.read_snapshot",
+    "tool_call_id": "0193a6e1-7c2b-7032-8032-000000000032",
+    "decision": "deny",
+    "reason_code": "tool_not_allowed_for_task"
+  }
+}

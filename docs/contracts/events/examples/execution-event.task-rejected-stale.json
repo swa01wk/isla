@@ -1,0 +1,20 @@
+{
+  "event_id": "0193a6e1-7c2b-703f-803f-00000000003f",
+  "schema_version": "0.1.0",
+  "type": "TaskRejected",
+  "occurred_at": "2026-12-06T04:01:12Z",
+  "tenant_id": "isla-pilot",
+  "run_id": "0193a6e1-7c2b-7002-8002-000000000002",
+  "attempt_id": "0193a6e1-7c2b-7003-8003-000000000003",
+  "sequence": 15,
+  "actor": {
+    "type": "acceptance"
+  },
+  "correlation_id": "4bf92f3577b34da6a3ce929d0e0e4736",
+  "contract_version": "companion.propose_change@0.1.0",
+  "summary": "Rejected: a member's condition changed during the run",
+  "data": {
+    "validation_stage": "policy_and_freshness",
+    "failure_class": "stale_input"
+  }
+}

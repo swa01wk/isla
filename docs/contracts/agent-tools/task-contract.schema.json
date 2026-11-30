@@ -1,0 +1,745 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.isla.invalid/v0/agent-tools/task-contract.schema.json",
+  "x-contract-version": "0.1.0",
+  "title": "TaskContract",
+  "description": "The versioned contract the control plane gives the harness for one agent run (PROCESS.md, The execution contract; AGENT_ARCHITECTURE.md, Execution contract). Immutable once the run is admitted.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "contract_id",
+    "contract_version",
+    "tenant_id",
+    "run_id",
+    "task_type",
+    "scope",
+    "acceptance_owner",
+    "objective",
+    "input",
+    "input_refs",
+    "allowed_tools",
+    "data_classification",
+    "capability",
+    "skill_version",
+    "budget",
+    "expected_output",
+    "acceptance_checks",
+    "approval_policy",
+    "idempotency_key",
+    "provenance_requirements",
+    "created_at"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "0.1.0"
+    },
+    "contract_id": {
+      "$ref": "../common.schema.json#/$defs/Uuid"
+    },
+    "contract_version": {
+      "type": "string",
+      "pattern": "^[a-z_]+\\.[a-z_]+@[0-9]+\\.[0-9]+\\.[0-9]+$",
+      "description": "Task type and its contract version, e.g. companion.propose_change@0.1.0. A resumed run keeps this version (C12)."
+    },
+    "tenant_id": {
+      "const": "isla-pilot",
+      "description": "One tenant in the pilot; isolation is by scope."
+    },
+    "run_id": {
+      "$ref": "../common.schema.json#/$defs/Uuid"
+    },
+    "task_type": {
+      "$ref": "#/$defs/TaskType"
+    },
+    "scope": {
+      "$ref": "#/$defs/Scope"
+    },
+    "acceptance_owner": {
+      "type": "object",
+      "required": [
+        "kind",
+        "role"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "deterministic_validator",
+            "member",
+            "owner",
+            "research_reviewer"
+          ]
+        },
+        "role": {
+          "type": "string",
+          "description": "Who accepts the output, e.g. planning.validator@<build>, workspace_owner, research_reviewer."
+        }
+      }
+    },
+    "objective": {
+      "type": "string",
+      "maxLength": 500
+    },
+    "trigger": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "condition",
+            "owner_request",
+            "venue_unavailable",
+            "member_request",
+            "operator_request",
+            "study_cadence"
+          ]
+        },
+        "requested_by": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "requested_at": {
+          "$ref": "../common.schema.json#/$defs/Timestamp"
+        }
+      }
+    },
+    "input": {
+      "description": "Task-specific input; shape selected by task_type (see allOf)."
+    },
+    "input_refs": {
+      "type": "array",
+      "description": "Immutable input references and the versions the run depends on.",
+      "items": {
+        "type": "object",
+        "required": [
+          "kind",
+          "id"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "workspace",
+              "revision",
+              "proposal",
+              "condition",
+              "experience_version",
+              "snapshot",
+              "case",
+              "codebook",
+              "study_revision",
+              "catalogue"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "allowed_tools": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z_]+\\.[a-z_]+$"
+      }
+    },
+    "data_classification": {
+      "$ref": "../common.schema.json#/$defs/DataClass"
+    },
+    "capability": {
+      "type": "string",
+      "enum": [
+        "judgment_structured",
+        "extraction",
+        "synthesis_long_context"
+      ],
+      "description": "Model capability; the router maps it to a model on the India profile (ADR-018)."
+    },
+    "skill_version": {
+      "type": "string",
+      "description": "Versioned prompt and skill release, e.g. propose_change-skill@0.1.0."
+    },
+    "budget": {
+      "$ref": "#/$defs/Budget"
+    },
+    "expected_output": {
+      "type": "string",
+      "enum": [
+        "proposal_options",
+        "condition_value",
+        "extracted_stops",
+        "case_links",
+        "case_codes",
+        "brief_draft"
+      ]
+    },
+    "acceptance_checks": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string"
+      },
+      "description": "IDs of the code checks run at acceptance, e.g. schema, scope_and_freshness, revalidate_options."
+    },
+    "approval_policy": {
+      "type": "object",
+      "required": [
+        "kind"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "group_agreement",
+            "member_confirmation",
+            "owner_confirmation",
+            "reviewer_approval"
+          ]
+        },
+        "policy_id": {
+          "type": "string",
+          "description": "For group agreement: organizer_plus_one@<study revision> (Q-05, R-48)."
+        }
+      }
+    },
+    "idempotency_key": {
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 200
+    },
+    "provenance_requirements": {
+      "type": "object",
+      "required": [
+        "sources_required",
+        "evidence_links_required"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "sources_required": {
+          "type": "boolean",
+          "description": "Every place carries source and retrieval time (R-39)."
+        },
+        "evidence_links_required": {
+          "type": "boolean",
+          "description": "Every material clause links evidence or is labelled interpretation (R-107)."
+        }
+      }
+    },
+    "created_at": {
+      "$ref": "../common.schema.json#/$defs/Timestamp"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "task_type": {
+            "const": "companion.propose_change"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "input": {
+            "$ref": "#/$defs/ProposeChangeInput"
+          },
+          "scope": {
+            "properties": {
+              "kind": {
+                "const": "workspace"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "task_type": {
+            "const": "companion.interpret_condition_note"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "input": {
+            "$ref": "#/$defs/InterpretNoteInput"
+          },
+          "scope": {
+            "properties": {
+              "kind": {
+                "const": "member"
+              }
+            }
+          },
+          "data_classification": {
+            "const": "private_member"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "task_type": {
+            "const": "companion.extract_stops"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "input": {
+            "$ref": "#/$defs/ExtractStopsInput"
+          },
+          "scope": {
+            "properties": {
+              "kind": {
+                "const": "workspace"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "task_type": {
+            "const": "research.link_cases"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "input": {
+            "$ref": "#/$defs/LinkCasesInput"
+          },
+          "scope": {
+            "properties": {
+              "kind": {
+                "const": "study"
+              }
+            }
+          },
+          "data_classification": {
+            "const": "research_pseudonymous"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "task_type": {
+            "const": "research.code_case"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "input": {
+            "$ref": "#/$defs/CodeCaseInput"
+          },
+          "scope": {
+            "properties": {
+              "kind": {
+                "const": "study"
+              }
+            }
+          },
+          "data_classification": {
+            "const": "research_pseudonymous"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "task_type": {
+            "const": "research.draft_brief"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "input": {
+            "$ref": "#/$defs/DraftBriefInput"
+          },
+          "scope": {
+            "properties": {
+              "kind": {
+                "const": "study"
+              }
+            }
+          },
+          "data_classification": {
+            "const": "research_pseudonymous"
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "TaskType": {
+      "type": "string",
+      "enum": [
+        "companion.propose_change",
+        "companion.interpret_condition_note",
+        "companion.extract_stops",
+        "research.link_cases",
+        "research.code_case",
+        "research.draft_brief"
+      ]
+    },
+    "Scope": {
+      "type": "object",
+      "required": [
+        "kind"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "workspace",
+            "member",
+            "study"
+          ]
+        },
+        "workspace_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "member_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "study_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "snapshot_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "workspace"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "workspace_id"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "member"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "workspace_id",
+              "member_id"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "study"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "study_id"
+            ]
+          }
+        }
+      ]
+    },
+    "Budget": {
+      "type": "object",
+      "description": "Reserved at admission (ADR-018). max_cost stays null until Q-34 sets it, and admission refuses the run while it is null.",
+      "required": [
+        "max_steps",
+        "max_model_calls",
+        "max_tool_calls",
+        "max_input_tokens",
+        "max_output_tokens",
+        "max_wall_time_s",
+        "max_retries",
+        "max_children",
+        "max_cost"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "max_steps": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "max_model_calls": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "max_tool_calls": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "max_input_tokens": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "max_output_tokens": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "max_wall_time_s": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "max_retries": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "max_children": {
+          "const": 0,
+          "description": "No delegation in the pilot (ADR-014)."
+        },
+        "max_cost": {
+          "oneOf": [
+            {
+              "$ref": "../common.schema.json#/$defs/Money"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "ProposeChangeInput": {
+      "type": "object",
+      "required": [
+        "proposal_id",
+        "base_revision_no",
+        "flagged_item_id",
+        "change_kinds"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "proposal_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "base_revision_no": {
+          "$ref": "../common.schema.json#/$defs/RevisionNo"
+        },
+        "flagged_item_id": {
+          "$ref": "../common.schema.json#/$defs/ItemId"
+        },
+        "flag_kind": {
+          "type": "string",
+          "enum": [
+            "stop",
+            "time"
+          ]
+        },
+        "change_kinds": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": [
+              "time_change",
+              "substitute",
+              "remove"
+            ]
+          },
+          "description": "Evaluated in this order (R-31)."
+        },
+        "max_options": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2,
+          "default": 2
+        }
+      }
+    },
+    "InterpretNoteInput": {
+      "type": "object",
+      "required": [
+        "condition_id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "condition_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "item_id": {
+          "$ref": "../common.schema.json#/$defs/ItemId"
+        }
+      }
+    },
+    "ExtractStopsInput": {
+      "type": "object",
+      "required": [
+        "extraction_id",
+        "source_kind"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "extraction_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "source_kind": {
+          "type": "string",
+          "enum": [
+            "url",
+            "text"
+          ]
+        },
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "maxLength": 2048
+        },
+        "text_artifact_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid",
+          "description": "Pasted note stored as an artifact; never inlined in the contract."
+        },
+        "locality_hint": {
+          "type": "string",
+          "description": "Coarse area, e.g. Indiranagar."
+        }
+      },
+      "oneOf": [
+        {
+          "properties": {
+            "source_kind": {
+              "const": "url"
+            }
+          },
+          "required": [
+            "url"
+          ]
+        },
+        {
+          "properties": {
+            "source_kind": {
+              "const": "text"
+            }
+          },
+          "required": [
+            "text_artifact_id"
+          ]
+        }
+      ]
+    },
+    "LinkCasesInput": {
+      "type": "object",
+      "required": [
+        "snapshot_id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "snapshot_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "evidence_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "../common.schema.json#/$defs/Uuid"
+          },
+          "description": "Limit to these new evidence records; default all unlinked."
+        }
+      }
+    },
+    "CodeCaseInput": {
+      "type": "object",
+      "required": [
+        "snapshot_id",
+        "case_id",
+        "codebook_version"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "snapshot_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "case_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "codebook_version": {
+          "type": "string"
+        }
+      }
+    },
+    "DraftBriefInput": {
+      "type": "object",
+      "required": [
+        "brief_id",
+        "snapshot_id",
+        "study_revision",
+        "period"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "brief_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "snapshot_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "study_revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "period": {
+          "type": "object",
+          "required": [
+            "from",
+            "to"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "from": {
+              "$ref": "../common.schema.json#/$defs/LocalDate"
+            },
+            "to": {
+              "$ref": "../common.schema.json#/$defs/LocalDate"
+            }
+          }
+        },
+        "metric_query_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Approved queries the run may call."
+        }
+      }
+    }
+  }
+}

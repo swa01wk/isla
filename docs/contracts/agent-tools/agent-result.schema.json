@@ -1,0 +1,875 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.isla.invalid/v0/agent-tools/agent-result.schema.json",
+  "x-contract-version": "0.1.0",
+  "title": "AgentResult",
+  "description": "What a run proposes. Produced by the agent, verified by schema, policy and freshness, and acceptance checks, and accepted by the control plane or a person (ADR-013). Never changes canonical state by itself. Outputs contain no counts, costs or minutes written by the model: those are computed in code and inserted at acceptance.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "result_id",
+    "contract_id",
+    "contract_version",
+    "run_id",
+    "attempt_id",
+    "status",
+    "read_versions",
+    "budget_consumed",
+    "produced_at"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "0.1.0"
+    },
+    "result_id": {
+      "$ref": "../common.schema.json#/$defs/Uuid"
+    },
+    "contract_id": {
+      "$ref": "../common.schema.json#/$defs/Uuid"
+    },
+    "contract_version": {
+      "type": "string"
+    },
+    "run_id": {
+      "$ref": "../common.schema.json#/$defs/Uuid"
+    },
+    "attempt_id": {
+      "$ref": "../common.schema.json#/$defs/Uuid"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "proposed",
+        "abstained",
+        "failed",
+        "budget_exhausted",
+        "cancelled"
+      ]
+    },
+    "output": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/ProposalOptions"
+        },
+        {
+          "$ref": "#/$defs/ConditionValue"
+        },
+        {
+          "$ref": "#/$defs/ExtractedStops"
+        },
+        {
+          "$ref": "#/$defs/CaseLinks"
+        },
+        {
+          "$ref": "#/$defs/CaseCodes"
+        },
+        {
+          "$ref": "#/$defs/BriefDraft"
+        }
+      ]
+    },
+    "evidence_refs": {
+      "type": "array",
+      "items": {
+        "$ref": "../common.schema.json#/$defs/Uuid"
+      },
+      "description": "Artifact IDs supporting the output (ADR-019)."
+    },
+    "proposed_actions": {
+      "type": "array",
+      "description": "Pilot agents may only request human review.",
+      "items": {
+        "type": "object",
+        "required": [
+          "type"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "request_review"
+          },
+          "target_ref": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "read_versions": {
+      "$ref": "context-envelope.schema.json#/properties/read_versions"
+    },
+    "budget_consumed": {
+      "type": "object",
+      "required": [
+        "steps",
+        "model_calls",
+        "tool_calls",
+        "input_tokens",
+        "output_tokens",
+        "wall_time_s"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "steps": {
+          "type": "integer"
+        },
+        "model_calls": {
+          "type": "integer"
+        },
+        "tool_calls": {
+          "type": "integer"
+        },
+        "input_tokens": {
+          "type": "integer"
+        },
+        "output_tokens": {
+          "type": "integer"
+        },
+        "wall_time_s": {
+          "type": "number"
+        },
+        "cost": {
+          "$ref": "../common.schema.json#/$defs/Money"
+        }
+      }
+    },
+    "failure_class": {
+      "$ref": "../common.schema.json#/$defs/FailureClass"
+    },
+    "failure_detail": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Redacted; never includes private values or raw page text."
+    },
+    "unblock_hint": {
+      "type": "string",
+      "maxLength": 300,
+      "description": "For budget_exhausted: what would unblock the run (NFR-17)."
+    },
+    "produced_at": {
+      "$ref": "../common.schema.json#/$defs/Timestamp"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "proposed"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "output"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "enum": [
+              "failed",
+              "budget_exhausted",
+              "cancelled"
+            ]
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "failure_class"
+        ]
+      }
+    }
+  ],
+  "$defs": {
+    "ProposalOptions": {
+      "type": "object",
+      "description": "companion.propose_change. At most two options chosen from the envelope's candidate IDs (R-32, ADR-020). If none is suitable, `options` is empty and `none_suitable_reason` explains.",
+      "required": [
+        "kind",
+        "options"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "proposal_options"
+        },
+        "options": {
+          "type": "array",
+          "maxItems": 2,
+          "items": {
+            "type": "object",
+            "required": [
+              "candidate_id",
+              "summary",
+              "tradeoffs"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "candidate_id": {
+                "type": "string",
+                "pattern": "^cand_[0-9a-z]{6,32}$"
+              },
+              "summary": {
+                "type": "string",
+                "maxLength": 280,
+                "description": "Plain words; must not state costs or minutes (inserted from computed values)."
+              },
+              "tradeoffs": {
+                "type": "array",
+                "maxItems": 4,
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "aspect",
+                    "text"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "aspect": {
+                      "type": "string",
+                      "enum": [
+                        "time",
+                        "cost",
+                        "travel",
+                        "character",
+                        "accessibility",
+                        "uncertainty"
+                      ]
+                    },
+                    "text": {
+                      "type": "string",
+                      "maxLength": 200
+                    }
+                  }
+                }
+              },
+              "unknowns": {
+                "type": "array",
+                "maxItems": 4,
+                "items": {
+                  "type": "string",
+                  "maxLength": 160
+                }
+              }
+            }
+          }
+        },
+        "none_suitable_reason": {
+          "type": "string",
+          "maxLength": 300
+        }
+      }
+    },
+    "ConditionValue": {
+      "type": "object",
+      "description": "companion.interpret_condition_note. Shown only to the member, who must confirm (R-28). Abstains when ambiguous.",
+      "required": [
+        "kind",
+        "status"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "condition_value"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "proposed",
+            "abstained"
+          ]
+        },
+        "condition_kind": {
+          "type": "string",
+          "enum": [
+            "spend_ceiling",
+            "time",
+            "need"
+          ]
+        },
+        "hard": {
+          "type": "boolean",
+          "description": "Hard limit (true) or preference (false)."
+        },
+        "spend_ceiling": {
+          "$ref": "../common.schema.json#/$defs/Money"
+        },
+        "time": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "not_before": {
+              "$ref": "../common.schema.json#/$defs/LocalTime"
+            },
+            "not_after": {
+              "$ref": "../common.schema.json#/$defs/LocalTime"
+            },
+            "max_minutes": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "need": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "category"
+          ],
+          "properties": {
+            "category": {
+              "type": "string",
+              "enum": [
+                "access",
+                "diet",
+                "other"
+              ]
+            },
+            "detail": {
+              "type": "string",
+              "maxLength": 200
+            }
+          }
+        },
+        "abstain_reason": {
+          "type": "string",
+          "maxLength": 200
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "proposed"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "condition_kind",
+              "hard"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "condition_kind": {
+                "const": "spend_ceiling"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "spend_ceiling"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "condition_kind": {
+                "const": "time"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "time"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "condition_kind": {
+                "const": "need"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "need"
+            ]
+          }
+        }
+      ]
+    },
+    "ExtractedStops": {
+      "type": "object",
+      "description": "companion.extract_stops. Every stop is resolved to one place ID, ambiguous with candidates, or unresolved (R-42).",
+      "required": [
+        "kind",
+        "source_status",
+        "stops"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "extracted_stops"
+        },
+        "source_status": {
+          "type": "string",
+          "enum": [
+            "ok",
+            "restricted",
+            "unavailable"
+          ]
+        },
+        "stops": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "type": "object",
+            "required": [
+              "order",
+              "name_as_written",
+              "resolution"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "order": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "name_as_written": {
+                "type": "string",
+                "maxLength": 120
+              },
+              "span": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "start": {
+                    "type": "integer"
+                  },
+                  "end": {
+                    "type": "integer"
+                  }
+                }
+              },
+              "resolution": {
+                "type": "string",
+                "enum": [
+                  "resolved",
+                  "ambiguous",
+                  "unresolved"
+                ]
+              },
+              "place_id": {
+                "$ref": "../common.schema.json#/$defs/PlaceId"
+              },
+              "candidate_place_ids": {
+                "type": "array",
+                "minItems": 2,
+                "items": {
+                  "$ref": "../common.schema.json#/$defs/PlaceId"
+                }
+              },
+              "question": {
+                "type": "string",
+                "maxLength": 200,
+                "description": "Disambiguation question for the owner, e.g. which locality."
+              },
+              "reason": {
+                "type": "string",
+                "maxLength": 200
+              }
+            },
+            "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "resolution": {
+                      "const": "resolved"
+                    }
+                  }
+                },
+                "then": {
+                  "required": [
+                    "place_id"
+                  ]
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "resolution": {
+                      "const": "ambiguous"
+                    }
+                  }
+                },
+                "then": {
+                  "required": [
+                    "candidate_place_ids",
+                    "question"
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    "CaseLinks": {
+      "type": "object",
+      "description": "research.link_cases. Candidate cases; every link cites evidence IDs; ambiguous matches go to review (R-99).",
+      "required": [
+        "kind",
+        "cases"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "case_links"
+        },
+        "cases": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "evidence_ids",
+              "match",
+              "ambiguous",
+              "rationale"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "evidence_ids": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "$ref": "../common.schema.json#/$defs/Uuid"
+                }
+              },
+              "match": {
+                "type": "string",
+                "enum": [
+                  "new_case",
+                  "existing_case"
+                ]
+              },
+              "existing_case_id": {
+                "$ref": "../common.schema.json#/$defs/Uuid"
+              },
+              "ambiguous": {
+                "type": "boolean"
+              },
+              "rationale": {
+                "type": "string",
+                "maxLength": 500
+              }
+            }
+          }
+        },
+        "duplicates": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "evidence_id",
+              "duplicate_of"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "evidence_id": {
+                "$ref": "../common.schema.json#/$defs/Uuid"
+              },
+              "duplicate_of": {
+                "$ref": "../common.schema.json#/$defs/Uuid"
+              }
+            }
+          }
+        }
+      }
+    },
+    "CaseCodes": {
+      "type": "object",
+      "description": "research.code_case. Codes from the given codebook version; spans are references, never quotation text (R-100).",
+      "required": [
+        "kind",
+        "case_id",
+        "codebook_version",
+        "codes"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "case_codes"
+        },
+        "case_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "codebook_version": {
+          "type": "string"
+        },
+        "codes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "code",
+              "role",
+              "hypothesis",
+              "evidence_spans"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "code": {
+                "type": "string",
+                "description": "A code from the codebook version, e.g. budget, schedule_mismatch, unclear_commitment, unknown."
+              },
+              "role": {
+                "type": "string",
+                "enum": [
+                  "primary",
+                  "secondary"
+                ]
+              },
+              "hypothesis": {
+                "type": "boolean",
+                "description": "True when no excerpt supports it (analyst hypothesis)."
+              },
+              "evidence_spans": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "evidence_id",
+                    "start",
+                    "end"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "evidence_id": {
+                      "$ref": "../common.schema.json#/$defs/Uuid"
+                    },
+                    "start": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "end": {
+                      "type": "integer",
+                      "minimum": 1
+                    }
+                  }
+                }
+              },
+              "competing_explanation": {
+                "type": "string",
+                "maxLength": 300
+              },
+              "unknowns": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 160
+                }
+              }
+            },
+            "if": {
+              "properties": {
+                "hypothesis": {
+                  "const": false
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "evidence_spans": {
+                  "minItems": 1
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "BriefDraft": {
+      "type": "object",
+      "description": "research.draft_brief. Numbers are metric references filled by deterministic queries at acceptance, never typed by the model (R-101, R-110).",
+      "required": [
+        "kind",
+        "snapshot_id",
+        "questions",
+        "negative_case",
+        "next_experiment",
+        "metric_refs"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "brief_draft"
+        },
+        "snapshot_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "questions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "question_id",
+              "status",
+              "clauses",
+              "strongest_counterexample",
+              "confounders"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "question_id": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "supported",
+                  "not_supported",
+                  "inconclusive",
+                  "insufficient_evidence"
+                ]
+              },
+              "clauses": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "$ref": "#/$defs/Clause"
+                }
+              },
+              "strongest_counterexample": {
+                "$ref": "#/$defs/Clause"
+              },
+              "confounders": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 300
+                }
+              }
+            }
+          }
+        },
+        "negative_case": {
+          "$ref": "#/$defs/Clause"
+        },
+        "next_experiment": {
+          "type": "object",
+          "required": [
+            "text",
+            "owner_role",
+            "stop_rule"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "text": {
+              "type": "string",
+              "maxLength": 500
+            },
+            "owner_role": {
+              "type": "string"
+            },
+            "stop_rule": {
+              "type": "string",
+              "maxLength": 300
+            }
+          }
+        },
+        "metric_refs": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          },
+          "description": "Metric query IDs whose results the brief cites."
+        },
+        "incomplete_sources": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "Clause": {
+      "type": "object",
+      "required": [
+        "text",
+        "label"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "label": {
+          "type": "string",
+          "enum": [
+            "observed",
+            "reported",
+            "inferred",
+            "disputed",
+            "unknown",
+            "interpretation"
+          ]
+        },
+        "evidence_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "../common.schema.json#/$defs/Uuid"
+          }
+        },
+        "metric_refs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "if": {
+        "properties": {
+          "label": {
+            "not": {
+              "enum": [
+                "interpretation",
+                "unknown"
+              ]
+            }
+          }
+        }
+      },
+      "then": {
+        "anyOf": [
+          {
+            "required": [
+              "evidence_ids"
+            ],
+            "properties": {
+              "evidence_ids": {
+                "minItems": 1
+              }
+            }
+          },
+          {
+            "required": [
+              "metric_refs"
+            ],
+            "properties": {
+              "metric_refs": {
+                "minItems": 1
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

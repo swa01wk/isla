@@ -1,0 +1,95 @@
+{
+  "schema_version": "0.1.0",
+  "contract_id": "0193a6e1-7c2b-7006-8006-000000000006",
+  "contract_version": "companion.propose_change@0.1.0",
+  "tenant_id": "isla-pilot",
+  "run_id": "0193a6e1-7c2b-7002-8002-000000000002",
+  "task_type": "companion.propose_change",
+  "scope": {
+    "kind": "workspace",
+    "workspace_id": "0193a6e1-7c2b-7001-8001-000000000001"
+  },
+  "acceptance_owner": {
+    "kind": "deterministic_validator",
+    "role": "planning.validator"
+  },
+  "objective": "Propose at most two smallest workable changes to the caf\u00e9 that a member flagged, preserving the outing's character.",
+  "trigger": {
+    "kind": "condition",
+    "requested_by": "0193a6e1-7c2b-700b-800b-00000000000b",
+    "requested_at": "2026-12-06T09:31:00+05:30"
+  },
+  "input": {
+    "proposal_id": "0193a6e1-7c2b-7004-8004-000000000004",
+    "base_revision_no": 3,
+    "flagged_item_id": "itm_cafe0001",
+    "flag_kind": "stop",
+    "change_kinds": [
+      "time_change",
+      "substitute",
+      "remove"
+    ],
+    "max_options": 2
+  },
+  "input_refs": [
+    {
+      "kind": "workspace",
+      "id": "0193a6e1-7c2b-7001-8001-000000000001",
+      "version": "17"
+    },
+    {
+      "kind": "revision",
+      "id": "3"
+    },
+    {
+      "kind": "catalogue",
+      "id": "indiranagar",
+      "version": "2026-12-01"
+    }
+  ],
+  "allowed_tools": [
+    "workspace.read_plan",
+    "planning.search_candidates",
+    "routing.estimate_segments",
+    "planning.validate_plan",
+    "planning.estimate_budget",
+    "constraints.fit_summary",
+    "catalogue.get_place",
+    "proposal.write_candidate_options"
+  ],
+  "data_classification": "workspace",
+  "capability": "judgment_structured",
+  "skill_version": "propose_change-skill@0.1.0",
+  "budget": {
+    "max_steps": 6,
+    "max_model_calls": 3,
+    "max_tool_calls": 30,
+    "max_input_tokens": 30000,
+    "max_output_tokens": 3000,
+    "max_wall_time_s": 45,
+    "max_retries": 2,
+    "max_children": 0,
+    "max_cost": {
+      "amount": "15.00",
+      "currency": "INR"
+    }
+  },
+  "expected_output": "proposal_options",
+  "acceptance_checks": [
+    "schema",
+    "scope_and_freshness",
+    "candidate_ids_from_envelope",
+    "revalidate_options",
+    "explanation_consistent_with_computed_facts"
+  ],
+  "approval_policy": {
+    "kind": "group_agreement",
+    "policy_id": "organizer_plus_one@study-rev-1"
+  },
+  "idempotency_key": "proposal:0193a6e1-7c2b-7004-8004-000000000004",
+  "provenance_requirements": {
+    "sources_required": true,
+    "evidence_links_required": false
+  },
+  "created_at": "2026-12-06T04:01:02Z"
+}

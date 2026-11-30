@@ -1,0 +1,2344 @@
+openapi: 3.1.0
+info:
+  title: Isla API (consumer, control plane and pilot operations)
+  version: 0.1.0
+  summary: Served by the `api` container. Draft contract, Stage 2a.
+  description: |
+    Contract for the web app and the ops console. Research endpoints are in `research-openapi.yaml`.
+
+    Conventions (ADR-012, ADR-013, ADR-015):
+    - Money is `{amount: "620.00", currency: "INR"}`; unknown amounts are explicit, never zero.
+    - Every state-changing request carries `Idempotency-Key`; workspace changes also carry `If-Match: "rev-<n>"`.
+      A stale request returns `409` with `code: stale_revision` and `latest_revision_no` (R-54).
+    - Errors are `application/problem+json` (`common.schema.json#/$defs/Problem`).
+    - Authorisation is server-side for every route and stream (NFR-06). `x-roles` lists who may call each
+      operation; the role matrix test (NFR-29) is generated from it. Roles: `public`, `account`, `guest`,
+      `member` (any current member incl. owner), `owner`, `condition_owner`, `author`, and staff roles
+      `staff:operator`, `staff:editor`, `staff:creator_lead`.
+    - Private condition values appear only in `/my-conditions` responses and the caller's own stream (R-29, NFR-08).
+servers:
+  - url: https://api.isla.invalid
+    description: Placeholder; real hostnames are set in M0.
+security:
+  - sessionCookie: []
+tags:
+  - {name: identity, description: 'Sign-in, guest join and recovery (ADR-006)'}
+  - {name: public, description: Public experience pages and reports}
+  - {name: publishing, description: 'Creator drafts, preview, publish, versions'}
+  - {name: workspaces, description: 'Workspaces, invites and members'}
+  - {name: constraints, description: Group constraints and private conditions}
+  - {name: decision, description: 'Proposals, responses and agreement'}
+  - {name: revisions, description: 'Revisions, edits, history and request outcomes'}
+  - {name: runs, description: Agent runs and their streams (AG-UI)}
+  - {name: day-of, description: Day view}
+  - {name: outcomes, description: 'Attendance, corrections and private memory'}
+  - {name: me, description: 'Notifications, consent, preferences'}
+  - {name: ops, description: Pilot operations (staff only)}
+
+paths:
+  # ---------------------------------------------------------------- identity
+  /v1/auth/magic-links:
+    post:
+      tags: [identity]
+      operationId: requestMagicLink
+      summary: Email a single-use sign-in link (account holders and staff)
+      security: []
+      x-roles: [public]
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/MagicLinkRequest'}
+      responses:
+        '202': {description: Accepted. Always 202 so the response does not reveal whether the email has an account.}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+  /v1/auth/magic-links/consume:
+    post:
+      tags: [identity]
+      operationId: consumeMagicLink
+      summary: Exchange a magic-link token for a session cookie
+      security: []
+      x-roles: [public]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/TokenBody'}
+      responses:
+        '200':
+          description: Session created; `Set-Cookie` carries the session. Staff must then verify TOTP.
+          headers:
+            Set-Cookie: {schema: {type: string}}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Session'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+  /v1/auth/totp/verify:
+    post:
+      tags: [identity]
+      operationId: verifyStaffTotp
+      summary: Second factor for staff roles
+      x-roles: [account]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [code], properties: {code: {type: string, pattern: '^[0-9]{6}$'}}}
+      responses:
+        '200':
+          description: Staff session elevated
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Session'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+  /v1/auth/logout:
+    post:
+      tags: [identity]
+      operationId: logout
+      x-roles: [account, guest]
+      responses:
+        '204': {description: Session revoked}
+  /v1/auth/recovery/consume:
+    post:
+      tags: [identity]
+      operationId: consumeRecoveryLink
+      summary: Use a guest's personal recovery link on any device (R-22)
+      security: []
+      x-roles: [public]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/TokenBody'}
+      responses:
+        '200':
+          description: A new guest session for the same member; nothing is duplicated
+          headers:
+            Set-Cookie: {schema: {type: string}}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Session'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+  /v1/auth/recovery/send:
+    post:
+      tags: [identity]
+      operationId: sendRecoveryLink
+      summary: Email the recovery link to the address the guest chose to give
+      security: []
+      x-roles: [public]
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/RecoverySendRequest'}
+      responses:
+        '202': {description: Always 202; reveals nothing about membership}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+  /v1/me:
+    get:
+      tags: [identity]
+      operationId: getMe
+      x-roles: [account, guest]
+      responses:
+        '200':
+          description: Current user
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Me'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+  /v1/me/upgrade:
+    post:
+      tags: [identity]
+      operationId: upgradeGuest
+      summary: A guest adds an email and confirms a magic link to become an account holder, keeping the same user ID (R-77)
+      x-roles: [guest]
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/MagicLinkRequest'}
+      responses:
+        '202': {description: Magic link sent}
+  /v1/workspaces/{workspaceId}/recovery-link:
+    parameters: [{$ref: '#/components/parameters/WorkspaceId'}]
+    post:
+      tags: [identity]
+      operationId: regenerateRecoveryLink
+      summary: Issue a new personal recovery link and revoke the old one
+      x-roles: [guest]
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      responses:
+        '201':
+          description: Shown once
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RecoveryLink'}
+
+  # ---------------------------------------------------------------- invites
+  /v1/invites/{inviteToken}:
+    parameters: [{$ref: '#/components/parameters/InviteToken'}]
+    get:
+      tags: [workspaces]
+      operationId: openInvite
+      summary: Open an invite. Valid → plan preview and join step; invalid, expired or revoked → neutral page with no roster, plan or responses (R-20)
+      security: []
+      x-roles: [public]
+      responses:
+        '200':
+          description: Invite view
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/InviteView'}
+  /v1/invites/{inviteToken}/join:
+    parameters: [{$ref: '#/components/parameters/InviteToken'}]
+    post:
+      tags: [workspaces]
+      operationId: joinWorkspace
+      summary: Consent, confirm 18+ and join without a full account (R-21, R-90). No contact list is ever requested.
+      security: []
+      x-roles: [public, account, guest]
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/JoinRequest'}
+      responses:
+        '201':
+          description: Joined. The recovery link is returned once and never again.
+          headers:
+            Set-Cookie: {schema: {type: string}}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/JoinResult'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '410': {$ref: '#/components/responses/Gone'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+
+  # ---------------------------------------------------------------- public
+  /v1/public/experiences/{experienceId}:
+    parameters: [{$ref: '#/components/parameters/ExperienceId'}]
+    get:
+      tags: [public]
+      operationId: getPublicExperience
+      summary: Public guide, readable without sign-in (R-11). Withdrawn, removed or private → 410 with no cached personal details (R-14)
+      security: []
+      x-roles: [public]
+      parameters:
+        - {name: version, in: query, required: false, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: Public projection of one version
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PublicExperience'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '410': {$ref: '#/components/responses/Gone'}
+  /v1/public/experiences/{experienceId}/routes:
+    parameters: [{$ref: '#/components/parameters/ExperienceId'}]
+    get:
+      tags: [public]
+      operationId: getPublicRoutes
+      summary: The original and its published corrections side by side (R-74, R-116)
+      security: []
+      x-roles: [public]
+      responses:
+        '200':
+          description: Routes
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PublicRoutes'}
+        '410': {$ref: '#/components/responses/Gone'}
+  /v1/public/collection:
+    get:
+      tags: [public]
+      operationId: listCollection
+      summary: Curated local collection; only editor-checked guides are listed (R-12, R-17, R-15)
+      security: []
+      x-roles: [public]
+      parameters:
+        - {name: max_duration_min, in: query, schema: {type: integer}}
+        - {name: max_spend, in: query, schema: {type: string, pattern: '^[0-9]+(\.[0-9]{2})?$'}}
+        - {name: accessibility, in: query, schema: {type: string, enum: [step_free, any]}}
+      responses:
+        '200':
+          description: Cards, or an empty list with suggestions to widen a filter or start from a blank idea
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [cards, empty_state]
+                properties:
+                  cards: {type: array, items: {$ref: '#/components/schemas/CollectionCard'}}
+                  empty_state: {type: [string, 'null'], enum: [widen_filter_or_blank_idea, null]}
+  /v1/public/reports:
+    post:
+      tags: [public]
+      operationId: reportContent
+      summary: Report a public guide or correction; personal-details reports hide the content pending triage (R-79, R-80)
+      security: []
+      x-roles: [public, account, guest]
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ReportRequest'}
+      responses:
+        '201':
+          description: Case created
+          content:
+            application/json:
+              schema: {type: object, required: [case_id], properties: {case_id: {type: string, pattern: '^MC-[0-9]{4}-[0-9]{4,}$'}}}
+  /v1/client-events:
+    post:
+      tags: [public]
+      operationId: recordClientEvent
+      summary: Render-confirmed analytics beacon, validated against state by the server (ADR-011, R-115, R-116)
+      security: []
+      x-roles: [public, account, guest]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ClientEvent'}
+      responses:
+        '202': {description: 'Recorded or ignored (ineligible, excluded or duplicate); the response never says which'}
+
+  # ---------------------------------------------------------------- publishing
+  /v1/experiences:
+    post:
+      tags: [publishing]
+      operationId: createExperienceDraft
+      x-roles: [account]
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      responses:
+        '201':
+          description: Empty draft
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ExperienceDraft'}
+  /v1/me/experiences:
+    get:
+      tags: [publishing]
+      operationId: listMyExperiences
+      x-roles: [account]
+      responses:
+        '200':
+          description: The caller's experiences
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/ExperienceSummary'}}
+  /v1/experiences/{experienceId}/draft:
+    parameters: [{$ref: '#/components/parameters/ExperienceId'}]
+    get:
+      tags: [publishing]
+      operationId: getDraft
+      summary: Author-only; anyone else gets 404 (R-06)
+      x-roles: [author]
+      responses:
+        '200':
+          description: Draft
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ExperienceDraft'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    put:
+      tags: [publishing]
+      operationId: saveDraft
+      summary: Autosave; survives refresh (R-03)
+      x-roles: [author]
+      parameters:
+        - {$ref: '#/components/parameters/IdempotencyKey'}
+        - {$ref: '#/components/parameters/IfMatchDraft'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ExperienceDraft'}
+      responses:
+        '200':
+          description: Saved, with missing required fields listed
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ExperienceDraft'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /v1/experiences/{experienceId}/media:
+    parameters: [{$ref: '#/components/parameters/ExperienceId'}]
+    post:
+      tags: [publishing]
+      operationId: createMediaUpload
+      summary: Presigned upload to the private media bucket (R-04)
+      x-roles: [author]
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [content_type, bytes], properties: {content_type: {type: string, enum: [image/jpeg, image/png, image/webp]}, bytes: {type: integer, maximum: 10485760}}}
+      responses:
+        '201':
+          description: Upload URL
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MediaUpload'}
+  /v1/experiences/{experienceId}/media/{mediaId}/rights:
+    parameters: [{$ref: '#/components/parameters/ExperienceId'}, {$ref: '#/components/parameters/MediaId'}]
+    post:
+      tags: [publishing]
+      operationId: confirmMediaRights
+      x-roles: [author]
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [rights_confirmed], properties: {rights_confirmed: {const: true}, depicts_other_people: {type: boolean}}}
+      responses:
+        '204': {description: Recorded}
+  /v1/experiences/{experienceId}/media/{mediaId}:
+    parameters: [{$ref: '#/components/parameters/ExperienceId'}, {$ref: '#/components/parameters/MediaId'}]
+    delete:
+      tags: [publishing]
+      operationId: removeMedia
+      x-roles: [author]
+      responses:
+        '204': {description: Removed from the draft and from public renditions}
+  /v1/experiences/{experienceId}/preview:
+    parameters: [{$ref: '#/components/parameters/ExperienceId'}]
+    get:
+      tags: [publishing]
+      operationId: getAuthorPreview
+      summary: Exactly what readers of the chosen audience will see, incl. link-preview card (R-05). Emits no analytics view.
+      x-roles: [author]
+      responses:
+        '200':
+          description: Preview with its content hash
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AuthorPreview'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+  /v1/experiences/{experienceId}/publish:
+    parameters: [{$ref: '#/components/parameters/ExperienceId'}]
+    post:
+      tags: [publishing]
+      operationId: publishExperience
+      summary: Publish the previewed content as a new immutable version (R-01, R-07). Missing fields or unconfirmed photo rights → 422 naming the field (R-01, R-04); seeded guide without permission → 403 (R-18)
+      x-roles: [author]
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PublishRequest'}
+      responses:
+        '201':
+          description: Published
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/VersionSummary'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+  /v1/experiences/{experienceId}/unpublish:
+    parameters: [{$ref: '#/components/parameters/ExperienceId'}]
+    post:
+      tags: [publishing]
+      operationId: unpublishExperience
+      summary: Stop serving the page, previews and renditions (R-09)
+      x-roles: [author]
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      responses:
+        '204': {description: Unpublished}
+  /v1/experiences/{experienceId}/versions:
+    parameters: [{$ref: '#/components/parameters/ExperienceId'}]
+    get:
+      tags: [publishing]
+      operationId: listVersions
+      x-roles: [author]
+      responses:
+        '200':
+          description: Versions, newest first
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/VersionSummary'}}
+  /v1/experiences/{experienceId}/activity:
+    parameters: [{$ref: '#/components/parameters/ExperienceId'}]
+    get:
+      tags: [publishing]
+      operationId: getCreatorActivity
+      summary: Consent-safe aggregate evidence; never a group or member identity (R-85, R-86)
+      x-roles: [author]
+      responses:
+        '200':
+          description: Activity
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CreatorActivity'}
+
+  # ---------------------------------------------------------------- workspaces
+  /v1/workspaces:
+    post:
+      tags: [workspaces]
+      operationId: createWorkspace
+      summary: Try this (pinned to a version, R-19) or Plan the next one (R-77). Retries create exactly one workspace.
+      x-roles: [account, guest]
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CreateWorkspaceRequest'}
+      responses:
+        '201':
+          description: Created, owned by the caller, with a fresh invite
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CreateWorkspaceResult'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /v1/me/workspaces:
+    get:
+      tags: [workspaces]
+      operationId: listMyWorkspaces
+      x-roles: [account, guest]
+      responses:
+        '200':
+          description: Workspaces the caller belongs to
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/WorkspaceSummary'}}
+  /v1/workspaces/{workspaceId}:
+    parameters: [{$ref: '#/components/parameters/WorkspaceId'}]
+    get:
+      tags: [workspaces]
+      operationId: getWorkspace
+      summary: The caller's projection of the workspace (same shape as the stream snapshot)
+      x-roles: [member]
+      responses:
+        '200':
+          description: Workspace state for this viewer
+          content:
+            application/json:
+              schema: {$ref: './agui/state.schema.json#/$defs/WorkspaceState'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /v1/workspaces/{workspaceId}/close:
+    parameters: [{$ref: '#/components/parameters/WorkspaceId'}]
+    post:
+      tags: [workspaces]
+      operationId: closeWorkspace
+      summary: Close (reason optional, R-26), cancel (stops prompts except agreed research follow-up, R-25) or archive
+      x-roles: [owner]
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [status], properties: {status: {type: string, enum: [closed, cancelled, archived]}, reason: {type: string, maxLength: 300}}}
+      responses:
+        '204': {description: Done}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /v1/workspaces/{workspaceId}/invites:
+    parameters: [{$ref: '#/components/parameters/WorkspaceId'}]
+    post:
+      tags: [workspaces]
+      operationId: createInvite
+      summary: Share creates a scoped invite; nothing becomes public (R-10, R-20)
+      x-roles: [owner]
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        content:
+          application/json:
+            schema: {type: object, properties: {expires_in_hours: {type: integer, minimum: 1, maximum: 720, default: 168}}}
+      responses:
+        '201':
+          description: Invite
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Invite'}
+  /v1/workspaces/{workspaceId}/invites/{inviteId}:
+    parameters: [{$ref: '#/components/parameters/WorkspaceId'}, {$ref: '#/components/parameters/InviteId'}]
+    delete:
+      tags: [workspaces]
+      operationId: revokeInvite
+      summary: Immediate; open pages lose access on their next action (NFR-05)
+      x-roles: [owner]
+      responses:
+        '204': {description: Revoked}
+  /v1/workspaces/{workspaceId}/members:
+    parameters: [{$ref: '#/components/parameters/WorkspaceId'}]
+    get:
+      tags: [workspaces]
+      operationId: listMembers
+      x-roles: [member]
+      responses:
+        '200':
+          description: Members (names and roles; no condition content)
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/Member'}}
+  /v1/workspaces/{workspaceId}/members/{memberId}:
+    parameters: [{$ref: '#/components/parameters/WorkspaceId'}, {$ref: '#/components/parameters/MemberId'}]
+    delete:
+      tags: [workspaces]
+      operationId: removeMember
+      summary: Removed member loses access as in R-24 (R-25)
+      x-roles: [owner]
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      responses:
+        '204': {description: Removed}
+  /v1/workspaces/{workspaceId}/leave:
+    parameters: [{$ref: '#/components/parameters/WorkspaceId'}]
+    post:
+      tags: [workspaces]
+      operationId: leaveWorkspace
+      summary: Leave; private constraints stop applying, approved history unchanged (R-24)
+      x-roles: [member]
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      responses:
+        '204': {description: Left}
+  /v1/workspaces/{workspaceId}/stream:
+    parameters: [{$ref: '#/components/parameters/WorkspaceId'}]
+    get:
+      tags: [workspaces]
+      operationId: streamWorkspace
+      summary: Per-viewer SSE stream of AG-UI events (ADR-008; docs/contracts/agui/)
+      x-roles: [member]
+      parameters: [{$ref: '#/components/parameters/LastEventId'}]
+      responses:
+        '200':
+          description: 'text/event-stream; each `data:` is an AG-UI event (agui/agui-event.schema.json)'
+          content:
+            text/event-stream:
+              schema: {type: string}
+        '403': {$ref: '#/components/responses/Forbidden'}
+
+  # ---------------------------------------------------------------- constraints
+  /v1/workspaces/{workspaceId}/constraints:
+    parameters: [{$ref: '#/components/parameters/WorkspaceId'}]
+    get:
+      tags: [constraints]
+      operationId: getGroupConstraints
+      x-roles: [member]
+      responses:
+        '200':
+          description: Group constraints
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/GroupConstraints'}
+    put:
+      tags: [constraints]
+      operationId: putGroupConstraints
+      summary: Skippable fields; hard limits distinct from preferences; "not sure" is unknown, not zero; coarse area only (R-27)
+      x-roles: [owner]
+      parameters:
+        - {$ref: '#/components/parameters/IdempotencyKey'}
+        - {$ref: '#/components/parameters/IfMatchRevision'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/GroupConstraints'}
+      responses:
+        '200':
+          description: Saved; may list the one field the next feasibility check needs
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/GroupConstraints'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /v1/workspaces/{workspaceId}/my-conditions:
+    parameters: [{$ref: '#/components/parameters/WorkspaceId'}]
+    get:
+      tags: [constraints]
+      operationId: listMyConditions
+      summary: The caller's own conditions with values; no endpoint returns another member's (R-29)
+      x-roles: [member]
+      responses:
+        '200':
+          description: Own conditions
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/Condition'}}
+    post:
+      tags: [constraints]
+      operationId: setMyCondition
+      summary: "I'd go if… on a stop or time: records a conditional response bound to the item and revision, with or without a condition (R-28)"
+      x-roles: [member]
+      parameters:
+        - {$ref: '#/components/parameters/IdempotencyKey'}
+        - {$ref: '#/components/parameters/IfMatchRevision'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SetConditionRequest'}
+      responses:
+        '201':
+          description: Stored
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Condition'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /v1/workspaces/{workspaceId}/my-conditions/{conditionId}:
+    parameters: [{$ref: '#/components/parameters/WorkspaceId'}, {$ref: '#/components/parameters/ConditionId'}]
+    put:
+      tags: [constraints]
+      operationId: updateMyCondition
+      summary: Only the member who set a condition can change it; anyone else gets 403 (R-29, R-36)
+      x-roles: [condition_owner]
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SetConditionRequest'}
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Condition'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+    delete:
+      tags: [constraints]
+      operationId: withdrawMyCondition
+      x-roles: [condition_owner]
+      responses:
+        '204': {description: Withdrawn}
+  /v1/workspaces/{workspaceId}/my-conditions/{conditionId}/interpret:
+    parameters: [{$ref: '#/components/parameters/WorkspaceId'}, {$ref: '#/components/parameters/ConditionId'}]
+    post:
+      tags: [constraints]
+      operationId: interpretConditionNote
+      summary: Start companion.interpret_condition_note on the caller's own private note (R-28, ADR-017)
+      x-roles: [condition_owner]
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      responses:
+        '202':
+          description: Run started
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RunAccepted'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+  /v1/workspaces/{workspaceId}/my-conditions/{conditionId}/confirm-interpretation:
+    parameters: [{$ref: '#/components/parameters/WorkspaceId'}, {$ref: '#/components/parameters/ConditionId'}]
+    post:
+      tags: [constraints]
+      operationId: confirmConditionInterpretation
+      summary: The member confirms or edits the proposed structured value; nothing is used before this (R-28)
+      x-roles: [condition_owner]
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ConfirmInterpretationRequest'}
+      responses:
+        '200':
+          description: Condition updated
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Condition'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /v1/me/preferences:
+    get:
+      tags: [constraints]
+      operationId: getPreferences
+      x-roles: [account, guest]
+      responses:
+        '200':
+          description: Reusable preferences (R-30)
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Preferences'}
+    put:
+      tags: [constraints]
+      operationId: putPreferences
+      x-roles: [account, guest]
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Preferences'}
+      responses:
+        '200':
+          description: Saved
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Preferences'}
+
+  # ---------------------------------------------------------------- decision
+  /v1/workspaces/{workspaceId}/proposals:
+    parameters: [{$ref: '#/components/parameters/WorkspaceId'}]
+    post:
+      tags: [decision]
+      operationId: requestProposal
+      summary: Ask the Companion for at most two smallest changes (AS-01, AS-02). Hidden when the study assignment puts the offer in the ordinary arm (R-92)
+      x-roles: [member]
+      parameters:
+        - {$ref: '#/components/parameters/IdempotencyKey'}
+        - {$ref: '#/components/parameters/IfMatchRevision'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ProposalRequest'}
+      responses:
+        '202':
+          description: Proposal generating; subscribe to the run stream
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RunAccepted'}
+        '402': {$ref: '#/components/responses/BudgetExhausted'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /v1/workspaces/{workspaceId}/proposals/{proposalId}:
+    parameters: [{$ref: '#/components/parameters/WorkspaceId'}, {$ref: '#/components/parameters/ProposalId'}]
+    get:
+      tags: [decision]
+      operationId: getProposal
+      summary: Options with side-by-side comparison, change preview and affected members; `my_fit` only for the caller (R-32, R-33, R-37, R-52)
+      x-roles: [member]
+      responses:
+        '200':
+          description: Proposal
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ProposalDetail'}
+  /v1/workspaces/{workspaceId}/responses:
+    parameters: [{$ref: '#/components/parameters/WorkspaceId'}]
+    post:
+      tags: [decision]
+      operationId: submitResponse
+      summary: Accept, decline (no reason needed), suggest a change or mark conditional, bound to a revision or an option hash (R-45, R-47, R-50). Only for oneself (R-49). If this completes the agreement rule, the revision commits in the same transaction (R-48, R-53)
+      x-roles: [member]
+      parameters:
+        - {$ref: '#/components/parameters/IdempotencyKey'}
+        - {$ref: '#/components/parameters/IfMatchRevision'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ResponseRequest'}
+      responses:
+        '200':
+          description: Recorded
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ResponseResult'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+  /v1/workspaces/{workspaceId}/decision:
+    parameters: [{$ref: '#/components/parameters/WorkspaceId'}]
+    get:
+      tags: [decision]
+      operationId: getDecisionProgress
+      summary: Response progress against the eligible set (R-46)
+      x-roles: [member]
+      responses:
+        '200':
+          description: Progress
+          content:
+            application/json:
+              schema: {$ref: './agui/state.schema.json#/$defs/DecisionProgress'}
+  /v1/workspaces/{workspaceId}/shortlist:
+    parameters: [{$ref: '#/components/parameters/WorkspaceId'}]
+    get:
+      tags: [decision]
+      operationId: listShortlist
+      x-roles: [member]
+      responses:
+        '200':
+          description: Saved candidates, separate from scheduled stops (R-41)
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/ShortlistItem'}}
+    post:
+      tags: [decision]
+      operationId: addShortlistItem
+      x-roles: [member]
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [place_id], properties: {place_id: {$ref: './common.schema.json#/$defs/PlaceId'}}}
+      responses:
+        '201': {description: Saved}
+  /v1/workspaces/{workspaceId}/shortlist/{placeId}:
+    parameters: [{$ref: '#/components/parameters/WorkspaceId'}, {$ref: '#/components/parameters/PlaceId'}]
+    delete:
+      tags: [decision]
+      operationId: dismissShortlistItem
+      x-roles: [member]
+      responses:
+        '204': {description: Dismissed}
+  /v1/actions/{actionId}/execute:
+    parameters: [{$ref: '#/components/parameters/ActionId'}]
+    post:
+      tags: [decision]
+      operationId: executeAction
+      summary: Execute a server-issued action grant; user, workspace, proposal, option hash, base revision and expiry are rechecked (R-44)
+      x-roles: [member]
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      responses:
+        '200':
+          description: Executed
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ActionResult'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '410': {$ref: '#/components/responses/Gone'}
+
+  # ---------------------------------------------------------------- revisions
+  /v1/workspaces/{workspaceId}/revisions:
+    parameters: [{$ref: '#/components/parameters/WorkspaceId'}]
+    get:
+      tags: [revisions]
+      operationId: listRevisions
+      x-roles: [member]
+      responses:
+        '200':
+          description: Revisions, newest first
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/Revision'}}
+    post:
+      tags: [revisions]
+      operationId: commitEdit
+      summary: Owner stop edits (move, replace, insert, remove, reorder, lock, annotate), all keyboard-operable (R-59). Material edits commit an unconfirmed revision that needs agreement again (R-55)
+      x-roles: [owner]
+      parameters:
+        - {$ref: '#/components/parameters/IdempotencyKey'}
+        - {$ref: '#/components/parameters/IfMatchRevision'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/EditRequest'}
+      responses:
+        '201':
+          description: Committed
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Revision'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+  /v1/workspaces/{workspaceId}/revisions/preview:
+    parameters: [{$ref: '#/components/parameters/WorkspaceId'}]
+    post:
+      tags: [revisions]
+      operationId: previewEdit
+      summary: Change preview before commit (R-52); no state change
+      x-roles: [owner]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/EditRequest'}
+      responses:
+        '200':
+          description: Preview
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/EditPreview'}
+  /v1/workspaces/{workspaceId}/revisions/{revisionNo}:
+    parameters: [{$ref: '#/components/parameters/WorkspaceId'}, {$ref: '#/components/parameters/RevisionNo'}]
+    get:
+      tags: [revisions]
+      operationId: getRevision
+      x-roles: [member]
+      responses:
+        '200':
+          description: Revision
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Revision'}
+  /v1/workspaces/{workspaceId}/revisions/{revisionNo}/undo:
+    parameters: [{$ref: '#/components/parameters/WorkspaceId'}, {$ref: '#/components/parameters/RevisionNo'}]
+    post:
+      tags: [revisions]
+      operationId: undoRevision
+      summary: Compensating revision; history keeps both (R-56)
+      x-roles: [owner]
+      parameters:
+        - {$ref: '#/components/parameters/IdempotencyKey'}
+        - {$ref: '#/components/parameters/IfMatchRevision'}
+      responses:
+        '201':
+          description: New revision
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Revision'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /v1/workspaces/{workspaceId}/history:
+    parameters: [{$ref: '#/components/parameters/WorkspaceId'}]
+    get:
+      tags: [revisions]
+      operationId: getHistory
+      summary: Revisions, proposals (incl. expired and rejected), approvals and source freshness; never another member's condition (R-57)
+      x-roles: [member]
+      responses:
+        '200':
+          description: History, oldest first
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/HistoryEntry'}}
+  /v1/requests/{requestId}:
+    parameters: [{$ref: '#/components/parameters/RequestId'}]
+    get:
+      tags: [revisions]
+      operationId: getRequestOutcome
+      summary: Outcome of a command by its idempotency key after an interruption (R-58)
+      x-roles: [account, guest]
+      responses:
+        '200':
+          description: Outcome
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RequestOutcome'}
+        '404': {$ref: '#/components/responses/NotFound'}
+
+  # ---------------------------------------------------------------- extraction (AS-03)
+  /v1/workspaces/{workspaceId}/extractions:
+    parameters: [{$ref: '#/components/parameters/WorkspaceId'}]
+    post:
+      tags: [decision]
+      operationId: startExtraction
+      summary: Start from a pasted link or note (R-42, AS-03). Never creates a reservation or publishes someone else's media
+      x-roles: [owner]
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ExtractionRequest'}
+      responses:
+        '202':
+          description: Extraction running
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RunAccepted'}
+  /v1/workspaces/{workspaceId}/extractions/{extractionId}:
+    parameters: [{$ref: '#/components/parameters/WorkspaceId'}, {$ref: '#/components/parameters/ExtractionId'}]
+    get:
+      tags: [decision]
+      operationId: getExtraction
+      x-roles: [owner]
+      responses:
+        '200':
+          description: Extracted stops (resolved, ambiguous with a question, or unresolved for manual entry)
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Extraction'}
+  /v1/workspaces/{workspaceId}/extractions/{extractionId}/confirm:
+    parameters: [{$ref: '#/components/parameters/WorkspaceId'}, {$ref: '#/components/parameters/ExtractionId'}]
+    post:
+      tags: [decision]
+      operationId: confirmExtraction
+      summary: Owner confirms or edits the stops; commits the first revision of the new plan
+      x-roles: [owner]
+      parameters:
+        - {$ref: '#/components/parameters/IdempotencyKey'}
+        - {$ref: '#/components/parameters/IfMatchRevision'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ConfirmExtractionRequest'}
+      responses:
+        '201':
+          description: Revision committed
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Revision'}
+        '409': {$ref: '#/components/responses/Conflict'}
+
+  # ---------------------------------------------------------------- runs
+  /v1/runs/{runId}:
+    parameters: [{$ref: '#/components/parameters/RunId'}]
+    get:
+      tags: [runs]
+      operationId: getRun
+      x-roles: [member, condition_owner]
+      responses:
+        '200':
+          description: Run state (redacted)
+          content:
+            application/json:
+              schema: {$ref: './agui/state.schema.json#/$defs/RunState'}
+  /v1/runs/{runId}/events:
+    parameters: [{$ref: '#/components/parameters/RunId'}]
+    get:
+      tags: [runs]
+      operationId: streamRun
+      summary: AG-UI run stream over SSE (ADR-008)
+      x-roles: [member, condition_owner]
+      parameters: [{$ref: '#/components/parameters/LastEventId'}]
+      responses:
+        '200':
+          description: 'text/event-stream; each `data:` is an AG-UI event'
+          content:
+            text/event-stream:
+              schema: {type: string}
+  /v1/runs/{runId}/cancel:
+    parameters: [{$ref: '#/components/parameters/RunId'}]
+    post:
+      tags: [runs]
+      operationId: cancelRun
+      x-roles: [owner, condition_owner]
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      responses:
+        '202': {description: Cancelling}
+
+  # ---------------------------------------------------------------- day of
+  /v1/workspaces/{workspaceId}/day:
+    parameters: [{$ref: '#/components/parameters/WorkspaceId'}]
+    get:
+      tags: [day-of]
+      operationId: getDayView
+      summary: Last agreed revision, next stop and time, last refresh, map links; cacheable for read-only offline use (R-60, R-61, R-62)
+      x-roles: [member]
+      responses:
+        '200':
+          description: Day view
+          headers:
+            ETag: {schema: {type: string}}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DayView'}
+
+  # ---------------------------------------------------------------- outcomes
+  /v1/workspaces/{workspaceId}/attendance/mine:
+    parameters: [{$ref: '#/components/parameters/WorkspaceId'}]
+    get:
+      tags: [outcomes]
+      operationId: getMyAttendance
+      x-roles: [member]
+      responses:
+        '200':
+          description: The caller's own report, if any; never anyone else's (R-67)
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AttendanceMine'}
+    put:
+      tags: [outcomes]
+      operationId: reportAttendance
+      summary: '"Did you go?" for oneself only; a correction supersedes the earlier report (R-64–R-66, R-49)'
+      x-roles: [member]
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AttendanceReport'}
+      responses:
+        '200':
+          description: Stored
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AttendanceMine'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /v1/workspaces/{workspaceId}/my-memory:
+    parameters: [{$ref: '#/components/parameters/WorkspaceId'}]
+    put:
+      tags: [outcomes]
+      operationId: putPrivateMemory
+      summary: Private note and voluntary actual spend, never published (R-69)
+      x-roles: [member]
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PrivateMemory'}
+      responses:
+        '204': {description: Saved}
+  /v1/outcome-forms/{formToken}:
+    parameters: [{$ref: '#/components/parameters/FormToken'}]
+    get:
+      tags: [outcomes]
+      operationId: getOutcomeForm
+      summary: Neutral, consented outcome form usable outside the planning workspace (control arm, R-93)
+      security: []
+      x-roles: [public]
+      responses:
+        '200':
+          description: Form definition with the frozen question wording and recall window
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/OutcomeForm'}
+        '410': {$ref: '#/components/responses/Gone'}
+    post:
+      tags: [outcomes]
+      operationId: submitOutcomeForm
+      security: []
+      x-roles: [public]
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/OutcomeFormSubmission'}
+      responses:
+        '204': {description: Recorded}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+  /v1/workspaces/{workspaceId}/corrections:
+    parameters: [{$ref: '#/components/parameters/WorkspaceId'}]
+    post:
+      tags: [outcomes]
+      operationId: startCorrection
+      summary: '"What would you change for the next group?" on one stop (R-70, R-71)'
+      x-roles: [member]
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CorrectionDraft'}
+      responses:
+        '201':
+          description: Draft
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CorrectionDraft'}
+  /v1/workspaces/{workspaceId}/corrections/{correctionId}:
+    parameters: [{$ref: '#/components/parameters/WorkspaceId'}, {$ref: '#/components/parameters/CorrectionId'}]
+    put:
+      tags: [outcomes]
+      operationId: saveCorrection
+      x-roles: [author]
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CorrectionDraft'}
+      responses:
+        '200':
+          description: Saved
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CorrectionDraft'}
+    delete:
+      tags: [outcomes]
+      operationId: discardCorrection
+      summary: Leave without publishing; attendance still counts (R-73)
+      x-roles: [author]
+      responses:
+        '204': {description: Discarded}
+  /v1/workspaces/{workspaceId}/corrections/{correctionId}/preview:
+    parameters: [{$ref: '#/components/parameters/WorkspaceId'}, {$ref: '#/components/parameters/CorrectionId'}]
+    get:
+      tags: [outcomes]
+      operationId: previewCorrection
+      summary: Shows original author, source version, adapting author, date tried and what changed; excludes roster, conditions, home locations, research notes and other members (R-72, R-75)
+      x-roles: [author]
+      responses:
+        '200':
+          description: Preview
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AuthorPreview'}
+  /v1/workspaces/{workspaceId}/corrections/{correctionId}/publish:
+    parameters: [{$ref: '#/components/parameters/WorkspaceId'}, {$ref: '#/components/parameters/CorrectionId'}]
+    post:
+      tags: [outcomes]
+      operationId: publishCorrection
+      summary: Publish the previewed correction as a child version of the version the group tried (R-71)
+      x-roles: [author]
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PublishRequest'}
+      responses:
+        '201':
+          description: Published
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/VersionSummary'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /v1/me/attribution-permissions:
+    get:
+      tags: [outcomes]
+      operationId: listAttributionRequests
+      summary: Requests to name or show the caller in someone else's correction (R-75)
+      x-roles: [account, guest]
+      responses:
+        '200':
+          description: Requests and their state
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/AttributionPermission'}}
+    post:
+      tags: [outcomes]
+      operationId: setAttributionPermission
+      x-roles: [account, guest]
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AttributionPermission'}
+      responses:
+        '204': {description: Saved; withdrawal triggers removal from public and derived views (R-76)}
+
+  # ---------------------------------------------------------------- me
+  /v1/me/notifications:
+    get:
+      tags: [me]
+      operationId: listNotifications
+      x-roles: [account, guest]
+      responses:
+        '200':
+          description: In-product inbox (R-83)
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/Notification'}}
+  /v1/me/notifications/{notificationId}/read:
+    parameters: [{$ref: '#/components/parameters/NotificationId'}]
+    post:
+      tags: [me]
+      operationId: markNotificationRead
+      x-roles: [account, guest]
+      responses:
+        '204': {description: Marked}
+  /v1/me/notification-preferences:
+    get:
+      tags: [me]
+      operationId: getNotificationPreferences
+      x-roles: [account, guest]
+      responses:
+        '200':
+          description: Preferences
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/NotificationPreferences'}
+    put:
+      tags: [me]
+      operationId: putNotificationPreferences
+      summary: Opt in or out of email (R-83, R-84, ADR-009)
+      x-roles: [account, guest]
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NotificationPreferences'}
+      responses:
+        '200':
+          description: Saved
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/NotificationPreferences'}
+  /v1/me/consents:
+    get:
+      tags: [me]
+      operationId: listConsents
+      x-roles: [account, guest]
+      responses:
+        '200':
+          description: Current consents by kind (R-87)
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/Consent'}}
+    post:
+      tags: [me]
+      operationId: changeConsent
+      summary: Give or withdraw one consent kind; participation never implies research (R-87, R-88)
+      x-roles: [account, guest]
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ConsentChange'}
+      responses:
+        '200':
+          description: Saved
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Consent'}
+  /v1/me/research-withdrawal:
+    post:
+      tags: [me]
+      operationId: withdrawFromResearch
+      summary: Withdraw research permission at any time; evidence leaves reader access immediately (R-89, R-104)
+      x-roles: [account, guest]
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      responses:
+        '202': {description: Withdrawal started}
+  /v1/workspaces/{workspaceId}/usage:
+    parameters: [{$ref: '#/components/parameters/WorkspaceId'}]
+    get:
+      tags: [me]
+      operationId: getUsage
+      summary: Usage and remaining capacity before expensive work (R-121, R-122)
+      x-roles: [member]
+      responses:
+        '200':
+          description: Usage
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Usage'}
+
+  # ---------------------------------------------------------------- ops
+  /v1/ops/venues:
+    get:
+      tags: [ops]
+      operationId: listVenues
+      x-roles: ['staff:operator']
+      parameters:
+        - {name: q, in: query, schema: {type: string}}
+        - {name: status, in: query, schema: {type: string, enum: [open, closed, unknown]}}
+      responses:
+        '200':
+          description: Catalogue
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: './agent-tools/tools.schema.json#/$defs/Place'}}
+    post:
+      tags: [ops]
+      operationId: createVenue
+      x-roles: ['staff:operator']
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/VenueWrite'}
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: {$ref: './agent-tools/tools.schema.json#/$defs/Place'}
+  /v1/ops/venues/{placeId}:
+    parameters: [{$ref: '#/components/parameters/PlaceId'}]
+    patch:
+      tags: [ops]
+      operationId: updateVenue
+      summary: Includes marking a venue closed or unknown for the day (R-62)
+      x-roles: ['staff:operator']
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/VenueWrite'}
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema: {$ref: './agent-tools/tools.schema.json#/$defs/Place'}
+  /v1/ops/venues/{placeId}/sources:
+    parameters: [{$ref: '#/components/parameters/PlaceId'}]
+    post:
+      tags: [ops]
+      operationId: addVenueSource
+      summary: A source without confirmed rights is never used in production (NFR-30)
+      x-roles: ['staff:operator']
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/VenueSourceWrite'}
+      responses:
+        '201': {description: Added}
+  /v1/ops/experiences/{experienceId}/seed-permission:
+    parameters: [{$ref: '#/components/parameters/ExperienceId'}]
+    post:
+      tags: [ops]
+      operationId: recordSeedPermission
+      x-roles: ['staff:creator_lead']
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SeedPermission'}
+      responses:
+        '204': {description: Recorded (R-18)}
+  /v1/ops/experiences/{experienceId}/editorial-check:
+    parameters: [{$ref: '#/components/parameters/ExperienceId'}]
+    post:
+      tags: [ops]
+      operationId: recordEditorialCheck
+      summary: Lists the guide in the curated collection (R-17)
+      x-roles: ['staff:editor']
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [passed], properties: {passed: {type: boolean}, notes: {type: string, maxLength: 1000}}}
+      responses:
+        '204': {description: Recorded}
+  /v1/ops/moderation/cases:
+    get:
+      tags: [ops]
+      operationId: listModerationCases
+      x-roles: ['staff:operator']
+      parameters:
+        - {name: status, in: query, schema: {type: string, enum: [open, hidden, closed]}}
+      responses:
+        '200':
+          description: Cases
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/ModerationCase'}}
+  /v1/ops/moderation/cases/{caseId}:
+    parameters: [{$ref: '#/components/parameters/CaseId'}]
+    get:
+      tags: [ops]
+      operationId: getModerationCase
+      x-roles: ['staff:operator']
+      responses:
+        '200':
+          description: Case with decision history
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ModerationCase'}
+  /v1/ops/moderation/cases/{caseId}/actions:
+    parameters: [{$ref: '#/components/parameters/CaseId'}]
+    post:
+      tags: [ops]
+      operationId: actOnModerationCase
+      summary: Hide, restore, edit, unpublish, revoke links, block a user, remove media; each recorded on the case (R-76, R-81)
+      x-roles: ['staff:operator']
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ModerationActionRequest'}
+      responses:
+        '200':
+          description: Updated case
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ModerationCase'}
+  /v1/ops/kill-switches:
+    get:
+      tags: [ops]
+      operationId: listKillSwitches
+      x-roles: ['staff:operator']
+      responses:
+        '200':
+          description: Kill switches
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/KillSwitch'}}
+    post:
+      tags: [ops]
+      operationId: enableKillSwitch
+      summary: Disable public links, suspend a job kind, an agent task type or a tool (R-82, ADR-021)
+      x-roles: ['staff:operator']
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [scope, target, reason], properties: {scope: {type: string, enum: [agent_task, tool, public_link, job_kind]}, target: {type: string}, reason: {type: string, maxLength: 500}}}
+      responses:
+        '201':
+          description: Enabled
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/KillSwitch'}
+  /v1/ops/kill-switches/{killSwitchId}/release:
+    parameters: [{$ref: '#/components/parameters/KillSwitchId'}]
+    post:
+      tags: [ops]
+      operationId: releaseKillSwitch
+      summary: Re-enable only with a recorded remediation check (R-82)
+      x-roles: ['staff:operator']
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [remediation_check], properties: {remediation_check: {type: string, minLength: 10, maxLength: 1000}}}
+      responses:
+        '200':
+          description: Released
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/KillSwitch'}
+  /v1/ops/notifications/unknown:
+    get:
+      tags: [ops]
+      operationId: listUnknownSends
+      summary: Emails whose outcome is unknown after a timeout; never retried automatically (ADR-005)
+      x-roles: ['staff:operator']
+      responses:
+        '200':
+          description: Unknown sends
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {type: object, required: [notification_id, reason, attempted_at], properties: {notification_id: {type: string, format: uuid}, reason: {type: string}, attempted_at: {type: string, format: date-time}}}
+
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: isla_session
+      description: Opaque server-side session (ADR-006). Cookie-authenticated writes also send X-CSRF-Token.
+  parameters:
+    WorkspaceId: {name: workspaceId, in: path, required: true, schema: {type: string, format: uuid}}
+    ExperienceId: {name: experienceId, in: path, required: true, schema: {type: string, format: uuid}}
+    ProposalId: {name: proposalId, in: path, required: true, schema: {type: string, format: uuid}}
+    ConditionId: {name: conditionId, in: path, required: true, schema: {type: string, format: uuid}}
+    InviteToken: {name: inviteToken, in: path, required: true, schema: {type: string, minLength: 32, maxLength: 128}, description: Capability token; stored hashed}
+    InviteId: {name: inviteId, in: path, required: true, schema: {type: string, format: uuid}}
+    MemberId: {name: memberId, in: path, required: true, schema: {type: string, format: uuid}}
+    MediaId: {name: mediaId, in: path, required: true, schema: {type: string, format: uuid}}
+    RevisionNo: {name: revisionNo, in: path, required: true, schema: {type: integer, minimum: 1}}
+    RunId: {name: runId, in: path, required: true, schema: {type: string, format: uuid}}
+    RequestId: {name: requestId, in: path, required: true, schema: {type: string}, description: The Idempotency-Key of the original command}
+    ActionId: {name: actionId, in: path, required: true, schema: {type: string, pattern: '^act_[0-9A-Za-z]{16,64}$'}}
+    ExtractionId: {name: extractionId, in: path, required: true, schema: {type: string, format: uuid}}
+    CorrectionId: {name: correctionId, in: path, required: true, schema: {type: string, format: uuid}}
+    NotificationId: {name: notificationId, in: path, required: true, schema: {type: string, format: uuid}}
+    PlaceId: {name: placeId, in: path, required: true, schema: {type: string, pattern: '^plc_[0-9a-z]{8,32}$'}}
+    CaseId: {name: caseId, in: path, required: true, schema: {type: string, pattern: '^MC-[0-9]{4}-[0-9]{4,}$'}}
+    KillSwitchId: {name: killSwitchId, in: path, required: true, schema: {type: string, format: uuid}}
+    FormToken: {name: formToken, in: path, required: true, schema: {type: string, minLength: 32, maxLength: 128}}
+    IdempotencyKey: {name: Idempotency-Key, in: header, required: true, schema: {type: string, minLength: 8, maxLength: 200}, description: 'Reused on retry; the stored outcome is returned (R-53, R-58)'}
+    IfMatchRevision: {name: If-Match, in: header, required: true, schema: {type: string, pattern: '^"rev-[0-9]+"$'}, description: Expected head revision (R-54)}
+    IfMatchDraft: {name: If-Match, in: header, required: true, schema: {type: string, pattern: '^"draft-[0-9]+"$'}}
+    LastEventId: {name: Last-Event-ID, in: header, required: false, schema: {type: string}, description: Resume cursor (ADR-008)}
+  responses:
+    BadRequest:
+      description: Malformed request
+      content: {application/problem+json: {schema: {$ref: './common.schema.json#/$defs/Problem'}}}
+    Unauthenticated:
+      description: No valid session
+      content: {application/problem+json: {schema: {$ref: './common.schema.json#/$defs/Problem'}}}
+    Forbidden:
+      description: Not allowed for this actor, role or resource, including stale clients showing old controls (R-23) and blocked users (R-81)
+      content: {application/problem+json: {schema: {$ref: './common.schema.json#/$defs/Problem'}}}
+    NotFound:
+      description: Not found, or not visible to this actor
+      content: {application/problem+json: {schema: {$ref: './common.schema.json#/$defs/Problem'}}}
+    Gone:
+      description: Withdrawn, expired or revoked; a neutral body without personal details (R-14, R-20)
+      content: {application/problem+json: {schema: {$ref: './common.schema.json#/$defs/Problem'}}}
+    Conflict:
+      description: '`stale_revision` (with `latest_revision_no`), `conflict` or `idempotency_key_reuse`'
+      content: {application/problem+json: {schema: {$ref: './common.schema.json#/$defs/Problem'}}}
+    Unprocessable:
+      description: Validation failed; `fields` names each problem (R-01)
+      content: {application/problem+json: {schema: {$ref: './common.schema.json#/$defs/Problem'}}}
+    BudgetExhausted:
+      description: Proposal budget or allocation exhausted; the approved plan stays readable (R-121)
+      content: {application/problem+json: {schema: {$ref: './common.schema.json#/$defs/Problem'}}}
+    TooManyRequests:
+      description: Rate limited
+      content: {application/problem+json: {schema: {$ref: './common.schema.json#/$defs/Problem'}}}
+    Unavailable:
+      description: A dependency (model provider, kill switch) is unavailable; manual paths remain (NFR-14)
+      content: {application/problem+json: {schema: {$ref: './common.schema.json#/$defs/Problem'}}}
+  schemas:
+    MagicLinkRequest:
+      type: object
+      required: [email]
+      properties:
+        email: {type: string, format: email, maxLength: 254}
+        return_to: {type: string, maxLength: 500}
+    TokenBody:
+      type: object
+      required: [token]
+      properties: {token: {type: string, minLength: 32, maxLength: 128}}
+    Session:
+      type: object
+      required: [user_id, kind, expires_at]
+      properties:
+        user_id: {type: string, format: uuid}
+        kind: {type: string, enum: [account, guest]}
+        display_name: {type: string}
+        scoped_workspace_id: {type: string, format: uuid, description: Guest sessions only}
+        staff_roles: {type: array, items: {type: string, enum: [operator, editor, creator_lead, research_operator, research_reviewer, research_lead, product_lead]}}
+        second_factor_required: {type: boolean}
+        expires_at: {type: string, format: date-time}
+        csrf_token: {type: string}
+    Me:
+      type: object
+      required: [user_id, kind, display_name, adult_confirmed]
+      properties:
+        user_id: {type: string, format: uuid}
+        kind: {type: string, enum: [account, guest]}
+        email: {type: [string, 'null'], format: email}
+        display_name: {type: string}
+        adult_confirmed: {type: boolean}
+        staff_roles: {type: array, items: {type: string}}
+    RecoverySendRequest:
+      type: object
+      required: [invite_token, email]
+      properties:
+        invite_token: {type: string}
+        email: {type: string, format: email}
+    RecoveryLink:
+      type: object
+      required: [url, created_at]
+      properties:
+        url: {type: string, format: uri}
+        created_at: {type: string, format: date-time}
+    InviteView:
+      type: object
+      required: [status]
+      description: Invalid invites carry no roster, plan or responses (R-20)
+      properties:
+        status: {type: string, enum: [valid, invalid]}
+        already_member: {type: boolean}
+        workspace_id: {type: string, format: uuid}
+        title: {type: string}
+        organizer_display_name: {type: string}
+        plan_preview: {type: array, items: {$ref: './agui/state.schema.json#/$defs/PublicPlanItem'}}
+        consent_notice_version: {type: string}
+        consent_notice_url: {type: string, format: uri}
+    JoinRequest:
+      type: object
+      required: [display_name, participation_consent, adult_confirmed, consent_notice_version]
+      properties:
+        display_name: {type: string, minLength: 1, maxLength: 40}
+        participation_consent: {const: true}
+        adult_confirmed: {const: true, description: Self-declaration of 18+ (A-29)}
+        consent_notice_version: {type: string}
+        recovery_email: {type: [string, 'null'], format: email, description: Optional; only used to send the recovery link}
+    JoinResult:
+      type: object
+      required: [workspace_id, member_id, session, recovery_link]
+      properties:
+        workspace_id: {type: string, format: uuid}
+        member_id: {type: string, format: uuid}
+        session: {$ref: '#/components/schemas/Session'}
+        recovery_link: {$ref: '#/components/schemas/RecoveryLink'}
+    PublicStop:
+      type: object
+      required: [source_stop_id, position, name]
+      properties:
+        source_stop_id: {$ref: './common.schema.json#/$defs/SourceStopId'}
+        position: {type: integer, minimum: 1}
+        name: {type: string}
+        place_id: {$ref: './common.schema.json#/$defs/PlaceId'}
+        note: {type: string}
+        accessibility: {type: object, additionalProperties: {type: [boolean, 'null']}, description: null means unknown and is shown as unknown (R-11)}
+        map_url: {type: string, format: uri}
+    PublicExperience:
+      type: object
+      required: [experience_id, version_id, version_no, title, city, author, visit_date, duration_min, historical_spend, tip, stops, provenance]
+      properties:
+        experience_id: {type: string, format: uuid}
+        version_id: {type: string, format: uuid}
+        version_no: {type: integer}
+        title: {type: string}
+        city: {type: string}
+        author: {type: object, required: [display_name], properties: {display_name: {type: string}}}
+        attribution:
+          type: object
+          properties:
+            original_author: {type: string}
+            adapting_author: {type: string}
+            parent_version_id: {type: string, format: uuid}
+            date_tried: {type: string, format: date}
+            what_changed: {type: string}
+            changed_source_stop_id: {$ref: './common.schema.json#/$defs/SourceStopId'}
+        visit_date: {type: string, format: date}
+        duration_min: {type: integer}
+        historical_spend:
+          type: object
+          description: What the author spent on the visit date; never a current price (R-02)
+          required: [per_person, visit_date]
+          properties:
+            per_person: {oneOf: [{$ref: './common.schema.json#/$defs/Money'}, {type: 'null'}]}
+            visit_date: {type: string, format: date}
+        tip: {type: string}
+        stops: {type: array, items: {$ref: '#/components/schemas/PublicStop'}}
+        cover_image_url: {type: [string, 'null'], format: uri}
+        provenance: {type: string, enum: [creator, observed, demo], description: Distinct labels (R-16)}
+        corrections_count: {type: integer}
+    PublicRoutes:
+      type: object
+      required: [original, corrections]
+      properties:
+        original: {$ref: '#/components/schemas/PublicExperience'}
+        corrections:
+          type: array
+          items:
+            type: object
+            required: [version_id, adapting_author, date_tried, what_changed, changed_source_stop_id]
+            properties:
+              version_id: {type: string, format: uuid}
+              adapting_author: {type: string}
+              date_tried: {type: string, format: date}
+              what_changed: {type: string}
+              changed_source_stop_id: {$ref: './common.schema.json#/$defs/SourceStopId'}
+    CollectionCard:
+      type: object
+      required: [experience_id, version_id, title, city, duration_min, historical_spend, accessibility_summary, latest_visit_date, provenance]
+      properties:
+        experience_id: {type: string, format: uuid}
+        version_id: {type: string, format: uuid}
+        title: {type: string}
+        city: {type: string}
+        duration_min: {type: integer}
+        historical_spend: {oneOf: [{$ref: './common.schema.json#/$defs/Money'}, {type: 'null'}]}
+        accessibility_summary: {type: string, description: Includes "unknown" where not known}
+        latest_visit_date: {type: string, format: date}
+        provenance: {type: string, enum: [creator, observed, demo]}
+    ReportRequest:
+      type: object
+      required: [target_type, target_id, reason, exposes_personal]
+      properties:
+        target_type: {type: string, enum: [experience_version, correction, media]}
+        target_id: {type: string, format: uuid}
+        reason: {type: string, enum: [exposes_personal_details, abusive, inaccurate, rights, other]}
+        exposes_personal: {type: boolean}
+        detail: {type: string, maxLength: 1000}
+    ClientEvent:
+      type: object
+      required: [event_id, name, occurred_at, refs]
+      properties:
+        event_id: {type: string, format: uuid, description: Reused on retry (R-114)}
+        name: {type: string, enum: [experience_viewed, proposal_presented, correction_options_seen]}
+        occurred_at: {type: string, format: date-time}
+        refs:
+          type: object
+          properties:
+            experience_id: {type: string, format: uuid}
+            version_id: {type: string, format: uuid}
+            proposal_id: {type: string, format: uuid}
+            workspace_id: {type: string, format: uuid}
+            correction_version_id: {type: string, format: uuid}
+    ExperienceDraft:
+      type: object
+      required: [experience_id, draft_version]
+      properties:
+        experience_id: {type: string, format: uuid}
+        draft_version: {type: integer}
+        title: {type: string, maxLength: 120}
+        city: {type: string, default: Bengaluru}
+        stops:
+          type: array
+          maxItems: 10
+          items:
+            type: object
+            required: [position, name]
+            properties:
+              source_stop_id: {$ref: './common.schema.json#/$defs/SourceStopId'}
+              position: {type: integer, minimum: 1}
+              name: {type: string}
+              place_id: {$ref: './common.schema.json#/$defs/PlaceId'}
+              note: {type: string, maxLength: 500}
+        duration_min: {type: integer, minimum: 15}
+        spend_per_person: {oneOf: [{$ref: './common.schema.json#/$defs/Money'}, {type: 'null'}]}
+        visit_date: {type: string, format: date}
+        tip: {type: string, maxLength: 500}
+        audience: {type: string, enum: [public, unlisted]}
+        media:
+          type: array
+          items: {type: object, required: [media_id, rights_confirmed], properties: {media_id: {type: string, format: uuid}, rights_confirmed: {type: boolean}}}
+        missing_fields: {type: array, readOnly: true, items: {type: string}}
+    ExperienceSummary:
+      type: object
+      required: [experience_id, title, status]
+      properties:
+        experience_id: {type: string, format: uuid}
+        title: {type: string}
+        status: {type: string, enum: [draft, published, reported, withdrawn]}
+        current_version_no: {type: [integer, 'null']}
+        listed: {type: boolean}
+    MediaUpload:
+      type: object
+      required: [media_id, upload_url, expires_at]
+      properties:
+        media_id: {type: string, format: uuid}
+        upload_url: {type: string, format: uri, description: Presigned PUT to the private bucket; never sent on streams}
+        expires_at: {type: string, format: date-time}
+    AuthorPreview:
+      type: object
+      required: [preview_hash, page, link_preview]
+      properties:
+        preview_hash: {$ref: './common.schema.json#/$defs/ContentHash'}
+        page: {$ref: '#/components/schemas/PublicExperience'}
+        link_preview: {type: object, required: [title], properties: {title: {type: string}, description: {type: string}, image_url: {type: [string, 'null'], format: uri}}}
+        excluded: {type: array, items: {type: string}, description: Fields deliberately excluded (R-72)}
+    PublishRequest:
+      type: object
+      required: [preview_hash]
+      properties:
+        preview_hash: {$ref: './common.schema.json#/$defs/ContentHash'}
+        audience: {type: string, enum: [public, unlisted]}
+    VersionSummary:
+      type: object
+      required: [version_id, version_no, published_at, is_correction]
+      properties:
+        version_id: {type: string, format: uuid}
+        version_no: {type: integer}
+        published_at: {type: string, format: date-time}
+        parent_version_id: {type: [string, 'null'], format: uuid}
+        is_correction: {type: boolean}
+        public_url: {type: string, format: uri}
+        moderation_state: {type: string, enum: [none, reported, hidden, withdrawn]}
+    CreatorActivity:
+      type: object
+      required: [experience_id, tried]
+      properties:
+        experience_id: {type: string, format: uuid}
+        tried:
+          type: object
+          required: [display]
+          description: 'Counts only at or above the suppression threshold (A-21); otherwise "tried by at least one group" or nothing'
+          properties:
+            display: {type: string, enum: [none_yet, at_least_one_group, count]}
+            groups: {type: [integer, 'null']}
+        corrections_published: {type: integer}
+    CreateWorkspaceRequest:
+      type: object
+      required: [kind]
+      properties:
+        kind: {type: string, enum: [try_this, plan_next]}
+        source_version_id: {type: string, format: uuid, description: Required for try_this}
+        prior_workspace_id: {type: string, format: uuid, description: Required for plan_next; only an attribution reference carries over (R-78)}
+        title: {type: string, maxLength: 120}
+        channel: {type: string, enum: [creator_link, collection, correction_link, member_share, staff_introduction, direct, unknown]}
+    CreateWorkspaceResult:
+      type: object
+      required: [workspace_id, invite]
+      properties:
+        workspace_id: {type: string, format: uuid}
+        invite: {$ref: '#/components/schemas/Invite'}
+    WorkspaceSummary:
+      type: object
+      required: [workspace_id, role, status]
+      properties:
+        workspace_id: {type: string, format: uuid}
+        title: {type: string}
+        role: {type: string, enum: [owner, member]}
+        status: {type: string, enum: [open, agreed, closed, cancelled, archived]}
+        head_revision_no: {type: integer}
+        agreed_revision_no: {type: [integer, 'null']}
+        date: {type: [string, 'null'], format: date}
+    Invite:
+      type: object
+      required: [invite_id, url, expires_at]
+      properties:
+        invite_id: {type: string, format: uuid}
+        url: {type: string, format: uri}
+        expires_at: {type: string, format: date-time}
+    Member:
+      type: object
+      required: [member_id, display_name, role]
+      properties:
+        member_id: {type: string, format: uuid}
+        display_name: {type: string}
+        role: {type: string, enum: [owner, member]}
+        joined_at: {type: string, format: date-time}
+    GroupConstraints:
+      type: object
+      required: [version]
+      properties:
+        version: {type: integer, readOnly: true}
+        date: {type: [string, 'null'], format: date}
+        window_start: {oneOf: [{$ref: './common.schema.json#/$defs/LocalTime'}, {type: 'null'}]}
+        window_end: {oneOf: [{$ref: './common.schema.json#/$defs/LocalTime'}, {type: 'null'}]}
+        group_size: {type: [integer, 'null'], minimum: 1}
+        start_area: {type: [string, 'null'], maxLength: 60, description: Coarse area only (R-27)}
+        group_max_spend_per_person:
+          type: object
+          properties:
+            amount: {oneOf: [{$ref: './common.schema.json#/$defs/Money'}, {type: 'null'}]}
+            unknown: {type: boolean, description: '"Not sure" is unknown, not zero (R-27)'}
+            hard: {type: boolean}
+        needs: {type: array, items: {type: string, enum: [step_free, vegetarian_options, quiet, seating, other]}}
+        next_required_field: {type: [string, 'null'], readOnly: true}
+    SetConditionRequest:
+      type: object
+      required: [revision_no, target]
+      properties:
+        revision_no: {type: integer, minimum: 1}
+        target:
+          type: object
+          required: [kind, item_id]
+          properties:
+            kind: {type: string, enum: [stop, time]}
+            item_id: {$ref: './common.schema.json#/$defs/ItemId'}
+        condition_kind: {type: string, enum: [spend_ceiling, time, need, none], description: none = "I'd go if…" with the condition skipped (R-28)}
+        hard: {type: boolean}
+        spend_ceiling: {$ref: './common.schema.json#/$defs/Money'}
+        spend_unknown: {type: boolean}
+        time: {$ref: './agent-tools/agent-result.schema.json#/$defs/ConditionValue/properties/time'}
+        need: {$ref: './agent-tools/agent-result.schema.json#/$defs/ConditionValue/properties/need'}
+        note: {type: [string, 'null'], maxLength: 1000, description: Private; never shown to anyone else}
+    Condition:
+      allOf:
+        - {$ref: '#/components/schemas/SetConditionRequest'}
+        - type: object
+          required: [condition_id, status, updated_at]
+          properties:
+            condition_id: {type: string, format: uuid}
+            status: {type: string, enum: [active, withdrawn, awaiting_confirmation]}
+            interpreted_from_note: {type: boolean}
+            pending_interpretation: {type: ['object', 'null'], description: Proposed value awaiting the member's confirmation}
+            updated_at: {type: string, format: date-time}
+    ConfirmInterpretationRequest:
+      type: object
+      required: [artifact_hash, decision]
+      properties:
+        artifact_hash: {$ref: './common.schema.json#/$defs/ContentHash'}
+        decision: {type: string, enum: [accept, edit, reject]}
+        edited: {$ref: '#/components/schemas/SetConditionRequest'}
+    Preferences:
+      type: object
+      properties:
+        pace: {type: [string, 'null'], enum: [relaxed, moderate, busy, null]}
+        budget_style: {type: [string, 'null'], enum: [budget, moderate, comfortable, null]}
+        accessibility: {type: array, items: {type: string}}
+        food: {type: array, items: {type: string}}
+    RunAccepted:
+      type: object
+      required: [run_id, status_url, events_url]
+      properties:
+        run_id: {type: string, format: uuid}
+        proposal_id: {type: string, format: uuid}
+        extraction_id: {type: string, format: uuid}
+        status_url: {type: string}
+        events_url: {type: string}
+    ProposalRequest:
+      type: object
+      required: [trigger, flagged_item_id]
+      properties:
+        trigger: {type: string, enum: [condition, owner_request, venue_unavailable]}
+        flagged_item_id: {$ref: './common.schema.json#/$defs/ItemId'}
+        flag_kind: {type: string, enum: [stop, time]}
+    ChangeComparison:
+      type: object
+      required: [option_id, rows, per_person_before, per_person_after, affected_members]
+      description: Side by side; renders as a list on narrow screens (R-33, R-52)
+      properties:
+        option_id: {type: string, format: uuid}
+        rows:
+          type: array
+          items:
+            type: object
+            required: [item_id, change]
+            properties:
+              item_id: {$ref: './common.schema.json#/$defs/ItemId'}
+              change: {type: string, enum: [unchanged, replaced, time_changed, removed, added]}
+              before: {$ref: './agui/state.schema.json#/$defs/PublicPlanItem'}
+              after: {$ref: './agui/state.schema.json#/$defs/PublicPlanItem'}
+        travel_minutes_before: {type: [integer, 'null']}
+        travel_minutes_after: {type: [integer, 'null']}
+        per_person_before: {$ref: './common.schema.json#/$defs/MoneyRange'}
+        per_person_after: {$ref: './common.schema.json#/$defs/MoneyRange'}
+        affected_members: {type: array, items: {type: object, required: [member_id, display_name], properties: {member_id: {type: string, format: uuid}, display_name: {type: string}}}}
+        explanation: {type: string, description: Accepted Companion text or templated text when degraded}
+        tradeoffs: {$ref: './agent-tools/agent-result.schema.json#/$defs/ProposalOptions/properties/options/items/properties/tradeoffs'}
+        sources: {type: array, items: {$ref: './common.schema.json#/$defs/Freshness'}}
+    ProposalDetail:
+      type: object
+      required: [proposal, comparisons]
+      properties:
+        proposal: {$ref: './agui/state.schema.json#/$defs/ProposalView'}
+        comparisons: {type: array, maxItems: 2, items: {$ref: '#/components/schemas/ChangeComparison'}}
+        ui: {$ref: './agui/components.schema.json#/$defs/UiPayload'}
+    ResponseRequest:
+      type: object
+      required: [target, response_type]
+      properties:
+        target:
+          type: object
+          required: [kind]
+          properties:
+            kind: {type: string, enum: [revision, option]}
+            revision_no: {type: integer, minimum: 1}
+            option_id: {type: string, format: uuid}
+            option_hash: {$ref: './common.schema.json#/$defs/ContentHash'}
+        response_type: {type: string, enum: [accept, decline, suggest_change, conditional]}
+        suggestion: {type: string, maxLength: 500}
+    ResponseResult:
+      type: object
+      required: [response_id, agreement]
+      properties:
+        response_id: {type: string, format: uuid}
+        agreement: {type: string, enum: [open, agreed]}
+        committed_revision_no: {type: [integer, 'null']}
+    ShortlistItem:
+      type: object
+      required: [place_id]
+      properties:
+        place_id: {$ref: './common.schema.json#/$defs/PlaceId'}
+        name: {type: string}
+        saved_by_me: {type: boolean}
+        scheduled: {type: boolean}
+    ActionResult:
+      type: object
+      required: [action_type, status]
+      properties:
+        action_type: {type: string}
+        status: {type: string, enum: [executed]}
+        result_ref: {type: object, properties: {kind: {type: string}, id: {type: string}}}
+    Revision:
+      type: object
+      required: [revision_no, origin, agreement_status, items, committed_at, content_hash]
+      properties:
+        revision_no: {type: integer}
+        parent_revision_no: {type: [integer, 'null']}
+        origin: {type: string, enum: [source_version, agreed_option, owner_edit, undo, extraction]}
+        agreement_status: {type: string, enum: [unconfirmed, agreed, superseded]}
+        material: {type: boolean}
+        items: {type: array, items: {$ref: './agui/state.schema.json#/$defs/PublicPlanItem'}}
+        per_person: {$ref: './common.schema.json#/$defs/MoneyRange'}
+        diff: {type: array, items: {$ref: '#/components/schemas/ChangeComparison/properties/rows/items'}}
+        committed_at: {type: string, format: date-time}
+        committed_by: {type: string}
+        approvers: {type: array, items: {type: string}}
+        content_hash: {$ref: './common.schema.json#/$defs/ContentHash'}
+    EditRequest:
+      type: object
+      required: [patch]
+      properties:
+        patch: {$ref: './agent-tools/tools.schema.json#/$defs/PlanPatch'}
+    EditPreview:
+      type: object
+      required: [feasibility, comparison, material]
+      properties:
+        feasibility: {$ref: './common.schema.json#/$defs/Feasibility'}
+        comparison: {$ref: '#/components/schemas/ChangeComparison'}
+        material: {type: boolean, description: 'Time, place or price change → affected members must reaccept (R-55)'}
+    HistoryEntry:
+      type: object
+      required: [kind, at, summary]
+      properties:
+        kind: {type: string, enum: [revision, proposal, approval, source_freshness, notice]}
+        at: {type: string, format: date-time}
+        revision_no: {type: [integer, 'null']}
+        proposal_id: {type: [string, 'null'], format: uuid}
+        result: {type: string, enum: [committed, agreed, presented, blocked, expired, superseded, withdrawn, rejected, refreshed]}
+        summary: {type: string}
+    RequestOutcome:
+      type: object
+      required: [request_id, status]
+      properties:
+        request_id: {type: string}
+        status: {type: string, enum: [completed, in_progress, failed]}
+        http_status: {type: integer}
+        resource: {type: object, properties: {type: {type: string}, id: {type: string}, revision_no: {type: integer}}}
+    ExtractionRequest:
+      type: object
+      required: [source_kind]
+      properties:
+        source_kind: {type: string, enum: [url, text]}
+        url: {type: string, format: uri, maxLength: 2048}
+        text: {type: string, maxLength: 4000}
+    Extraction:
+      type: object
+      required: [extraction_id, status]
+      properties:
+        extraction_id: {type: string, format: uuid}
+        run_id: {type: string, format: uuid}
+        status: {type: string, enum: [running, ready, failed]}
+        artifact_hash: {$ref: './common.schema.json#/$defs/ContentHash'}
+        result: {$ref: './agent-tools/agent-result.schema.json#/$defs/ExtractedStops'}
+    ConfirmExtractionRequest:
+      type: object
+      required: [artifact_hash, stops]
+      properties:
+        artifact_hash: {$ref: './common.schema.json#/$defs/ContentHash'}
+        stops:
+          type: array
+          minItems: 1
+          maxItems: 10
+          items:
+            type: object
+            required: [order]
+            properties:
+              order: {type: integer, minimum: 1}
+              place_id: {$ref: './common.schema.json#/$defs/PlaceId'}
+              manual_name: {type: string, maxLength: 120}
+    DayView:
+      type: object
+      required: [workspace_id, revision_no, agreement_status, timezone, items, last_refresh_at]
+      properties:
+        workspace_id: {type: string, format: uuid}
+        revision_no: {type: integer}
+        agreement_status: {type: string, enum: [unconfirmed, agreed]}
+        date: {type: [string, 'null'], format: date}
+        timezone: {type: string}
+        next_item_id: {type: [string, 'null']}
+        items: {type: array, items: {$ref: './agui/state.schema.json#/$defs/PublicPlanItem'}}
+        last_refresh_at: {type: string, format: date-time}
+        alternatives_available: {type: boolean, description: False in the ordinary arm or when a kill switch is on}
+    AttendanceReport:
+      type: object
+      required: [answer]
+      properties:
+        answer: {type: string, enum: [yes, partly, no, prefer_not_to_say]}
+        stops_joined: {type: array, items: {$ref: './common.schema.json#/$defs/ItemId'}, description: Private (R-65)}
+        changed_stop_tried: {type: [string, 'null'], enum: [yes, no, skip, null]}
+        change_or_reason: {type: [string, 'null'], maxLength: 500}
+    AttendanceMine:
+      type: object
+      required: [prompt_due]
+      properties:
+        report: {oneOf: [{$ref: '#/components/schemas/AttendanceReport'}, {type: 'null'}]}
+        prompt_due: {type: boolean}
+        ask_changed_stop: {type: boolean}
+        offer_correction: {type: boolean}
+    PrivateMemory:
+      type: object
+      properties:
+        note: {type: [string, 'null'], maxLength: 2000}
+        actual_spend: {oneOf: [{$ref: './common.schema.json#/$defs/Money'}, {type: 'null'}]}
+    OutcomeForm:
+      type: object
+      required: [questions, recall_window_days, study_revision]
+      properties:
+        study_revision: {type: integer}
+        recall_window_days: {type: integer}
+        questions: {type: array, items: {type: object, required: [question_id, text], properties: {question_id: {type: string}, text: {type: string}}}}
+    OutcomeFormSubmission:
+      type: object
+      required: [answers]
+      properties:
+        answers: {type: object, additionalProperties: {type: [string, integer, boolean, 'null']}}
+        consent_given: {const: true}
+    CorrectionDraft:
+      type: object
+      required: [source_stop_id]
+      properties:
+        correction_id: {type: string, format: uuid, readOnly: true}
+        source_version_id: {type: string, format: uuid, readOnly: true}
+        source_stop_id: {$ref: './common.schema.json#/$defs/SourceStopId'}
+        what_changed: {type: string, maxLength: 1000}
+        date_tried: {type: string, format: date}
+        named_participants: {type: array, items: {type: object, properties: {member_id: {type: string, format: uuid}, permission: {type: string, enum: [requested, granted, declined]}}}}
+        status: {type: string, enum: [draft, previewed, published, discarded], readOnly: true}
+    AttributionPermission:
+      type: object
+      required: [request_id, kind, granted]
+      properties:
+        request_id: {type: string, format: uuid}
+        kind: {type: string, enum: [name, image]}
+        granted: {type: boolean}
+    Notification:
+      type: object
+      required: [notification_id, reason, sender_label, title, created_at]
+      properties:
+        notification_id: {type: string, format: uuid}
+        reason: {type: string, enum: [personal_invitation, material_change, outcome_request, research_reminder, system]}
+        sender_label: {type: string, enum: [person, research_team, isla], description: Human invitations distinguishable from researcher reminders (R-84)}
+        title: {type: string}
+        workspace_id: {type: [string, 'null'], format: uuid}
+        created_at: {type: string, format: date-time}
+        read_at: {type: [string, 'null'], format: date-time}
+    NotificationPreferences:
+      type: object
+      required: [email_opt_in]
+      properties:
+        email_opt_in: {type: boolean}
+        email: {type: [string, 'null'], format: email}
+        quiet_hours: {type: object, readOnly: true, properties: {start: {type: string}, end: {type: string}, timezone: {type: string}}}
+    Consent:
+      type: object
+      required: [consent_kind, status, updated_at]
+      properties:
+        consent_kind: {type: string, enum: [participation, research, recording, public_attribution]}
+        status: {type: string, enum: [given, withdrawn, not_given]}
+        scope_workspace_id: {type: [string, 'null'], format: uuid}
+        notice_version: {type: string}
+        updated_at: {type: string, format: date-time}
+    ConsentChange:
+      type: object
+      required: [consent_kind, status, notice_version]
+      properties:
+        consent_kind: {type: string, enum: [participation, research, recording, public_attribution]}
+        status: {type: string, enum: [given, withdrawn]}
+        scope_workspace_id: {type: string, format: uuid}
+        notice_version: {type: string}
+        adult_confirmed: {type: boolean}
+    Usage:
+      type: object
+      required: [exhausted]
+      properties:
+        period: {type: string}
+        proposal_runs_used: {type: integer}
+        proposal_runs_remaining: {type: [integer, 'null']}
+        exhausted: {type: boolean}
+        message: {type: string}
+    VenueWrite:
+      type: object
+      properties:
+        name: {type: string}
+        locality: {type: string}
+        category: {type: string}
+        character_tags: {type: array, items: {type: string}}
+        lat: {type: number}
+        lng: {type: number}
+        price_band_per_person: {$ref: './common.schema.json#/$defs/MoneyRange'}
+        hours: {$ref: './agent-tools/tools.schema.json#/$defs/Place/properties/hours'}
+        accessibility: {type: object, additionalProperties: {type: [boolean, 'null']}}
+        status: {type: string, enum: [open, closed, unknown]}
+        status_effective_date: {type: string, format: date}
+    VenueSourceWrite:
+      type: object
+      required: [source_type, retrieved_at, rights_confirmed]
+      properties:
+        source_type: {type: string, enum: [operator_visit, creator_report, venue_website, openstreetmap]}
+        reference: {type: string, maxLength: 500}
+        retrieved_at: {type: string, format: date-time}
+        rights_confirmed: {type: boolean}
+    SeedPermission:
+      type: object
+      required: [creator_name, permission_reference, attribution_on_withdrawal]
+      properties:
+        creator_name: {type: string}
+        permission_reference: {type: string}
+        attribution_on_withdrawal: {type: string}
+    ModerationCase:
+      type: object
+      required: [case_id, target_type, target_id, status, created_at, history]
+      properties:
+        case_id: {type: string}
+        target_type: {type: string}
+        target_id: {type: string, format: uuid}
+        reason: {type: string}
+        exposes_personal: {type: boolean}
+        status: {type: string, enum: [open, hidden, restored, edited, withdrawn, closed]}
+        created_at: {type: string, format: date-time}
+        history:
+          type: array
+          items: {type: object, required: [action, actor, at], properties: {action: {type: string}, actor: {type: string}, reason: {type: string}, at: {type: string, format: date-time}}}
+    ModerationActionRequest:
+      type: object
+      required: [action, reason]
+      properties:
+        action: {type: string, enum: [hide, restore, edit, unpublish, revoke_links, block_user, remove_media, dismiss]}
+        reason: {type: string, maxLength: 1000}
+        user_id: {type: string, format: uuid}
+        media_id: {type: string, format: uuid}
+    KillSwitch:
+      type: object
+      required: [kill_switch_id, scope, target, enabled]
+      properties:
+        kill_switch_id: {type: string, format: uuid}
+        scope: {type: string, enum: [agent_task, tool, public_link, job_kind]}
+        target: {type: string}
+        enabled: {type: boolean}
+        reason: {type: string}
+        enabled_at: {type: string, format: date-time}
+        released_at: {type: [string, 'null'], format: date-time}
+        remediation_check: {type: [string, 'null']}

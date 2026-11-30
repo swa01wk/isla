@@ -1,0 +1,508 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.isla.invalid/v0/agui/agui-event.schema.json",
+  "x-contract-version": "0.1.0",
+  "title": "AG-UI events emitted by Isla",
+  "description": "The subset of AG-UI core events Isla emits on run and workspace streams, with Isla's constraints on their content. Field names follow the AG-UI 1.x event set (camelCase), verified against docs.ag-ui.com on 2026-12-01 (ADR-008). The per-stream sequence travels as the SSE `id`, not in the body. Reasoning, subagent and draft meta events are not emitted.",
+  "type": "object",
+  "required": [
+    "type"
+  ],
+  "properties": {
+    "type": {
+      "type": "string",
+      "enum": [
+        "RUN_STARTED",
+        "RUN_FINISHED",
+        "RUN_ERROR",
+        "STEP_STARTED",
+        "STEP_FINISHED",
+        "TEXT_MESSAGE_START",
+        "TEXT_MESSAGE_CONTENT",
+        "TEXT_MESSAGE_END",
+        "TOOL_CALL_START",
+        "TOOL_CALL_ARGS",
+        "TOOL_CALL_END",
+        "TOOL_CALL_RESULT",
+        "STATE_SNAPSHOT",
+        "STATE_DELTA",
+        "ACTIVITY_SNAPSHOT",
+        "ACTIVITY_DELTA",
+        "CUSTOM"
+      ],
+      "description": "MESSAGES_SNAPSHOT, RAW, REASONING_*, SUBAGENT_* and chunk events are not emitted: Isla has no chat transcript, forwards no raw provider events, streams no model reasoning and has no sub-agents (ADR-014)."
+    },
+    "timestamp": {
+      "type": "integer",
+      "description": "Milliseconds since epoch."
+    },
+    "rawEvent": {
+      "description": "Never set by Isla: provider events are not forwarded."
+    },
+    "metadata": {
+      "type": "object",
+      "description": "Optional AG-UI base field; Isla puts only `isla_schema_version` here."
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "RUN_STARTED"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "threadId",
+          "runId"
+        ],
+        "properties": {
+          "threadId": {
+            "type": "string",
+            "description": "Workspace ID, or study ID for research runs."
+          },
+          "runId": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "RUN_FINISHED"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "threadId",
+          "runId"
+        ],
+        "properties": {
+          "threadId": {
+            "type": "string"
+          },
+          "runId": {
+            "type": "string"
+          },
+          "result": {
+            "type": "object",
+            "description": "Reference only, e.g. {proposalId, status}. Never the model output."
+          },
+          "outcome": {
+            "type": "object",
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "enum": [
+                  "success",
+                  "interrupt"
+                ]
+              }
+            },
+            "description": "AG-UI run outcome. Isla uses `success` only; waits for people are durable rows, not run interrupts (AGENT_ARCHITECTURE.md)."
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "RUN_ERROR"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "message",
+          "code"
+        ],
+        "properties": {
+          "message": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "code": {
+            "$ref": "#/$defs/RunErrorCode"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "enum": [
+              "STEP_STARTED",
+              "STEP_FINISHED"
+            ]
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "stepName"
+        ],
+        "properties": {
+          "stepName": {
+            "$ref": "../events/execution-event.schema.json#/$defs/Data/properties/step"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "TEXT_MESSAGE_START"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "messageId",
+          "role"
+        ],
+        "properties": {
+          "messageId": {
+            "type": "string"
+          },
+          "role": {
+            "const": "assistant"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "TEXT_MESSAGE_CONTENT"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "messageId",
+          "delta"
+        ],
+        "properties": {
+          "messageId": {
+            "type": "string"
+          },
+          "delta": {
+            "type": "string",
+            "description": "Accepted explanation text only; emitted after TaskAccepted, never model tokens before validation (ADR-008)."
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "TEXT_MESSAGE_END"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "messageId"
+        ],
+        "properties": {
+          "messageId": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "TOOL_CALL_START"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "toolCallId",
+          "toolCallName"
+        ],
+        "properties": {
+          "toolCallId": {
+            "type": "string"
+          },
+          "toolCallName": {
+            "type": "string",
+            "description": "Registry tool name, e.g. planning.search_candidates."
+          },
+          "parentMessageId": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "TOOL_CALL_ARGS"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "toolCallId",
+          "delta"
+        ],
+        "properties": {
+          "toolCallId": {
+            "type": "string"
+          },
+          "delta": {
+            "type": "string",
+            "description": "Redacted human summary of the arguments (e.g. \"cafés near stop 2\"); never raw arguments."
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "TOOL_CALL_END"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "toolCallId"
+        ],
+        "properties": {
+          "toolCallId": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "TOOL_CALL_RESULT"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "messageId",
+          "toolCallId",
+          "content"
+        ],
+        "properties": {
+          "messageId": {
+            "type": "string"
+          },
+          "toolCallId": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string",
+            "maxLength": 300,
+            "description": "Redacted summary, e.g. \"4 candidates found\"."
+          },
+          "role": {
+            "const": "tool"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "STATE_SNAPSHOT"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "snapshot"
+        ],
+        "properties": {
+          "snapshot": {
+            "oneOf": [
+              {
+                "$ref": "state.schema.json#/$defs/RunState"
+              },
+              {
+                "$ref": "state.schema.json#/$defs/WorkspaceState"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "STATE_DELTA"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "delta"
+        ],
+        "properties": {
+          "delta": {
+            "type": "array",
+            "description": "RFC 6902 JSON Patch against the last snapshot.",
+            "items": {
+              "type": "object",
+              "required": [
+                "op",
+                "path"
+              ],
+              "properties": {
+                "op": {
+                  "enum": [
+                    "add",
+                    "remove",
+                    "replace",
+                    "move",
+                    "copy",
+                    "test"
+                  ]
+                },
+                "path": {
+                  "type": "string"
+                },
+                "value": {},
+                "from": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "ACTIVITY_SNAPSHOT"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "messageId",
+          "activityType",
+          "content"
+        ],
+        "properties": {
+          "messageId": {
+            "type": "string"
+          },
+          "activityType": {
+            "type": "string",
+            "enum": [
+              "isla.waiting",
+              "isla.progress"
+            ]
+          },
+          "content": {
+            "$ref": "state.schema.json#/$defs/Activity"
+          },
+          "replace": {
+            "type": "boolean",
+            "default": true
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "ACTIVITY_DELTA"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "messageId",
+          "activityType",
+          "patch"
+        ],
+        "properties": {
+          "messageId": {
+            "type": "string"
+          },
+          "activityType": {
+            "type": "string",
+            "enum": [
+              "isla.waiting",
+              "isla.progress"
+            ]
+          },
+          "patch": {
+            "type": "array"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "CUSTOM"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "name",
+          "value"
+        ],
+        "properties": {
+          "name": {
+            "$ref": "custom-events.schema.json#/$defs/Name"
+          },
+          "value": {
+            "type": "object"
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "RunErrorCode": {
+      "type": "string",
+      "enum": [
+        "provider_unavailable",
+        "budget_exhausted",
+        "stale_input",
+        "policy_denied",
+        "invalid_output",
+        "timeout",
+        "cancelled",
+        "kill_switch_active",
+        "access_ended",
+        "internal"
+      ],
+      "description": "Typed error so the UI shows the right repair action (agui/README.md, Errors)."
+    }
+  }
+}

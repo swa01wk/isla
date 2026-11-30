@@ -1,0 +1,230 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.isla.invalid/v0/events/execution-event.schema.json",
+  "x-contract-version": "0.1.0",
+  "title": "ExecutionEvent",
+  "description": "Canonical agent-run event, written through the transactional outbox and projected into AG-UI (ADR-008). Payloads are redacted summaries or artifact references; never secrets, private values, raw prompts or untrusted page text.",
+  "type": "object",
+  "required": [
+    "event_id",
+    "schema_version",
+    "type",
+    "occurred_at",
+    "tenant_id",
+    "run_id",
+    "sequence",
+    "actor",
+    "correlation_id",
+    "contract_version"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "event_id": {
+      "$ref": "../common.schema.json#/$defs/Uuid"
+    },
+    "schema_version": {
+      "const": "0.1.0"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "RunCreated",
+        "RunAdmitted",
+        "TaskDispatched",
+        "AgentStarted",
+        "StepStarted",
+        "StepFinished",
+        "ModelInvoked",
+        "ToolRequested",
+        "ToolAuthorized",
+        "ToolDenied",
+        "ToolCompleted",
+        "ArtifactProduced",
+        "TaskResultProposed",
+        "TaskAccepted",
+        "TaskRejected",
+        "TaskFailed",
+        "BudgetExhausted",
+        "TaskCancelled"
+      ]
+    },
+    "occurred_at": {
+      "$ref": "../common.schema.json#/$defs/Timestamp"
+    },
+    "tenant_id": {
+      "const": "isla-pilot"
+    },
+    "run_id": {
+      "$ref": "../common.schema.json#/$defs/Uuid"
+    },
+    "task_id": {
+      "$ref": "../common.schema.json#/$defs/Uuid",
+      "description": "Equals run_id in the pilot (single-task runs)."
+    },
+    "attempt_id": {
+      "$ref": "../common.schema.json#/$defs/Uuid"
+    },
+    "sequence": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Per-run sequence; the run stream's resume cursor."
+    },
+    "actor": {
+      "type": "object",
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "control_plane",
+            "harness",
+            "gateway",
+            "acceptance",
+            "human"
+          ]
+        },
+        "id": {
+          "type": "string"
+        }
+      }
+    },
+    "correlation_id": {
+      "type": "string",
+      "description": "The originating request's correlation ID; equals the trace ID where available (NFR-25)."
+    },
+    "causation_id": {
+      "$ref": "../common.schema.json#/$defs/Uuid"
+    },
+    "contract_version": {
+      "type": "string"
+    },
+    "graph_revision": {
+      "type": "integer",
+      "minimum": 0,
+      "default": 0,
+      "description": "Always 0 in the pilot (no task graphs)."
+    },
+    "scope": {
+      "$ref": "../agent-tools/task-contract.schema.json#/$defs/Scope"
+    },
+    "artifact_refs": {
+      "type": "array",
+      "items": {
+        "$ref": "../common.schema.json#/$defs/Uuid"
+      }
+    },
+    "summary": {
+      "type": "string",
+      "maxLength": 500,
+      "description": "Redacted, human-readable."
+    },
+    "data": {
+      "$ref": "#/$defs/Data"
+    }
+  },
+  "$defs": {
+    "Data": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "task_type": {
+          "$ref": "../agent-tools/task-contract.schema.json#/$defs/TaskType"
+        },
+        "step": {
+          "type": "string",
+          "enum": [
+            "reading_plan",
+            "finding_candidates",
+            "checking_routes",
+            "checking_costs",
+            "validating",
+            "choosing_and_explaining",
+            "fetching_link",
+            "resolving_places",
+            "reading_evidence",
+            "linking",
+            "coding",
+            "querying_metrics",
+            "drafting",
+            "writing_result"
+          ]
+        },
+        "worker_id": {
+          "type": "string"
+        },
+        "fencing_token": {
+          "type": "integer"
+        },
+        "model_id": {
+          "type": "string"
+        },
+        "inference_profile": {
+          "type": "string"
+        },
+        "prompt_version": {
+          "type": "string"
+        },
+        "input_tokens": {
+          "type": "integer"
+        },
+        "output_tokens": {
+          "type": "integer"
+        },
+        "cost": {
+          "$ref": "../common.schema.json#/$defs/Money"
+        },
+        "latency_ms": {
+          "type": "integer"
+        },
+        "tool": {
+          "type": "string"
+        },
+        "tool_call_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "args_digest": {
+          "$ref": "../common.schema.json#/$defs/ContentHash"
+        },
+        "decision": {
+          "type": "string",
+          "enum": [
+            "allow",
+            "deny"
+          ]
+        },
+        "reason_code": {
+          "type": "string"
+        },
+        "validation_stage": {
+          "type": "string",
+          "enum": [
+            "schema",
+            "policy_and_freshness",
+            "acceptance"
+          ]
+        },
+        "failure_class": {
+          "$ref": "../common.schema.json#/$defs/FailureClass"
+        },
+        "waiting_reason": {
+          "type": "string",
+          "enum": [
+            "provider_throttled",
+            "retry_backoff",
+            "capacity",
+            "kill_switch"
+          ]
+        },
+        "budget_remaining": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer"
+          }
+        }
+      }
+    }
+  }
+}

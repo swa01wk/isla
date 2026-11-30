@@ -1,12 +1,12 @@
-# STATUS: Isla        Updated: 2026-11-30
-Current stage: Stage 1 complete; next Stage 2 — Design | Current milestone: none (pre-M0) | Next gate: G2 Design review and screens on TBD
+# STATUS: Isla        Updated: 2026-12-01
+Current stage: Stage 2a complete and merged (architecture, ADRs, contracts; gaps closed); next Stage 2b — UI_DESIGN, TECH_STACK, SECURITY, OBSERVABILITY | Current milestone: none (pre-M0) | Next gate: G2 Design review and screens on TBD
 
 ## Gates
 
 | Gate | Signed by | Status | Date |
 |---|---|---|---|
 | G1 Requirements baseline | Product owner, tech lead | **Passed** — signed by the product owner and tech lead (repo owner @swa01wk) by instruction in the Stage 1 thread | 2026-11-30 |
-| G2 Design review and screens | Tech lead (design), product owner (screens) | Not started | |
+| G2 Design review and screens | Tech lead (design), product owner (screens) | **In progress**: 2a parts pass with all gaps closed (below); 2b and 2c parts not started | |
 | G3 Milestone scope and dates | Product owner | Not started | |
 | G4 Milestone exit | Product owner (UAT), tech lead (checklist) | Not started | |
 | G5 Go-live | Product owner, production operator | Not started | |
@@ -23,6 +23,36 @@ Current stage: Stage 1 complete; next Stage 2 — Design | Current milestone: no
 | The client has answered the questions or accepted the assumptions | Pass | All 37 resolved: 20 from the PRD, 17 by accepted assumption ([QUESTIONS.md](../docs/product/QUESTIONS.md)). |
 
 REQUIREMENTS.md is baselined as v1.0; from here it changes only through change control.
+
+### G2 check, Stage 2a parts (2026-12-01)
+
+Design docs: [ARCHITECTURE.md](../docs/architecture/ARCHITECTURE.md), [AGENT_ARCHITECTURE.md](../docs/architecture/AGENT_ARCHITECTURE.md), [ADR-001–ADR-021](../docs/adr/README.md), [docs/contracts/](../docs/contracts/README.md).
+
+| Criterion | Result | Evidence |
+|---|---|---|
+| Traceability is complete (2a part: requirements → components) | Pass | 122/122 pilot R-xx map to components; travel R-123–R-136 map to none (X-01). 30/30 NFR-xx have a quality scenario. AS-01–AS-06 each map to a task contract, a component and an approval; AS-07/08 deferred with travel. Scripted check, no broken links. The R-xx → screen part is Stage 2b/2c. |
+| Contracts are versioned | Pass (0.1.0 draft) | `check_contracts.py`: 12 JSON Schemas compile, all `$ref`s resolve, 49 examples and recorded stream events validate, and both OpenAPI files (143 operations) validate against the official OpenAPI 3.1 schema. `db/check_schema.sh`: the DDL loads into PostgreSQL 16 and passes 25/25 privacy and separation checks. Contracts become 1.0.0 at G2 sign-off. |
+| Agent review checklist passes | Pass in design; needs your review | [AGENT_ARCHITECTURE.md, checklist](../docs/architecture/AGENT_ARCHITECTURE.md#agent-review-checklist-pre-check-for-g2). The ten agent decisions are ADR-005, ADR-008, ADR-013–ADR-019, ADR-021. |
+| Nothing is designed that no requirement asks for | Pass | Every component maps to an R-xx or NFR-xx. Three security tactics serve NFRs rather than an R-xx and are kept: TOTP for staff and the recovery link shown once at join (ADR-006, NFR-05/06), and the first-party attribution cookie (ADR-011, R-117). |
+| No open choice blocks M0 (Stage 2 step 1) | Pass | IaC tool (ADR-023), model IDs (ADR-018), AG-UI protocol (ADR-008) and cost caps (ADR-022) are decided. TECH_STACK.md (2b) lists them with versions. |
+| Threat model reviewed; screens approved; prototypes match | Not in 2a | Stage 2b (SECURITY.md) and 2c (canvas, HTML). |
+
+**Stage 2a gaps: all closed on 2026-12-01** (on the product owner's instruction to close them and merge):
+
+| # | Gap | Resolution |
+|---|---|---|
+| 1 | A member's own private note sent to the model | Confirmed. It is what Q-07's accepted answer requires; it runs only on the member's request, on Bedrock India with zero retention, and manual entry stays available (ADR-017) |
+| 2 | Three security tactics | Kept (row above) |
+| 3 | Q-34 cost caps | Set: ₹15–₹70 per run, ₹500 per workspace owner, ₹15,000 per study, 40 review items a week (ADR-022) |
+| 4 | Versions to pin | Model IDs pinned on the India profile; Haiku 4.5 lacks native structured outputs there, so every task uses forced tool output plus schema validation (ADR-018). AG-UI 1.x fields verified (ADR-008). IaC: Terraform (ADR-023). Package versions come from the M0 lockfiles |
+| 5 | OpenAPI lint | Both files validate against the official OpenAPI 3.1 schema, now vendored and part of `check_contracts.py`. The lint found 13 stray keys from unquoted commas; all fixed |
+| 6 | DB draft omissions | Added private-condition write functions, RLS on every member-scoped and personal table, and indexes; 25/25 checks pass |
+| 7 | Retention values the PRD does not set | Set in ADR-021 as pilot defaults for legal review before enrollment (Q-37; RUNBOOK item 7) |
+| 8 | SLOs and KPI → event mapping | SLOs per key journey set in ADR-021. The KPI → event mapping already lives in REQUIREMENTS.md; every named event exists in the analytics schema. OBSERVABILITY.md (2b) adds signals, dashboards and alerts |
+| 9 | SES and Bedrock access | Cannot be done from the repo. Steps and owners are in [RUNBOOK.md, Pre-pilot setup](../docs/ops/RUNBOOK.md), items 1–3 and 6, before M0 exits |
+| 10 | Catalogue curation | Operator work. Intake template and steps: RUNBOOK item 5, before recruiting |
+
+Owner actions still open (not design gaps): RUNBOOK items 1–7.
 
 | Milestone | Scope | Status | Exit date |
 |---|---|---|---|
@@ -41,15 +71,19 @@ Feature milestones (M1–Mn) and hardening are defined in Stage 3 (plans/DELIVER
 ## Open questions and risks
 
 - **No open questions.** Accepted answers with later checkpoints ([QUESTIONS.md](../docs/product/QUESTIONS.md#accepted-with-the-checkpoint-the-prd-names)):
-  - **Stage 2, need product-owner approval (expensive to reverse):** venue data source (Q-08), guest identity and sign-in (Q-32), model provider and residency (Q-33).
-  - **Stage 2, tech lead decides with an ADR:** Q-11 channel, Q-15–Q-17, Q-21, Q-35.
-  - **Before enrollment or automated runs:** Q-28–Q-31 (retention, adult confirmation, contact cadence, named owners), Q-34 cost caps.
+  - **Decided in Stage 2a:** Q-08, Q-32, Q-33 (product owner) and Q-11, Q-35 (tech lead); see [QUESTIONS.md, Stage 2a decisions](../docs/product/QUESTIONS.md).
+  - **Stage 2b, tech lead decides:** Q-15–Q-17, Q-21.
+  - **Before enrollment:** Q-28–Q-31 (retention, adult confirmation, contact cadence, named owners). Q-34 cost caps are set (ADR-022).
 - **Risk: legal review.** DPDP obligations (Q-37) are accepted as assumptions; a client legal review before enrollment is recommended.
 - **Risk: single signatory.** G1 was signed by the repo owner as product owner and tech lead. If a separate client product owner exists, add their confirmation here.
 - **Pre-enrollment task:** two reviewers calibrate on the partial-outing worked example (Q-25).
 - **Project setup.** The `main` ruleset (squash only, PR required, auto-delete head branches) is not verified from here.
 
 ## Recent decisions
+
+- 2026-12-01 · **Stage 2a gaps closed; PR #3 merged.** New ADR-022 (cost caps, Q-34) and ADR-023 (Terraform). ADR-018 pins Claude Sonnet 5 and Haiku 4.5 on Bedrock's India profile, with forced tool output because Haiku 4.5 lacks structured outputs there. ADR-021 sets retention defaults and SLOs per journey. ADR-008 pins AG-UI 1.x fields. The DB draft is complete for the pilot's privacy model. Owner actions are in RUNBOOK.md.
+
+- 2026-12-01 · **Stage 2a done** on branch `docs/stage-2a-design`: architecture, agent architecture, 21 ADRs, contracts 0.1.0. Product owner approved on 2026-11-30: AWS ap-south-1 (ADR-002), RDS PostgreSQL 17 (ADR-003), guest sessions with recovery links (ADR-006, Q-32), venue catalogue with OSM routing (ADR-007, Q-08), Claude on Bedrock India (ADR-018, Q-33). Tech lead decided the other 16 ADRs, including Q-11 (email, ADR-009) and Q-35 (ADR-020).
 
 - 2026-11-30 · **G1 passed.** All 37 questions resolved (20 from the PRD, 17 by accepted assumption, including Q-19: AI-assisted development allowed with privacy mode and synthetic data only). REQUIREMENTS.md baselined as v1.0.
 

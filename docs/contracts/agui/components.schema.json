@@ -1,0 +1,494 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.isla.invalid/v0/agui/components.schema.json",
+  "x-contract-version": "0.1.0",
+  "title": "Typed generative UI registry",
+  "description": "The only components a Companion result may ask the client to render (R-44; PRD Generative UI contract). Props reference trusted entity IDs; the client fetches authorised detail itself. Actions are server-issued grants (ADR-008). No HTML or script is ever sent. An unsupported component or invalid props renders Fallback and no actions.",
+  "$defs": {
+    "UiPayload": {
+      "type": "object",
+      "required": [
+        "schema_version",
+        "components",
+        "actions"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "0.1.0"
+        },
+        "message": {
+          "type": "string",
+          "maxLength": 400,
+          "description": "Accepted, plain-language summary; the same decision must be readable as text (R-44)."
+        },
+        "workspace_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "base_revision_no": {
+          "$ref": "../common.schema.json#/$defs/RevisionNo"
+        },
+        "components": {
+          "type": "array",
+          "maxItems": 6,
+          "items": {
+            "$ref": "#/$defs/Component"
+          }
+        },
+        "actions": {
+          "type": "array",
+          "maxItems": 8,
+          "items": {
+            "$ref": "#/$defs/Action"
+          }
+        }
+      }
+    },
+    "Action": {
+      "type": "object",
+      "required": [
+        "action_id",
+        "type",
+        "label",
+        "expires_at"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "action_id": {
+          "type": "string",
+          "pattern": "^act_[0-9A-Za-z]{16,64}$",
+          "description": "Server-issued grant bound to user, workspace, proposal, option hash and base revision; revalidated at execution (R-44)."
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "VIEW_OPTION",
+            "COMPARE_OPTIONS",
+            "ACCEPT_OPTION",
+            "DECLINE_OPTION",
+            "MARK_CONDITIONAL",
+            "REQUEST_ALTERNATIVES",
+            "CONFIRM_CONDITION_VALUE",
+            "EDIT_CONDITION_VALUE",
+            "CONFIRM_EXTRACTED_STOPS",
+            "CHOOSE_PLACE",
+            "ENTER_STOPS_MANUALLY",
+            "OPEN_WORKSPACE_VIEW"
+          ]
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "entity_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "expires_at": {
+          "$ref": "../common.schema.json#/$defs/Timestamp"
+        }
+      }
+    },
+    "Component": {
+      "type": "object",
+      "required": [
+        "component",
+        "version",
+        "props"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "component": {
+          "type": "string",
+          "enum": [
+            "ChangePreview",
+            "OptionCard",
+            "FitCheck",
+            "DecisionProgress",
+            "BudgetSummary",
+            "RouteList",
+            "SourceDetails",
+            "ConfirmationCard",
+            "ExtractedStops",
+            "ExperienceCard",
+            "PublicationPreview",
+            "VersionHistory",
+            "Fallback"
+          ]
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "props": {
+          "type": "object"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "component": {
+                "const": "ChangePreview"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "props": {
+                "$ref": "#/$defs/ChangePreviewProps"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "component": {
+                "const": "OptionCard"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "props": {
+                "$ref": "#/$defs/OptionCardProps"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "component": {
+                "const": "FitCheck"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "props": {
+                "$ref": "#/$defs/FitCheckProps"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "component": {
+                "const": "DecisionProgress"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "props": {
+                "$ref": "#/$defs/RefProps"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "component": {
+                "const": "BudgetSummary"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "props": {
+                "$ref": "#/$defs/RefProps"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "component": {
+                "const": "RouteList"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "props": {
+                "$ref": "#/$defs/RefProps"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "component": {
+                "const": "SourceDetails"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "props": {
+                "$ref": "#/$defs/PlacesProps"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "component": {
+                "const": "ConfirmationCard"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "props": {
+                "$ref": "#/$defs/ConfirmationCardProps"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "component": {
+                "const": "ExtractedStops"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "props": {
+                "$ref": "#/$defs/ExtractedStopsProps"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "component": {
+                "enum": [
+                  "ExperienceCard",
+                  "PublicationPreview",
+                  "VersionHistory"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "props": {
+                "$ref": "#/$defs/ExperienceProps"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "component": {
+                "const": "Fallback"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "props": {
+                "$ref": "#/$defs/FallbackProps"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "RefProps": {
+      "type": "object",
+      "required": [
+        "workspace_id",
+        "revision_no"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "workspace_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "revision_no": {
+          "$ref": "../common.schema.json#/$defs/RevisionNo"
+        },
+        "proposal_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "option_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        }
+      }
+    },
+    "ChangePreviewProps": {
+      "type": "object",
+      "description": "Original vs proposed side by side, as a list on narrow screens (R-33, R-52).",
+      "required": [
+        "workspace_id",
+        "proposal_id",
+        "option_id",
+        "base_revision_no"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "workspace_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "proposal_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "option_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "base_revision_no": {
+          "$ref": "../common.schema.json#/$defs/RevisionNo"
+        }
+      }
+    },
+    "OptionCardProps": {
+      "type": "object",
+      "required": [
+        "proposal_id",
+        "option_id",
+        "place_ids"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "proposal_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "option_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "place_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "../common.schema.json#/$defs/PlaceId"
+          }
+        }
+      }
+    },
+    "FitCheckProps": {
+      "type": "object",
+      "description": "Rendered only on the viewer's own stream; the client fetches labels from GET /v1/workspaces/{id}/proposals/{proposalId} (R-37).",
+      "required": [
+        "proposal_id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "proposal_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        }
+      }
+    },
+    "PlacesProps": {
+      "type": "object",
+      "required": [
+        "place_ids"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "place_ids": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 6,
+          "items": {
+            "$ref": "../common.schema.json#/$defs/PlaceId"
+          }
+        }
+      }
+    },
+    "ConfirmationCardProps": {
+      "type": "object",
+      "required": [
+        "subject",
+        "artifact_hash"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "subject": {
+          "type": "string",
+          "enum": [
+            "condition_value",
+            "extracted_stops",
+            "option_acceptance"
+          ]
+        },
+        "artifact_hash": {
+          "$ref": "../common.schema.json#/$defs/ContentHash"
+        },
+        "condition_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "extraction_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        }
+      }
+    },
+    "ExtractedStopsProps": {
+      "type": "object",
+      "required": [
+        "extraction_id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "extraction_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        }
+      }
+    },
+    "ExperienceProps": {
+      "type": "object",
+      "required": [
+        "experience_id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "experience_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "version_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        }
+      }
+    },
+    "FallbackProps": {
+      "type": "object",
+      "required": [
+        "facts",
+        "workspace_view"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "facts": {
+          "type": "array",
+          "maxItems": 8,
+          "items": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "workspace_view": {
+          "type": "string",
+          "enum": [
+            "plan",
+            "decision",
+            "day",
+            "history"
+          ]
+        }
+      }
+    }
+  }
+}

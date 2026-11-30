@@ -4,5 +4,30 @@ One ADR per significant choice, written when the choice is made. Template: docs/
 
 ## Index
 
-| ADR | Decision | Status | Date |
-| --- | --- | --- | --- |
+| ADR | Decision | Status | Date | Decided by | Agent decision |
+| --- | --- | --- | --- | --- | --- |
+| [ADR-001](ADR-001-modular-monolith-workers-postgres-outbox.md) | Modular monolith with separate service identities, workers and a PostgreSQL outbox | Accepted | 2026-11-30 | Tech lead | — |
+| [ADR-002](ADR-002-cloud-aws-mumbai.md) | Host the pilot on AWS in Asia Pacific (Mumbai), ap-south-1 | Accepted | 2026-11-30 | Product owner | — |
+| [ADR-003](ADR-003-postgresql-on-rds.md) | Amazon RDS for PostgreSQL 17, with a schema per domain and a role per service identity | Accepted | 2026-11-30 | Product owner | — |
+| [ADR-004](ADR-004-application-stack.md) | Next.js web app, FastAPI backend and Python workers in one repository | Accepted | 2026-11-30 | Tech lead | — |
+| [ADR-005](ADR-005-postgres-job-queue-leases-fencing.md) | Background work on a PostgreSQL job queue with leases, fencing tokens and receipt reconciliation | Accepted | 2026-11-30 | Tech lead | #5 |
+| [ADR-006](ADR-006-guest-identity-and-sign-in.md) | Guest identity and sign-in: in-house invite sessions with a personal recovery link; email magic links for account holders | Accepted | 2026-11-30 | Product owner | — |
+| [ADR-007](ADR-007-venue-catalogue-and-osm-routing.md) | Venue data: an operator-curated catalogue, self-hosted OSRM on OpenStreetMap, and Google Maps URLs for outbound links | Accepted | 2026-11-30 | Product owner | — |
+| [ADR-008](ADR-008-sse-streams-agui-and-approval-binding.md) | Server-Sent Events for workspace and run streams, AG-UI events, runs started by API commands, and approvals bound by server-issued action grants | Accepted | 2026-11-30 | Tech lead | #9 |
+| [ADR-009](ADR-009-notifications-email-channel.md) | External notifications by opted-in email through Amazon SES; in-product inbox first | Accepted | 2026-11-30 | Tech lead | — |
+| [ADR-010](ADR-010-research-separation-and-consent-filter.md) | Research runs behind a consent filter, in separate processes, schemas, buckets and keys | Accepted | 2026-11-30 | Tech lead | — |
+| [ADR-011](ADR-011-first-party-product-analytics.md) | First-party product analytics: events from authoritative triggers through the outbox into PostgreSQL | Accepted | 2026-11-30 | Tech lead | — |
+| [ADR-012](ADR-012-money-time-and-identifiers.md) | Money, time and identifier conventions in data and contracts | Accepted | 2026-11-30 | Tech lead | — |
+| [ADR-013](ADR-013-authoritative-state-and-transactions.md) | Authoritative state lives in the control plane; one transaction per command; agents write only candidates | Accepted | 2026-11-30 | Tech lead | #1 |
+| [ADR-014](ADR-014-harness-interface-and-checkpoints.md) | A thin, provider-neutral harness with step-boundary checkpoints and no delegation in the pilot | Accepted | 2026-11-30 | Tech lead | #2 |
+| [ADR-015](ADR-015-contract-schemas-and-versioning.md) | JSON Schema 2020-12 and OpenAPI 3.1 for every contract; semantic versions; additive changes within a major | Accepted | 2026-11-30 | Tech lead | #3 |
+| [ADR-016](ADR-016-tool-gateway-and-isolation.md) | A tool gateway that authorises every call in code, backed by database grants; pasted links fetched by an isolated service | Accepted | 2026-11-30 | Tech lead | #4 |
+| [ADR-017](ADR-017-context-freshness-retrieval-memory.md) | Fresh, version-stamped context per inference; no shared agent memory; private values never reach a model except the owner's own note | Accepted | 2026-11-30 | Tech lead | #6 |
+| [ADR-018](ADR-018-model-routing-budgets-residency.md) | Claude on Amazon Bedrock through the India geographic inference profile; capability routing, reserved budgets and in-region fallback | Accepted | 2026-11-30 | Product owner | #7 |
+| [ADR-019](ADR-019-artifacts-identity-provenance-verification.md) | Immutable, hashed artifacts with provenance; separate service identities; verifiers the agent cannot change | Accepted | 2026-11-30 | Tech lead | #8 |
+| [ADR-020](ADR-020-substitutes-found-in-code.md) | Substitutes are found and validated in code over the catalogue; the model chooses among safe candidates and explains | Accepted | 2026-11-30 | Tech lead | — |
+| [ADR-021](ADR-021-operational-security-retention-slos-dr.md) | Operations baseline: kill switches, retention by data class, availability and recovery targets, restore drills | Accepted | 2026-11-30 | Tech lead | #10 |
+| [ADR-022](ADR-022-initial-budget-caps.md) | Initial cost caps, allocations and review capacity for agent runs (Q-34) | Accepted | 2026-12-01 | Tech lead | — |
+| [ADR-023](ADR-023-infrastructure-as-code-terraform.md) | Infrastructure as code with Terraform, one state per AWS account | Accepted | 2026-12-01 | Tech lead | — |
+
+Decided by *Product owner*: choices that are expensive to reverse (cloud, database, venue data, guest identity, model provider), asked and approved in the Stage 2a thread on 2026-11-30. All others were decided by the tech lead and can be challenged in review.

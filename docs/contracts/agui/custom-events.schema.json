@@ -1,0 +1,270 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.isla.invalid/v0/agui/custom-events.schema.json",
+  "x-contract-version": "0.1.0",
+  "title": "Isla CUSTOM events (isla.*)",
+  "description": "Values carried by AG-UI CUSTOM events. Namespaced isla.<area>.<event>. Each is projected from a committed domain or execution event; none carries authority.",
+  "type": "object",
+  "required": [
+    "name",
+    "value"
+  ],
+  "properties": {
+    "name": {
+      "$ref": "#/$defs/Name"
+    },
+    "value": {
+      "type": "object"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "name": {
+            "const": "isla.revision.committed"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "value": {
+            "$ref": "#/$defs/RevisionCommitted"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "name": {
+            "const": "isla.proposal.presented"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "value": {
+            "$ref": "#/$defs/ProposalPresented"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "name": {
+            "const": "isla.proposal.blocked"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "value": {
+            "$ref": "#/$defs/ProposalBlocked"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "name": {
+            "const": "isla.fit.updated"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "value": {
+            "$ref": "#/$defs/FitUpdated"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "name": {
+            "const": "isla.access.ended"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "value": {
+            "$ref": "#/$defs/AccessEnded"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "name": {
+            "const": "isla.ui.render"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "value": {
+            "$ref": "components.schema.json#/$defs/UiPayload"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "name": {
+            "const": "isla.notice"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "value": {
+            "$ref": "state.schema.json#/$defs/WorkspaceState/properties/notices/items"
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "Name": {
+      "type": "string",
+      "enum": [
+        "isla.revision.committed",
+        "isla.proposal.presented",
+        "isla.proposal.blocked",
+        "isla.fit.updated",
+        "isla.access.ended",
+        "isla.ui.render",
+        "isla.notice"
+      ]
+    },
+    "RevisionCommitted": {
+      "type": "object",
+      "required": [
+        "workspace_id",
+        "revision_no",
+        "agreement_status",
+        "reaccept_needed"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "workspace_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "revision_no": {
+          "$ref": "../common.schema.json#/$defs/RevisionNo"
+        },
+        "agreement_status": {
+          "type": "string",
+          "enum": [
+            "unconfirmed",
+            "agreed"
+          ]
+        },
+        "reaccept_needed": {
+          "type": "boolean",
+          "description": "True for this viewer when they are an affected member (R-55)."
+        }
+      }
+    },
+    "ProposalPresented": {
+      "type": "object",
+      "required": [
+        "proposal_id",
+        "option_ids",
+        "base_revision_no"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "proposal_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "option_ids": {
+          "type": "array",
+          "maxItems": 2,
+          "items": {
+            "$ref": "../common.schema.json#/$defs/Uuid"
+          }
+        },
+        "base_revision_no": {
+          "$ref": "../common.schema.json#/$defs/RevisionNo"
+        },
+        "degraded": {
+          "type": "boolean",
+          "description": "Deterministic options with templated explanations (ADR-020)."
+        }
+      }
+    },
+    "ProposalBlocked": {
+      "type": "object",
+      "required": [
+        "proposal_id",
+        "reasons",
+        "can_revise_own_limit"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "proposal_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "can_revise_own_limit": {
+          "type": "boolean",
+          "description": "Viewer-specific: true only for the member whose limit blocks every option (R-36)."
+        }
+      }
+    },
+    "FitUpdated": {
+      "type": "object",
+      "description": "Viewer-only; never sent on another member's stream (R-37).",
+      "required": [
+        "proposal_id",
+        "fit"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "proposal_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "fit": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "../common.schema.json#/$defs/FitLabel"
+          }
+        }
+      }
+    },
+    "AccessEnded": {
+      "type": "object",
+      "required": [
+        "reason"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "reason": {
+          "type": "string",
+          "enum": [
+            "left",
+            "removed",
+            "invite_revoked",
+            "session_expired",
+            "blocked",
+            "workspace_deleted"
+          ]
+        }
+      }
+    }
+  }
+}
