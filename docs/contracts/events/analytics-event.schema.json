@@ -1,0 +1,909 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.isla.invalid/v0/events/analytics-event.schema.json",
+  "x-contract-version": "0.1.0",
+  "title": "AnalyticsEvent",
+  "description": "Pilot product analytics (R-114–R-117, ADR-011). Emitted only at authoritative triggers; retries reuse event_id; no raw voice, interview text, addresses, budgets of named people, message bodies or private conditions. Travel event families are out of scope (X-01).",
+  "type": "object",
+  "required": [
+    "event_id",
+    "schema_version",
+    "name",
+    "occurred_at",
+    "received_at",
+    "actor_type",
+    "source",
+    "local_date",
+    "timezone",
+    "excluded",
+    "props"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "event_id": {
+      "$ref": "../common.schema.json#/$defs/Uuid"
+    },
+    "schema_version": {
+      "const": "0.1.0"
+    },
+    "name": {
+      "type": "string",
+      "enum": [
+        "experience_viewed",
+        "try_started",
+        "invite_opened",
+        "proposal_presented",
+        "member_responded",
+        "revision_approved",
+        "attendance_reported",
+        "outcome_reconciled",
+        "version_published",
+        "followup_initiated",
+        "correction_options_seen",
+        "correction_selected",
+        "followup_responded",
+        "corrected_step_reported",
+        "operator_intervened",
+        "consent_changed",
+        "claim_reviewed"
+      ]
+    },
+    "occurred_at": {
+      "$ref": "../common.schema.json#/$defs/Timestamp"
+    },
+    "received_at": {
+      "$ref": "../common.schema.json#/$defs/Timestamp"
+    },
+    "actor_type": {
+      "$ref": "../common.schema.json#/$defs/ActorType"
+    },
+    "actor_key": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Pseudonymous actor key where permitted; never a user ID or email."
+    },
+    "workspace_key": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "group_key": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "experiment_arm": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "ordinary",
+        "assisted",
+        null
+      ]
+    },
+    "study_revision": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "server",
+        "client_beacon"
+      ]
+    },
+    "first_touch_channel": {
+      "type": "string",
+      "enum": [
+        "creator_link",
+        "collection",
+        "correction_link",
+        "member_share",
+        "staff_introduction",
+        "direct",
+        "unknown"
+      ],
+      "description": "From the first-party cookie; unknown when cookies are unavailable (R-117)."
+    },
+    "local_date": {
+      "$ref": "../common.schema.json#/$defs/LocalDate"
+    },
+    "timezone": {
+      "$ref": "../common.schema.json#/$defs/TimeZone"
+    },
+    "excluded": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "author_preview",
+        "staff_test",
+        "bot",
+        "demo_content",
+        null
+      ],
+      "description": "Excluded events are stored but never counted (R-115, R-16)."
+    },
+    "props": {
+      "type": "object"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "name": {
+            "const": "experience_viewed"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "props": {
+            "$ref": "#/$defs/experience_viewed"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "name": {
+            "const": "try_started"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "props": {
+            "$ref": "#/$defs/try_started"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "name": {
+            "const": "invite_opened"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "props": {
+            "$ref": "#/$defs/invite_opened"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "name": {
+            "const": "proposal_presented"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "props": {
+            "$ref": "#/$defs/proposal_presented"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "name": {
+            "const": "member_responded"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "props": {
+            "$ref": "#/$defs/member_responded"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "name": {
+            "const": "revision_approved"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "props": {
+            "$ref": "#/$defs/revision_approved"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "name": {
+            "const": "attendance_reported"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "props": {
+            "$ref": "#/$defs/attendance_reported"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "name": {
+            "const": "outcome_reconciled"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "props": {
+            "$ref": "#/$defs/outcome_reconciled"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "name": {
+            "const": "version_published"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "props": {
+            "$ref": "#/$defs/version_published"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "name": {
+            "const": "followup_initiated"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "props": {
+            "$ref": "#/$defs/followup_initiated"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "name": {
+            "const": "correction_options_seen"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "props": {
+            "$ref": "#/$defs/correction_options_seen"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "name": {
+            "const": "correction_selected"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "props": {
+            "$ref": "#/$defs/correction_selected"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "name": {
+            "const": "followup_responded"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "props": {
+            "$ref": "#/$defs/followup_responded"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "name": {
+            "const": "corrected_step_reported"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "props": {
+            "$ref": "#/$defs/corrected_step_reported"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "name": {
+            "const": "operator_intervened"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "props": {
+            "$ref": "#/$defs/operator_intervened"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "name": {
+            "const": "consent_changed"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "props": {
+            "$ref": "#/$defs/consent_changed"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "name": {
+            "const": "claim_reviewed"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "props": {
+            "$ref": "#/$defs/claim_reviewed"
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "experience_viewed": {
+      "type": "object",
+      "required": [
+        "experience_id",
+        "version_id",
+        "channel",
+        "viewer_kind"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "experience_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "version_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "channel": {
+          "type": "string",
+          "enum": [
+            "creator_link",
+            "collection",
+            "correction_link",
+            "member_share",
+            "staff_introduction",
+            "direct",
+            "unknown"
+          ]
+        },
+        "viewer_kind": {
+          "type": "string",
+          "enum": [
+            "anonymous",
+            "identified"
+          ]
+        },
+        "both_routes_visible": {
+          "type": "boolean"
+        }
+      }
+    },
+    "try_started": {
+      "type": "object",
+      "required": [
+        "experience_id",
+        "version_id",
+        "channel",
+        "is_correction_version"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "experience_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "version_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "channel": {
+          "type": "string",
+          "enum": [
+            "creator_link",
+            "collection",
+            "correction_link",
+            "member_share",
+            "staff_introduction",
+            "direct",
+            "unknown"
+          ]
+        },
+        "is_correction_version": {
+          "type": "boolean"
+        }
+      }
+    },
+    "invite_opened": {
+      "type": "object",
+      "required": [
+        "invite_valid"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "invite_valid": {
+          "type": "boolean"
+        },
+        "source_version_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        }
+      }
+    },
+    "proposal_presented": {
+      "type": "object",
+      "required": [
+        "proposal_id",
+        "option_count",
+        "revision_no",
+        "stop_specific_fix",
+        "intervention_flag"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "proposal_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "option_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2
+        },
+        "revision_no": {
+          "$ref": "../common.schema.json#/$defs/RevisionNo"
+        },
+        "stop_specific_fix": {
+          "type": "boolean"
+        },
+        "intervention_flag": {
+          "type": "boolean"
+        },
+        "degraded": {
+          "type": "boolean"
+        }
+      }
+    },
+    "member_responded": {
+      "type": "object",
+      "required": [
+        "response_type",
+        "revision_no",
+        "stop_specific_fix"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "proposal_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "response_type": {
+          "type": "string",
+          "enum": [
+            "accept",
+            "decline",
+            "suggest_change",
+            "conditional"
+          ]
+        },
+        "revision_no": {
+          "$ref": "../common.schema.json#/$defs/RevisionNo"
+        },
+        "stop_specific_fix": {
+          "type": "boolean"
+        },
+        "disposition": {
+          "type": "string",
+          "enum": [
+            "accepted_fix",
+            "declined_fix",
+            "no_fix_proposed"
+          ]
+        }
+      }
+    },
+    "revision_approved": {
+      "type": "object",
+      "required": [
+        "revision_no",
+        "stop_specific_fix",
+        "intervention_flag"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "revision_no": {
+          "$ref": "../common.schema.json#/$defs/RevisionNo"
+        },
+        "option_count": {
+          "type": "integer"
+        },
+        "stop_specific_fix": {
+          "type": "boolean"
+        },
+        "intervention_flag": {
+          "type": "boolean"
+        },
+        "seconds_to_agreement": {
+          "type": "integer"
+        }
+      }
+    },
+    "attendance_reported": {
+      "type": "object",
+      "required": [
+        "answer",
+        "supersedes"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "answer": {
+          "type": "string",
+          "enum": [
+            "yes",
+            "partly",
+            "no",
+            "prefer_not_to_say"
+          ]
+        },
+        "stops_joined_count": {
+          "type": "integer"
+        },
+        "supersedes": {
+          "type": "boolean"
+        }
+      }
+    },
+    "outcome_reconciled": {
+      "type": "object",
+      "required": [
+        "status",
+        "partial",
+        "local_outing_end_date",
+        "rule_version"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "corroborated",
+            "disputed",
+            "singly_reported",
+            "unknown",
+            "pending",
+            "cancelled"
+          ]
+        },
+        "partial": {
+          "type": "boolean"
+        },
+        "local_outing_end_date": {
+          "$ref": "../common.schema.json#/$defs/LocalDate"
+        },
+        "rule_version": {
+          "type": "string"
+        },
+        "complete_correction_example": {
+          "type": "boolean"
+        }
+      }
+    },
+    "version_published": {
+      "type": "object",
+      "required": [
+        "experience_id",
+        "version_id",
+        "is_correction"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "experience_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "version_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "parent_version_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "is_correction": {
+          "type": "boolean"
+        },
+        "source_stop_id": {
+          "$ref": "../common.schema.json#/$defs/SourceStopId"
+        }
+      }
+    },
+    "followup_initiated": {
+      "type": "object",
+      "required": [
+        "prior_workspace_key",
+        "initiation_source"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "prior_workspace_key": {
+          "type": "string"
+        },
+        "initiation_source": {
+          "type": "string",
+          "enum": [
+            "participant_initiated",
+            "staff_prompted",
+            "assigned_offer",
+            "founder_assisted",
+            "unknown"
+          ]
+        },
+        "prompt_type": {
+          "type": "string",
+          "enum": [
+            "none",
+            "operator",
+            "in_product"
+          ]
+        },
+        "same_group": {
+          "type": "boolean"
+        }
+      }
+    },
+    "correction_options_seen": {
+      "type": "object",
+      "required": [
+        "correction_version_id",
+        "source_version_id",
+        "introduction_channel"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "correction_version_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "source_version_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "introduction_channel": {
+          "type": "string",
+          "enum": [
+            "member_share",
+            "creator_share",
+            "staff_introduction",
+            "unknown"
+          ]
+        }
+      }
+    },
+    "correction_selected": {
+      "type": "object",
+      "required": [
+        "correction_version_id",
+        "source_version_id",
+        "introduction_channel"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "correction_version_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "source_version_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "introduction_channel": {
+          "type": "string",
+          "enum": [
+            "member_share",
+            "creator_share",
+            "staff_introduction",
+            "unknown"
+          ]
+        }
+      }
+    },
+    "followup_responded": {
+      "type": "object",
+      "required": [
+        "response_type",
+        "hours_since_creation"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "response_type": {
+          "type": "string",
+          "enum": [
+            "accept",
+            "decline",
+            "suggest_change",
+            "conditional"
+          ]
+        },
+        "hours_since_creation": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "corrected_step_reported": {
+      "type": "object",
+      "required": [
+        "correction_version_id",
+        "answer"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "correction_version_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "answer": {
+          "type": "string",
+          "enum": [
+            "yes",
+            "no",
+            "skip"
+          ]
+        }
+      }
+    },
+    "operator_intervened": {
+      "type": "object",
+      "required": [
+        "reason_code",
+        "actor_role",
+        "off_platform"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "reason_code": {
+          "type": "string"
+        },
+        "actor_role": {
+          "type": "string"
+        },
+        "off_platform": {
+          "type": "boolean"
+        },
+        "affected_keys": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "consent_changed": {
+      "type": "object",
+      "required": [
+        "consent_kind",
+        "previous",
+        "new"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "consent_kind": {
+          "type": "string",
+          "enum": [
+            "participation",
+            "research",
+            "recording",
+            "public_attribution"
+          ]
+        },
+        "previous": {
+          "type": "string",
+          "enum": [
+            "given",
+            "withdrawn",
+            "not_given"
+          ]
+        },
+        "new": {
+          "type": "string",
+          "enum": [
+            "given",
+            "withdrawn",
+            "not_given"
+          ]
+        }
+      }
+    },
+    "claim_reviewed": {
+      "type": "object",
+      "required": [
+        "claim_id",
+        "action"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "claim_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "action": {
+          "type": "string",
+          "enum": [
+            "accept",
+            "edit",
+            "split",
+            "merge",
+            "reject",
+            "request_follow_up",
+            "approve"
+          ]
+        },
+        "previous_status": {
+          "type": "string"
+        },
+        "new_status": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

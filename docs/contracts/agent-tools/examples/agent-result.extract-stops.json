@@ -1,0 +1,49 @@
+{
+  "schema_version": "0.1.0",
+  "result_id": "0193a6e1-7c2b-7028-8028-000000000028",
+  "contract_id": "0193a6e1-7c2b-7029-8029-000000000029",
+  "contract_version": "companion.extract_stops@0.1.0",
+  "run_id": "0193a6e1-7c2b-702a-802a-00000000002a",
+  "attempt_id": "0193a6e1-7c2b-702b-802b-00000000002b",
+  "status": "proposed",
+  "output": {
+    "kind": "extracted_stops",
+    "source_status": "ok",
+    "stops": [
+      {
+        "order": 1,
+        "name_as_written": "Toit",
+        "resolution": "resolved",
+        "place_id": "plc_toitbrewpub"
+      },
+      {
+        "order": 2,
+        "name_as_written": "the Third Wave near the metro",
+        "resolution": "ambiguous",
+        "candidate_place_ids": [
+          "plc_thirdwave12",
+          "plc_thirdwave80"
+        ],
+        "question": "Which Third Wave: 12th Main or 80 Feet Road?"
+      },
+      {
+        "order": 3,
+        "name_as_written": "that rooftop place Riya likes",
+        "resolution": "unresolved",
+        "reason": "No catalogue match"
+      }
+    ]
+  },
+  "read_versions": {
+    "catalogue_version": "2026-12-01"
+  },
+  "budget_consumed": {
+    "steps": 4,
+    "model_calls": 2,
+    "tool_calls": 5,
+    "input_tokens": 3900,
+    "output_tokens": 350,
+    "wall_time_s": 9.1
+  },
+  "produced_at": "2026-12-10T12:00:00Z"
+}

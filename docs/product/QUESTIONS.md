@@ -8,6 +8,18 @@ Every gap or ambiguity in the PRD is a `Q-xx`; `A-xx` (same number) is the assum
 
 Where an accepted answer leaves a vendor or mechanism to Stage 2 (Q-08, Q-32, Q-33, Q-35), the answer fixes the requirement and the specific choice is made in a Stage 2 ADR, with the product owner's approval for the expensive-to-reverse ones.
 
+**Stage 2a decisions (2026-11-30).** The mechanisms left to Stage 2 are decided in ADRs, which own them:
+
+| Question | Decision | ADR | Decided by |
+|---|---|---|---|
+| Q-08 Venue data | Operator-curated catalogue; self-hosted OSRM on OpenStreetMap for route minutes; Google Maps URLs for outbound links | [ADR-007](../adr/ADR-007-venue-catalogue-and-osm-routing.md) | Product owner |
+| Q-11 Notification channel | In-product inbox first; opted-in email through Amazon SES | [ADR-009](../adr/ADR-009-notifications-email-channel.md) | Tech lead |
+| Q-32 Guest identity and sign-in | In-house invite-scoped guest sessions with a personal recovery link; email magic links for account holders | [ADR-006](../adr/ADR-006-guest-identity-and-sign-in.md) | Product owner |
+| Q-33 Model provider | Claude on Amazon Bedrock through the India geographic inference profile; zero retention, no training | [ADR-018](../adr/ADR-018-model-routing-budgets-residency.md) | Product owner |
+| Q-35 Substitutes in code | Yes: candidates found and validated in code; the model chooses among them and explains | [ADR-020](../adr/ADR-020-substitutes-found-in-code.md) | Tech lead |
+
+Q-15, Q-16, Q-17 and Q-21 are decided in Stage 2b (UI_DESIGN.md, TEST_STRATEGY.md, OBSERVABILITY.md, SECURITY.md).
+
 ## Open
 
 None.

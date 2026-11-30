@@ -1,0 +1,71 @@
+{
+  "schema_version": "0.1.0",
+  "result_id": "0193a6e1-7c2b-701f-801f-00000000001f",
+  "contract_id": "0193a6e1-7c2b-7006-8006-000000000006",
+  "contract_version": "companion.propose_change@0.1.0",
+  "run_id": "0193a6e1-7c2b-7002-8002-000000000002",
+  "attempt_id": "0193a6e1-7c2b-7003-8003-000000000003",
+  "status": "proposed",
+  "output": {
+    "kind": "proposal_options",
+    "options": [
+      {
+        "candidate_id": "cand_cafea01",
+        "summary": "Swap to Courtyard Coffee: same specialty-coffee feel with a shaded courtyard, a few minutes further on foot.",
+        "tradeoffs": [
+          {
+            "aspect": "character",
+            "text": "Keeps the specialty coffee and outdoor seating."
+          },
+          {
+            "aspect": "travel",
+            "text": "Slightly longer walk from the bookstore."
+          }
+        ],
+        "unknowns": []
+      },
+      {
+        "candidate_id": "cand_cafeb02",
+        "summary": "Swap to Filter House: a cheaper, more casual filter-coffee stop.",
+        "tradeoffs": [
+          {
+            "aspect": "character",
+            "text": "More casual than the original caf\u00e9."
+          },
+          {
+            "aspect": "uncertainty",
+            "text": "Its opening hours are not verified."
+          }
+        ],
+        "unknowns": [
+          "Opening hours"
+        ]
+      }
+    ]
+  },
+  "evidence_refs": [
+    "0193a6e1-7c2b-7020-8020-000000000020"
+  ],
+  "read_versions": {
+    "workspace_row_version": 17,
+    "head_revision_no": 3,
+    "agreed_revision_no": 2,
+    "constraint_version": 4,
+    "condition_set_digest": "sha256:e274bf281a19e4e20420b2bdb216eaf40d49015a6843245616da1e8bf9c73cfe",
+    "membership_digest": "sha256:d67e8a0adbc27216f7cf2e570f9f78d19a6f30ed47f6e32b6c909e5aa4fe7e03",
+    "catalogue_version": "2026-12-01"
+  },
+  "budget_consumed": {
+    "steps": 4,
+    "model_calls": 1,
+    "tool_calls": 9,
+    "input_tokens": 6120,
+    "output_tokens": 410,
+    "wall_time_s": 7.8,
+    "cost": {
+      "amount": "1.20",
+      "currency": "INR"
+    }
+  },
+  "produced_at": "2026-12-06T04:01:09Z"
+}

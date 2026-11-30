@@ -1,0 +1,33 @@
+# ADR-018: Claude on Amazon Bedrock through the India geographic inference profile; capability routing, reserved budgets and in-region fallback
+
+Status: Accepted    Date: 2026-11-30
+Owner: Tech lead · **Approved by the product owner on 2026-11-30** (Stage 2a thread; Q-33, model provider) · Agent decision 7: model routing, budgets, fallback and data residency
+
+**Context.** A-33: the provider must offer no training on submitted data and limited retention. NFR-12: no secondary model training on participant data. NFR-28 and A-37: DPDP Act obligations, including approved transfer terms for the model provider. NFR-17: every run is bounded. R-120 and R-121: meter usage; per-study spend cap and review-capacity limit set before automated runs (values: Q-34). NFR-14: a provider outage degrades to creator content and manual choices. PROCESS.md: tasks declare capabilities, a router picks the model under privacy, region, budget and quality rules; fallback only on named failures, revalidated, within cost limits, recording the model used. Amazon Bedrock offers Anthropic Claude models through an India geographic cross-Region inference profile that routes only between ap-south-1 (Mumbai) and ap-south-2 (Hyderabad), stores no customer data in the destination Region, and uses a zero data retention model.
+
+**Decision.**
+- **Provider:** Amazon Bedrock in the production AWS account (ADR-002), calling Anthropic Claude models **only through the India geographic inference profile**. Global or other-geography profiles are blocked by an IAM policy on the task roles.
+- **No training, no retention:** Bedrock does not use inputs or outputs to train models; model invocation logging to S3 or CloudWatch is **off**; our own redacted traces are the only record (OBSERVABILITY.md, Stage 2b).
+- **Capability routing:** tasks declare a capability, not a model:
+
+| Capability | Used by | Model tier |
+|---|---|---|
+| `judgment_structured` | `companion.propose_change`, `research.code_case`, `research.link_cases` | Claude Sonnet-class |
+| `extraction` | `companion.extract_stops`, `companion.interpret_condition_note` | Claude Haiku-class |
+| `synthesis_long_context` | `research.draft_brief` | Claude Sonnet-class (Opus-class only if evals show the need) |
+
+  Exact model IDs available on the India profile are pinned in TECH_STACK.md (Stage 2b) and released as versioned configuration with evals, never changed in place.
+- **Fallback:** only on named failures (throttling, model unavailable, timeout), only to another Claude model **on the same India profile**, with the output revalidated by the same three stages and within the run's remaining budget. The model actually used is recorded. If nothing on the India profile is available, the run fails with `provider_unavailable` and the product degrades: deterministic top candidates with templated explanations for proposals ([ADR-020](ADR-020-substitutes-found-in-code.md)), manual entry for extraction, human-written briefs for research (Q-27).
+- **Budgets:** reserved at admission (before dispatch) per run, covering model calls, tool calls, input and output tokens, wall time, retries and cost; settled against observed usage; enforced per workspace owner allocation and per study cap (R-120, R-121). Two runs competing for the last allowance: the second is refused at admission. Initial engineering limits per task type are in [AGENT_ARCHITECTURE.md](../architecture/AGENT_ARCHITECTURE.md#budgets-and-limits); **cost caps per run and per study are set under Q-34 before any automated run**, and until then admission refuses runs whose cap is unset.
+- **Every inference records** model ID, inference profile, generation settings, prompt and skill versions, schema validation result, tokens, cost and latency (R-105).
+
+**Alternatives.**
+- *Gemini on Vertex AI, Mumbai:* in-region processing, but requires GCP. Rejected with ADR-002.
+- *OpenAI models on Bedrock's India profile:* same residency; not chosen by the product owner.
+- *Anthropic API directly:* simpler SDK, but no India processing guarantee for this pilot. Rejected.
+
+**Consequences.** Residency and retention are configuration we must keep enforced (IAM policy, logging off); model choices are swappable behind `ModelPort`.
+
+**Verification.** An integration test that asserts every Bedrock call uses the India profile ARN; an infrastructure check that model invocation logging is disabled; C11 (budget exhausted mid-loop → safe stop); a test of two parallel runs competing for the last allowance.
+
+**Rollback.** Changing provider is a new ADR with product-owner approval; the harness and contracts do not change.

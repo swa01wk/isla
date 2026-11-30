@@ -1,0 +1,31 @@
+{
+  "schema_version": "0.1.0",
+  "result_id": "0193a6e1-7c2b-702c-802c-00000000002c",
+  "contract_id": "0193a6e1-7c2b-702d-802d-00000000002d",
+  "contract_version": "companion.interpret_condition_note@0.1.0",
+  "run_id": "0193a6e1-7c2b-702e-802e-00000000002e",
+  "attempt_id": "0193a6e1-7c2b-702f-802f-00000000002f",
+  "status": "proposed",
+  "output": {
+    "kind": "condition_value",
+    "status": "proposed",
+    "condition_kind": "spend_ceiling",
+    "hard": true,
+    "spend_ceiling": {
+      "amount": "620.00",
+      "currency": "INR"
+    }
+  },
+  "read_versions": {
+    "workspace_row_version": 16
+  },
+  "budget_consumed": {
+    "steps": 1,
+    "model_calls": 1,
+    "tool_calls": 1,
+    "input_tokens": 700,
+    "output_tokens": 60,
+    "wall_time_s": 1.4
+  },
+  "produced_at": "2026-12-06T03:58:00Z"
+}

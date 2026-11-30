@@ -1,0 +1,633 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.isla.invalid/v0/agui/state.schema.json",
+  "x-contract-version": "0.1.0",
+  "title": "AG-UI shared state",
+  "description": "Snapshots sent as STATE_SNAPSHOT and patched by STATE_DELTA. Both are per-viewer projections built by the server; the UI renders from them and never from text (ADR-008). Fields marked viewer-only appear only on that member's own stream.",
+  "$defs": {
+    "RunState": {
+      "type": "object",
+      "required": [
+        "kind",
+        "run_id",
+        "task_type",
+        "status",
+        "updated_at"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "run"
+        },
+        "run_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "task_type": {
+          "$ref": "../agent-tools/task-contract.schema.json#/$defs/TaskType"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "created",
+            "admitted",
+            "queued",
+            "running",
+            "waiting",
+            "retrying",
+            "verifying",
+            "accepted",
+            "rejected",
+            "failed",
+            "budget_exhausted",
+            "cancelling",
+            "cancelled"
+          ]
+        },
+        "step": {
+          "$ref": "../events/execution-event.schema.json#/$defs/Data/properties/step"
+        },
+        "waiting_reason": {
+          "type": "string",
+          "enum": [
+            "provider_throttled",
+            "retry_backoff",
+            "capacity",
+            "kill_switch"
+          ]
+        },
+        "rejected_stage": {
+          "type": "string",
+          "enum": [
+            "schema",
+            "policy_and_freshness",
+            "acceptance"
+          ]
+        },
+        "error_code": {
+          "$ref": "agui-event.schema.json#/$defs/RunErrorCode"
+        },
+        "unblock_hint": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "result_ref": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "proposal",
+                "condition_interpretation",
+                "extraction",
+                "case_links",
+                "case_codes",
+                "brief"
+              ]
+            },
+            "id": {
+              "$ref": "../common.schema.json#/$defs/Uuid"
+            }
+          }
+        },
+        "progress": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "steps_done": {
+              "type": "integer"
+            },
+            "steps_max": {
+              "type": "integer"
+            }
+          }
+        },
+        "started_at": {
+          "$ref": "../common.schema.json#/$defs/Timestamp"
+        },
+        "timeout_at": {
+          "$ref": "../common.schema.json#/$defs/Timestamp",
+          "description": "When the UI should offer retry (NFR-03)."
+        },
+        "updated_at": {
+          "$ref": "../common.schema.json#/$defs/Timestamp"
+        }
+      }
+    },
+    "WorkspaceState": {
+      "type": "object",
+      "required": [
+        "kind",
+        "workspace_id",
+        "viewer",
+        "status",
+        "head_revision_no",
+        "plan",
+        "progress",
+        "updated_at"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "workspace"
+        },
+        "workspace_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "viewer": {
+          "type": "object",
+          "required": [
+            "member_id",
+            "role"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "member_id": {
+              "$ref": "../common.schema.json#/$defs/Uuid"
+            },
+            "role": {
+              "type": "string",
+              "enum": [
+                "owner",
+                "member"
+              ]
+            }
+          }
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "open",
+            "agreed",
+            "closed",
+            "cancelled",
+            "archived"
+          ]
+        },
+        "assisted": {
+          "type": "boolean",
+          "description": "False when the study assignment puts this offer in the ordinary arm: assisted features hidden (R-92)."
+        },
+        "head_revision_no": {
+          "$ref": "../common.schema.json#/$defs/RevisionNo"
+        },
+        "agreed_revision_no": {
+          "oneOf": [
+            {
+              "$ref": "../common.schema.json#/$defs/RevisionNo"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "plan": {
+          "type": "object",
+          "required": [
+            "revision_no",
+            "items"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "revision_no": {
+              "$ref": "../common.schema.json#/$defs/RevisionNo"
+            },
+            "agreement_status": {
+              "type": "string",
+              "enum": [
+                "unconfirmed",
+                "agreed",
+                "superseded"
+              ]
+            },
+            "date": {
+              "$ref": "../common.schema.json#/$defs/LocalDate"
+            },
+            "timezone": {
+              "$ref": "../common.schema.json#/$defs/TimeZone"
+            },
+            "items": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/PublicPlanItem"
+              }
+            },
+            "per_person": {
+              "$ref": "../common.schema.json#/$defs/MoneyRange"
+            }
+          }
+        },
+        "open_proposal": {
+          "$ref": "#/$defs/ProposalView"
+        },
+        "progress": {
+          "$ref": "#/$defs/DecisionProgress"
+        },
+        "my_response": {
+          "type": "object",
+          "description": "Viewer-only.",
+          "additionalProperties": false,
+          "properties": {
+            "response_type": {
+              "type": "string",
+              "enum": [
+                "accept",
+                "decline",
+                "suggest_change",
+                "conditional"
+              ]
+            },
+            "target_revision_no": {
+              "$ref": "../common.schema.json#/$defs/RevisionNo"
+            },
+            "target_option_id": {
+              "$ref": "../common.schema.json#/$defs/Uuid"
+            },
+            "current": {
+              "type": "boolean",
+              "description": "False when the response refers to a superseded revision (R-45, R-55)."
+            }
+          }
+        },
+        "my_conditions": {
+          "type": "array",
+          "description": "Viewer-only: the viewer's own conditions with values (R-29).",
+          "items": {
+            "type": "object",
+            "required": [
+              "condition_id",
+              "condition_kind",
+              "hard"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "condition_id": {
+                "$ref": "../common.schema.json#/$defs/Uuid"
+              },
+              "item_id": {
+                "$ref": "../common.schema.json#/$defs/ItemId"
+              },
+              "condition_kind": {
+                "type": "string",
+                "enum": [
+                  "spend_ceiling",
+                  "time",
+                  "need",
+                  "none"
+                ]
+              },
+              "hard": {
+                "type": "boolean"
+              },
+              "spend_ceiling": {
+                "$ref": "../common.schema.json#/$defs/Money"
+              },
+              "unknown": {
+                "type": "boolean"
+              },
+              "summary": {
+                "type": "string",
+                "maxLength": 200
+              }
+            }
+          }
+        },
+        "notices": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "kind"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "source_version_updated",
+                  "stale_action",
+                  "proposal_expired",
+                  "proposal_blocked",
+                  "plan_reaccept_needed",
+                  "proposal_budget_exhausted",
+                  "offline_read_only"
+                ]
+              },
+              "message": {
+                "type": "string",
+                "maxLength": 300
+              },
+              "ref": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "updated_at": {
+          "$ref": "../common.schema.json#/$defs/Timestamp"
+        }
+      }
+    },
+    "PublicPlanItem": {
+      "type": "object",
+      "required": [
+        "item_id",
+        "position",
+        "place_id",
+        "name",
+        "locked"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "item_id": {
+          "$ref": "../common.schema.json#/$defs/ItemId"
+        },
+        "position": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "place_id": {
+          "$ref": "../common.schema.json#/$defs/PlaceId"
+        },
+        "name": {
+          "type": "string"
+        },
+        "start": {
+          "$ref": "../common.schema.json#/$defs/LocalTime"
+        },
+        "end": {
+          "$ref": "../common.schema.json#/$defs/LocalTime"
+        },
+        "locked": {
+          "type": "boolean"
+        },
+        "estimated_cost": {
+          "$ref": "../common.schema.json#/$defs/MoneyRange"
+        },
+        "travel_from_previous": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "mode": {
+              "type": "string",
+              "enum": [
+                "foot",
+                "car"
+              ]
+            },
+            "minutes": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "verified",
+                "unverified"
+              ]
+            }
+          }
+        },
+        "venue_status": {
+          "type": "string",
+          "enum": [
+            "open",
+            "closed",
+            "unknown"
+          ]
+        },
+        "map_url": {
+          "type": "string",
+          "format": "uri"
+        },
+        "outstanding_condition_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "freshness": {
+          "$ref": "../common.schema.json#/$defs/Freshness"
+        }
+      }
+    },
+    "ProposalView": {
+      "type": "object",
+      "required": [
+        "proposal_id",
+        "status",
+        "base_revision_no",
+        "options"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "proposal_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "generating",
+            "presented",
+            "blocked",
+            "agreed",
+            "superseded",
+            "expired",
+            "withdrawn",
+            "failed"
+          ]
+        },
+        "run_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "base_revision_no": {
+          "$ref": "../common.schema.json#/$defs/RevisionNo"
+        },
+        "flagged_item_id": {
+          "$ref": "../common.schema.json#/$defs/ItemId"
+        },
+        "blocked_reasons": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "options": {
+          "type": "array",
+          "maxItems": 2,
+          "items": {
+            "type": "object",
+            "required": [
+              "option_id",
+              "content_hash",
+              "feasibility",
+              "per_person",
+              "route_minutes"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "option_id": {
+                "$ref": "../common.schema.json#/$defs/Uuid"
+              },
+              "content_hash": {
+                "$ref": "../common.schema.json#/$defs/ContentHash"
+              },
+              "summary": {
+                "type": "string"
+              },
+              "feasibility": {
+                "$ref": "../common.schema.json#/$defs/Feasibility"
+              },
+              "per_person": {
+                "$ref": "../common.schema.json#/$defs/MoneyRange"
+              },
+              "route_minutes": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "my_fit": {
+                "$ref": "../common.schema.json#/$defs/FitLabel",
+                "description": "Viewer-only (R-37)."
+              }
+            }
+          }
+        },
+        "expires_at": {
+          "$ref": "../common.schema.json#/$defs/Timestamp"
+        }
+      }
+    },
+    "DecisionProgress": {
+      "type": "object",
+      "description": "R-46: counts against the eligible set; accepters by name; conditions only as per-item counts; members with a condition or a decline appear only as answered-not-accepted.",
+      "required": [
+        "eligible",
+        "answered",
+        "accepted_by",
+        "answered_not_accepted",
+        "conditions_by_item",
+        "agreement"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "target": {
+          "type": "string",
+          "description": "rev-<n> or option:<id>"
+        },
+        "eligible": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "answered": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "accepted_by": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "member_id",
+              "display_name"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "member_id": {
+                "$ref": "../common.schema.json#/$defs/Uuid"
+              },
+              "display_name": {
+                "type": "string"
+              },
+              "is_organizer": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "answered_not_accepted": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "member_id",
+              "display_name"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "member_id": {
+                "$ref": "../common.schema.json#/$defs/Uuid"
+              },
+              "display_name": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "not_answered": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "member_id",
+              "display_name"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "member_id": {
+                "$ref": "../common.schema.json#/$defs/Uuid"
+              },
+              "display_name": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "conditions_by_item": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "agreement": {
+          "type": "string",
+          "enum": [
+            "open",
+            "agreed"
+          ]
+        }
+      }
+    },
+    "Activity": {
+      "type": "object",
+      "required": [
+        "label"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "e.g. \"Checking walking times\", \"Waiting to retry the routing service\"."
+        },
+        "waiting_reason": {
+          "type": "string",
+          "enum": [
+            "provider_throttled",
+            "retry_backoff",
+            "capacity",
+            "kill_switch"
+          ]
+        },
+        "retry_at": {
+          "$ref": "../common.schema.json#/$defs/Timestamp"
+        },
+        "task_ref": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

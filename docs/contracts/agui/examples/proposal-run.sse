@@ -1,0 +1,130 @@
+# Recorded run stream (guest's view) for companion.propose_change: café swap after an I'd go if… condition.
+# Synthetic data. Validated in CI against agui-event.schema.json.
+
+id: 1
+event: STATE_SNAPSHOT
+data: {"snapshot":{"kind":"run","run_id":"0193a6e1-7c2b-7002-8002-000000000002","task_type":"companion.propose_change","status":"queued","started_at":"2026-12-06T04:01:02Z","timeout_at":"2026-12-06T04:01:47Z","updated_at":"2026-12-06T04:01:02Z"},"type":"STATE_SNAPSHOT","timestamp":1765000000400}
+
+id: 2
+event: RUN_STARTED
+data: {"threadId":"0193a6e1-7c2b-7001-8001-000000000001","runId":"0193a6e1-7c2b-7002-8002-000000000002","type":"RUN_STARTED","timestamp":1765000000800}
+
+id: 3
+event: STEP_STARTED
+data: {"stepName":"reading_plan","type":"STEP_STARTED","timestamp":1765000001200}
+
+id: 4
+event: TOOL_CALL_START
+data: {"toolCallId":"tc1","toolCallName":"workspace.read_plan","type":"TOOL_CALL_START","timestamp":1765000001600}
+
+id: 5
+event: TOOL_CALL_ARGS
+data: {"toolCallId":"tc1","delta":"current plan, revision 3","type":"TOOL_CALL_ARGS","timestamp":1765000002000}
+
+id: 6
+event: TOOL_CALL_END
+data: {"toolCallId":"tc1","type":"TOOL_CALL_END","timestamp":1765000002400}
+
+id: 7
+event: TOOL_CALL_RESULT
+data: {"messageId":"m1","toolCallId":"tc1","content":"3 stops","type":"TOOL_CALL_RESULT","timestamp":1765000002800}
+
+id: 8
+event: STEP_FINISHED
+data: {"stepName":"reading_plan","type":"STEP_FINISHED","timestamp":1765000003200}
+
+id: 9
+event: STATE_DELTA
+data: {"delta":[{"op":"replace","path":"/status","value":"running"},{"op":"add","path":"/step","value":"finding_candidates"}],"type":"STATE_DELTA","timestamp":1765000003600}
+
+id: 10
+event: STEP_STARTED
+data: {"stepName":"finding_candidates","type":"STEP_STARTED","timestamp":1765000004000}
+
+id: 11
+event: TOOL_CALL_START
+data: {"toolCallId":"tc2","toolCallName":"planning.search_candidates","type":"TOOL_CALL_START","timestamp":1765000004400}
+
+id: 12
+event: TOOL_CALL_ARGS
+data: {"toolCallId":"tc2","delta":"caf\u00e9s near stop 2 that fit everyone's limits","type":"TOOL_CALL_ARGS","timestamp":1765000004800}
+
+id: 13
+event: TOOL_CALL_END
+data: {"toolCallId":"tc2","type":"TOOL_CALL_END","timestamp":1765000005200}
+
+id: 14
+event: TOOL_CALL_RESULT
+data: {"messageId":"m2","toolCallId":"tc2","content":"3 candidates found","type":"TOOL_CALL_RESULT","timestamp":1765000005600}
+
+id: 15
+event: STEP_FINISHED
+data: {"stepName":"finding_candidates","type":"STEP_FINISHED","timestamp":1765000006000}
+
+id: 16
+event: ACTIVITY_SNAPSHOT
+data: {"messageId":"a1","activityType":"isla.waiting","content":{"label":"Waiting to retry the routing service","waiting_reason":"retry_backoff","retry_at":"2026-12-06T04:01:06Z"},"type":"ACTIVITY_SNAPSHOT","timestamp":1765000006400}
+
+id: 17
+event: STEP_STARTED
+data: {"stepName":"checking_routes","type":"STEP_STARTED","timestamp":1765000006800}
+
+id: 18
+event: TOOL_CALL_START
+data: {"toolCallId":"tc3","toolCallName":"routing.estimate_segments","type":"TOOL_CALL_START","timestamp":1765000007200}
+
+id: 19
+event: TOOL_CALL_ARGS
+data: {"toolCallId":"tc3","delta":"walking times between stops","type":"TOOL_CALL_ARGS","timestamp":1765000007600}
+
+id: 20
+event: TOOL_CALL_END
+data: {"toolCallId":"tc3","type":"TOOL_CALL_END","timestamp":1765000008000}
+
+id: 21
+event: TOOL_CALL_RESULT
+data: {"messageId":"m3","toolCallId":"tc3","content":"all segments verified","type":"TOOL_CALL_RESULT","timestamp":1765000008400}
+
+id: 22
+event: STEP_FINISHED
+data: {"stepName":"checking_routes","type":"STEP_FINISHED","timestamp":1765000008800}
+
+id: 23
+event: STEP_STARTED
+data: {"stepName":"choosing_and_explaining","type":"STEP_STARTED","timestamp":1765000009200}
+
+id: 24
+event: STEP_FINISHED
+data: {"stepName":"choosing_and_explaining","type":"STEP_FINISHED","timestamp":1765000009600}
+
+id: 25
+event: STATE_DELTA
+data: {"delta":[{"op":"replace","path":"/status","value":"verifying"},{"op":"replace","path":"/step","value":"validating"}],"type":"STATE_DELTA","timestamp":1765000010000}
+
+id: 26
+event: CUSTOM
+data: {"name":"isla.ui.render","value":{"schema_version":"0.1.0","message":"Two ways to keep the afternoon on: swap the caf\u00e9 for Courtyard Coffee or Filter House.","workspace_id":"0193a6e1-7c2b-7001-8001-000000000001","base_revision_no":3,"components":[{"component":"ChangePreview","version":1,"props":{"workspace_id":"0193a6e1-7c2b-7001-8001-000000000001","proposal_id":"0193a6e1-7c2b-7004-8004-000000000004","option_id":"0193a6e1-7c2b-7014-8014-000000000014","base_revision_no":3}},{"component":"ChangePreview","version":1,"props":{"workspace_id":"0193a6e1-7c2b-7001-8001-000000000001","proposal_id":"0193a6e1-7c2b-7004-8004-000000000004","option_id":"0193a6e1-7c2b-7015-8015-000000000015","base_revision_no":3}},{"component":"FitCheck","version":1,"props":{"proposal_id":"0193a6e1-7c2b-7004-8004-000000000004"}}],"actions":[{"action_id":"act_8Jd2kQ0pLx9mVb3T","type":"ACCEPT_OPTION","label":"Accept Courtyard Coffee","entity_ids":["0193a6e1-7c2b-7014-8014-000000000014"],"expires_at":"2026-12-06T10:00:00Z"},{"action_id":"act_Z1c7Hn4rTq2wYp8e","type":"ACCEPT_OPTION","label":"Accept Filter House","entity_ids":["0193a6e1-7c2b-7015-8015-000000000015"],"expires_at":"2026-12-06T10:00:00Z"}]},"type":"CUSTOM","timestamp":1765000010400}
+
+id: 27
+event: TEXT_MESSAGE_START
+data: {"messageId":"exp1","role":"assistant","type":"TEXT_MESSAGE_START","timestamp":1765000010800}
+
+id: 28
+event: TEXT_MESSAGE_CONTENT
+data: {"messageId":"exp1","delta":"Swap to Courtyard Coffee: same specialty-coffee feel with a shaded courtyard, a few minutes further on foot.","type":"TEXT_MESSAGE_CONTENT","timestamp":1765000011200}
+
+id: 29
+event: TEXT_MESSAGE_END
+data: {"messageId":"exp1","type":"TEXT_MESSAGE_END","timestamp":1765000011600}
+
+id: 30
+event: CUSTOM
+data: {"name":"isla.proposal.presented","value":{"proposal_id":"0193a6e1-7c2b-7004-8004-000000000004","option_ids":["0193a6e1-7c2b-7014-8014-000000000014","0193a6e1-7c2b-7015-8015-000000000015"],"base_revision_no":3,"degraded":false},"type":"CUSTOM","timestamp":1765000012000}
+
+id: 31
+event: STATE_DELTA
+data: {"delta":[{"op":"replace","path":"/status","value":"accepted"},{"op":"add","path":"/result_ref","value":{"kind":"proposal","id":"0193a6e1-7c2b-7004-8004-000000000004"}}],"type":"STATE_DELTA","timestamp":1765000012400}
+
+id: 32
+event: RUN_FINISHED
+data: {"threadId":"0193a6e1-7c2b-7001-8001-000000000001","runId":"0193a6e1-7c2b-7002-8002-000000000002","result":{"proposalId":"0193a6e1-7c2b-7004-8004-000000000004","status":"presented"},"type":"RUN_FINISHED","timestamp":1765000012800}

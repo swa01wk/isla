@@ -1,0 +1,6 @@
+{
+  "tool_call_id": "0193a6e1-7c2b-7032-8032-000000000032",
+  "decision": "deny",
+  "reason_code": "tool_not_allowed_for_task",
+  "decided_at": "2026-12-06T04:01:05Z"
+}

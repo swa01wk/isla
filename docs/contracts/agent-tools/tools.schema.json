@@ -1,0 +1,1214 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.isla.invalid/v0/agent-tools/tools.schema.json",
+  "x-contract-version": "0.1.0",
+  "title": "Agent tool registry and tool input/output schemas",
+  "description": "Every tool an agent may call, through the tool gateway (ADR-016). `x-tools` is the registry: tier, allowed task types, scope rule, timeout, retry and receipt policy. `$defs` holds each tool's input and output. No tool has an external write effect in the pilot.",
+  "x-tools": [
+    {
+      "name": "workspace.read_plan",
+      "tier": "read",
+      "tasks": [
+        "companion.propose_change"
+      ],
+      "scope": "contract workspace",
+      "timeout_ms": 2000,
+      "retry": "transient x2",
+      "receipt": "none",
+      "input": "#/$defs/ReadPlanInput",
+      "output": "#/$defs/ReadPlanOutput"
+    },
+    {
+      "name": "planning.search_candidates",
+      "tier": "compute",
+      "tasks": [
+        "companion.propose_change"
+      ],
+      "scope": "contract workspace and flagged item",
+      "timeout_ms": 5000,
+      "retry": "transient x2",
+      "receipt": "result digest",
+      "input": "#/$defs/SearchCandidatesInput",
+      "output": "#/$defs/SearchCandidatesOutput"
+    },
+    {
+      "name": "routing.estimate_segments",
+      "tier": "read",
+      "tasks": [
+        "companion.propose_change"
+      ],
+      "scope": "coordinates only",
+      "timeout_ms": 3000,
+      "retry": "transient x2",
+      "receipt": "engine version and extract date",
+      "input": "#/$defs/EstimateSegmentsInput",
+      "output": "#/$defs/EstimateSegmentsOutput"
+    },
+    {
+      "name": "planning.validate_plan",
+      "tier": "compute",
+      "tasks": [
+        "companion.propose_change"
+      ],
+      "scope": "contract workspace",
+      "timeout_ms": 3000,
+      "retry": "transient x1",
+      "receipt": "validator version",
+      "input": "#/$defs/ValidatePlanInput",
+      "output": "#/$defs/ValidatePlanOutput"
+    },
+    {
+      "name": "planning.estimate_budget",
+      "tier": "compute",
+      "tasks": [
+        "companion.propose_change"
+      ],
+      "scope": "contract workspace",
+      "timeout_ms": 2000,
+      "retry": "transient x1",
+      "receipt": "calculator version",
+      "input": "#/$defs/EstimateBudgetInput",
+      "output": "#/$defs/EstimateBudgetOutput"
+    },
+    {
+      "name": "constraints.fit_summary",
+      "tier": "compute",
+      "tasks": [
+        "companion.propose_change"
+      ],
+      "scope": "contract workspace; counts only",
+      "timeout_ms": 2000,
+      "retry": "transient x1",
+      "receipt": "condition-set digest",
+      "input": "#/$defs/FitSummaryInput",
+      "output": "#/$defs/FitSummaryOutput"
+    },
+    {
+      "name": "constraints.read_own_note",
+      "tier": "read",
+      "tasks": [
+        "companion.interpret_condition_note"
+      ],
+      "scope": "the requesting member's own condition",
+      "timeout_ms": 1000,
+      "retry": "none",
+      "receipt": "none",
+      "input": "#/$defs/ReadOwnNoteInput",
+      "output": "#/$defs/ReadOwnNoteOutput"
+    },
+    {
+      "name": "catalogue.get_place",
+      "tier": "read",
+      "tasks": [
+        "companion.propose_change",
+        "companion.interpret_condition_note",
+        "companion.extract_stops"
+      ],
+      "scope": "catalogue",
+      "timeout_ms": 1000,
+      "retry": "transient x2",
+      "receipt": "none",
+      "input": "#/$defs/GetPlaceInput",
+      "output": "#/$defs/Place"
+    },
+    {
+      "name": "catalogue.search_places",
+      "tier": "read",
+      "tasks": [
+        "companion.extract_stops"
+      ],
+      "scope": "catalogue",
+      "timeout_ms": 2000,
+      "retry": "transient x2",
+      "receipt": "none",
+      "input": "#/$defs/SearchPlacesInput",
+      "output": "#/$defs/SearchPlacesOutput"
+    },
+    {
+      "name": "link.fetch",
+      "tier": "external_read",
+      "tasks": [
+        "companion.extract_stops"
+      ],
+      "scope": "the URL in the contract, once",
+      "timeout_ms": 10000,
+      "retry": "none",
+      "receipt": "final URL, status, byte count",
+      "input": "#/$defs/LinkFetchInput",
+      "output": "#/$defs/LinkFetchOutput"
+    },
+    {
+      "name": "proposal.write_candidate_options",
+      "tier": "candidate_write",
+      "tasks": [
+        "companion.propose_change"
+      ],
+      "scope": "the run's own proposal",
+      "timeout_ms": 2000,
+      "retry": "transient x2 (idempotent by run and output key)",
+      "receipt": "artifact hash",
+      "input": "#/$defs/WriteCandidateInput",
+      "output": "#/$defs/WriteCandidateOutput"
+    },
+    {
+      "name": "draft.write_extracted_stops",
+      "tier": "candidate_write",
+      "tasks": [
+        "companion.extract_stops"
+      ],
+      "scope": "the run's own extraction",
+      "timeout_ms": 2000,
+      "retry": "transient x2 (idempotent)",
+      "receipt": "artifact hash",
+      "input": "#/$defs/WriteCandidateInput",
+      "output": "#/$defs/WriteCandidateOutput"
+    },
+    {
+      "name": "research.read_snapshot",
+      "tier": "read",
+      "tasks": [
+        "research.link_cases",
+        "research.code_case",
+        "research.draft_brief"
+      ],
+      "scope": "contract snapshot; pseudonymous",
+      "timeout_ms": 5000,
+      "retry": "transient x2",
+      "receipt": "snapshot ID",
+      "input": "#/$defs/ReadSnapshotInput",
+      "output": "#/$defs/ReadSnapshotOutput"
+    },
+    {
+      "name": "research.read_codebook",
+      "tier": "read",
+      "tasks": [
+        "research.code_case"
+      ],
+      "scope": "contract codebook version",
+      "timeout_ms": 1000,
+      "retry": "transient x2",
+      "receipt": "codebook version",
+      "input": "#/$defs/ReadCodebookInput",
+      "output": "#/$defs/ReadCodebookOutput"
+    },
+    {
+      "name": "research.query_metric",
+      "tier": "read",
+      "tasks": [
+        "research.link_cases",
+        "research.draft_brief"
+      ],
+      "scope": "approved query IDs on the contract snapshot",
+      "timeout_ms": 10000,
+      "retry": "transient x1",
+      "receipt": "query version and result digest",
+      "input": "#/$defs/QueryMetricInput",
+      "output": "#/$defs/MetricResult"
+    },
+    {
+      "name": "research.write_candidate_cases",
+      "tier": "candidate_write",
+      "tasks": [
+        "research.link_cases"
+      ],
+      "scope": "the run's own outputs",
+      "timeout_ms": 3000,
+      "retry": "transient x2 (idempotent)",
+      "receipt": "artifact hash",
+      "input": "#/$defs/WriteCandidateInput",
+      "output": "#/$defs/WriteCandidateOutput"
+    },
+    {
+      "name": "research.write_candidate_codes",
+      "tier": "candidate_write",
+      "tasks": [
+        "research.code_case"
+      ],
+      "scope": "the run's own outputs",
+      "timeout_ms": 3000,
+      "retry": "transient x2 (idempotent)",
+      "receipt": "artifact hash",
+      "input": "#/$defs/WriteCandidateInput",
+      "output": "#/$defs/WriteCandidateOutput"
+    },
+    {
+      "name": "research.write_draft_brief",
+      "tier": "candidate_write",
+      "tasks": [
+        "research.draft_brief"
+      ],
+      "scope": "the run's own brief",
+      "timeout_ms": 3000,
+      "retry": "transient x2 (idempotent)",
+      "receipt": "artifact hash",
+      "input": "#/$defs/WriteCandidateInput",
+      "output": "#/$defs/WriteCandidateOutput"
+    },
+    {
+      "name": "research.request_review",
+      "tier": "candidate_write",
+      "tasks": [
+        "research.link_cases",
+        "research.code_case",
+        "research.draft_brief"
+      ],
+      "scope": "the run's own outputs",
+      "timeout_ms": 2000,
+      "retry": "transient x2 (idempotent)",
+      "receipt": "review request ID",
+      "input": "#/$defs/RequestReviewInput",
+      "output": "#/$defs/RequestReviewOutput"
+    }
+  ],
+  "$defs": {
+    "ToolCall": {
+      "type": "object",
+      "description": "Envelope the harness sends to the gateway.",
+      "required": [
+        "tool_call_id",
+        "run_id",
+        "attempt_id",
+        "fencing_token",
+        "tool",
+        "tool_version",
+        "input"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "tool_call_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "run_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "attempt_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "fencing_token": {
+          "type": "integer"
+        },
+        "tool": {
+          "type": "string"
+        },
+        "tool_version": {
+          "type": "string"
+        },
+        "input": {
+          "type": "object"
+        }
+      }
+    },
+    "ToolDecision": {
+      "type": "object",
+      "description": "Gateway decision recorded before any effect (ToolAuthorized / ToolDenied).",
+      "required": [
+        "tool_call_id",
+        "decision",
+        "reason_code"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "tool_call_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "decision": {
+          "type": "string",
+          "enum": [
+            "allow",
+            "deny"
+          ]
+        },
+        "reason_code": {
+          "type": "string",
+          "enum": [
+            "allowed",
+            "tool_not_allowed_for_task",
+            "out_of_scope",
+            "kill_switch_active",
+            "budget_exhausted",
+            "stale_attempt",
+            "schema_invalid",
+            "rate_limited"
+          ]
+        },
+        "decided_at": {
+          "$ref": "../common.schema.json#/$defs/Timestamp"
+        }
+      }
+    },
+    "ReadPlanInput": {
+      "type": "object",
+      "required": [
+        "workspace_id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "workspace_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        }
+      }
+    },
+    "ReadPlanOutput": {
+      "type": "object",
+      "required": [
+        "workspace_row_version",
+        "head_revision_no",
+        "items",
+        "group_constraints"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "workspace_row_version": {
+          "type": "integer"
+        },
+        "head_revision_no": {
+          "$ref": "../common.schema.json#/$defs/RevisionNo"
+        },
+        "agreed_revision_no": {
+          "oneOf": [
+            {
+              "$ref": "../common.schema.json#/$defs/RevisionNo"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "context-envelope.schema.json#/$defs/PlanItem"
+          }
+        },
+        "group_constraints": {
+          "$ref": "context-envelope.schema.json#/$defs/ProposeChangeState/properties/group_constraints"
+        },
+        "experience_summary": {
+          "type": "string"
+        }
+      }
+    },
+    "SearchCandidatesInput": {
+      "type": "object",
+      "required": [
+        "workspace_id",
+        "base_revision_no",
+        "flagged_item_id",
+        "change_kinds"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "workspace_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "base_revision_no": {
+          "$ref": "../common.schema.json#/$defs/RevisionNo"
+        },
+        "flagged_item_id": {
+          "$ref": "../common.schema.json#/$defs/ItemId"
+        },
+        "change_kinds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "time_change",
+              "substitute",
+              "remove"
+            ]
+          }
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 12,
+          "default": 6
+        }
+      }
+    },
+    "SearchCandidatesOutput": {
+      "type": "object",
+      "required": [
+        "candidates",
+        "searched"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "candidates": {
+          "type": "array",
+          "items": {
+            "$ref": "context-envelope.schema.json#/$defs/Candidate"
+          }
+        },
+        "searched": {
+          "type": "integer",
+          "description": "How many catalogue entries were considered."
+        },
+        "excluded_reasons": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "description": "Counts per exclusion reason; no member detail."
+        }
+      }
+    },
+    "EstimateSegmentsInput": {
+      "type": "object",
+      "required": [
+        "points",
+        "mode"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "points": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "object",
+            "required": [
+              "lat",
+              "lng"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "lat": {
+                "type": "number"
+              },
+              "lng": {
+                "type": "number"
+              }
+            }
+          }
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "foot",
+            "car"
+          ]
+        }
+      }
+    },
+    "EstimateSegmentsOutput": {
+      "type": "object",
+      "required": [
+        "segments",
+        "freshness"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "segments": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "status"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": [
+                  "verified",
+                  "unverified"
+                ]
+              },
+              "minutes": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "distance_m": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "buffer_minutes": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        },
+        "freshness": {
+          "$ref": "../common.schema.json#/$defs/Freshness"
+        }
+      }
+    },
+    "ValidatePlanInput": {
+      "type": "object",
+      "required": [
+        "workspace_id",
+        "base_revision_no",
+        "patch"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "workspace_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "base_revision_no": {
+          "$ref": "../common.schema.json#/$defs/RevisionNo"
+        },
+        "patch": {
+          "$ref": "#/$defs/PlanPatch"
+        }
+      }
+    },
+    "ValidatePlanOutput": {
+      "type": "object",
+      "required": [
+        "feasibility"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "feasibility": {
+          "$ref": "../common.schema.json#/$defs/Feasibility"
+        }
+      }
+    },
+    "PlanPatch": {
+      "type": "object",
+      "description": "Ordered operations against a base revision (R-52, R-59).",
+      "required": [
+        "ops"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "ops": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "op",
+              "item_id"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "op": {
+                "type": "string",
+                "enum": [
+                  "replace_place",
+                  "set_time",
+                  "remove",
+                  "insert",
+                  "move",
+                  "lock",
+                  "unlock",
+                  "annotate"
+                ]
+              },
+              "item_id": {
+                "$ref": "../common.schema.json#/$defs/ItemId"
+              },
+              "place_id": {
+                "$ref": "../common.schema.json#/$defs/PlaceId"
+              },
+              "start": {
+                "$ref": "../common.schema.json#/$defs/LocalTime"
+              },
+              "end": {
+                "$ref": "../common.schema.json#/$defs/LocalTime"
+              },
+              "position": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "note": {
+                "type": "string",
+                "maxLength": 500
+              }
+            }
+          }
+        }
+      }
+    },
+    "EstimateBudgetInput": {
+      "type": "object",
+      "required": [
+        "workspace_id",
+        "base_revision_no"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "workspace_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "base_revision_no": {
+          "$ref": "../common.schema.json#/$defs/RevisionNo"
+        },
+        "patch": {
+          "$ref": "#/$defs/PlanPatch"
+        },
+        "party_size": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "EstimateBudgetOutput": {
+      "type": "object",
+      "required": [
+        "per_person",
+        "lines",
+        "calculator_version"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "per_person": {
+          "$ref": "../common.schema.json#/$defs/MoneyRange"
+        },
+        "total": {
+          "$ref": "../common.schema.json#/$defs/MoneyRange"
+        },
+        "lines": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "item_id",
+              "basis",
+              "estimate"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "item_id": {
+                "$ref": "../common.schema.json#/$defs/ItemId"
+              },
+              "basis": {
+                "$ref": "../common.schema.json#/$defs/CostBasis"
+              },
+              "estimate": {
+                "$ref": "../common.schema.json#/$defs/MoneyRange"
+              },
+              "quantity": {
+                "type": "integer"
+              },
+              "included_people": {
+                "type": "integer"
+              }
+            }
+          }
+        },
+        "calculator_version": {
+          "type": "string"
+        }
+      }
+    },
+    "FitSummaryInput": {
+      "type": "object",
+      "required": [
+        "workspace_id",
+        "candidate_ids"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "workspace_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "candidate_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "FitSummaryOutput": {
+      "type": "object",
+      "required": [
+        "by_candidate",
+        "condition_set_digest"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "by_candidate": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "context-envelope.schema.json#/$defs/Candidate/properties/fit_counts"
+          }
+        },
+        "condition_set_digest": {
+          "$ref": "../common.schema.json#/$defs/ContentHash"
+        }
+      }
+    },
+    "ReadOwnNoteInput": {
+      "type": "object",
+      "required": [
+        "condition_id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "condition_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        }
+      }
+    },
+    "ReadOwnNoteOutput": {
+      "type": "object",
+      "required": [
+        "note_text",
+        "item_id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "note_text": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "item_id": {
+          "$ref": "../common.schema.json#/$defs/ItemId"
+        }
+      },
+      "x-data-class": "private_member"
+    },
+    "GetPlaceInput": {
+      "type": "object",
+      "required": [
+        "place_id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "place_id": {
+          "$ref": "../common.schema.json#/$defs/PlaceId"
+        }
+      }
+    },
+    "Place": {
+      "type": "object",
+      "required": [
+        "place_id",
+        "name",
+        "locality",
+        "status",
+        "sources"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "place_id": {
+          "$ref": "../common.schema.json#/$defs/PlaceId"
+        },
+        "name": {
+          "type": "string"
+        },
+        "locality": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string"
+        },
+        "character_tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "lat": {
+          "type": "number"
+        },
+        "lng": {
+          "type": "number"
+        },
+        "price_band_per_person": {
+          "$ref": "../common.schema.json#/$defs/MoneyRange"
+        },
+        "hours": {
+          "oneOf": [
+            {
+              "type": "null",
+              "description": "Hours unknown."
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "weekday",
+                  "opens",
+                  "closes"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "weekday": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 7
+                  },
+                  "opens": {
+                    "$ref": "../common.schema.json#/$defs/LocalTime"
+                  },
+                  "closes": {
+                    "$ref": "../common.schema.json#/$defs/LocalTime"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "accessibility": {
+          "type": "object",
+          "description": "Each fact true, false or null (unknown, R-11).",
+          "additionalProperties": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          }
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "open",
+            "closed",
+            "unknown"
+          ]
+        },
+        "map_url": {
+          "type": "string",
+          "format": "uri",
+          "description": "Google Maps URL built from our coordinates (ADR-007)."
+        },
+        "sources": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "../common.schema.json#/$defs/Freshness"
+          }
+        }
+      }
+    },
+    "SearchPlacesInput": {
+      "type": "object",
+      "required": [
+        "query"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "query": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "locality": {
+          "type": "string"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10,
+          "default": 5
+        }
+      }
+    },
+    "SearchPlacesOutput": {
+      "$ref": "context-envelope.schema.json#/$defs/ExtractStopsState/properties/search_results/items"
+    },
+    "LinkFetchInput": {
+      "type": "object",
+      "required": [
+        "url"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "maxLength": 2048
+        }
+      }
+    },
+    "LinkFetchOutput": {
+      "type": "object",
+      "required": [
+        "status"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "ok",
+            "restricted",
+            "unavailable"
+          ]
+        },
+        "final_url": {
+          "type": "string",
+          "format": "uri"
+        },
+        "text_artifact_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid",
+          "description": "Fetched plain text is stored as an untrusted artifact, never executed."
+        },
+        "bytes": {
+          "type": "integer"
+        },
+        "reason": {
+          "type": "string",
+          "enum": [
+            "login_required",
+            "robots_disallowed",
+            "not_html",
+            "too_large",
+            "timeout",
+            "blocked_address",
+            "http_error"
+          ]
+        }
+      }
+    },
+    "WriteCandidateInput": {
+      "type": "object",
+      "required": [
+        "output_key",
+        "payload"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "output_key": {
+          "type": "string",
+          "description": "Idempotency within the run."
+        },
+        "payload": {
+          "description": "One of the AgentResult outputs.",
+          "oneOf": [
+            {
+              "$ref": "agent-result.schema.json#/$defs/ProposalOptions"
+            },
+            {
+              "$ref": "agent-result.schema.json#/$defs/ExtractedStops"
+            },
+            {
+              "$ref": "agent-result.schema.json#/$defs/CaseLinks"
+            },
+            {
+              "$ref": "agent-result.schema.json#/$defs/CaseCodes"
+            },
+            {
+              "$ref": "agent-result.schema.json#/$defs/BriefDraft"
+            }
+          ]
+        }
+      }
+    },
+    "WriteCandidateOutput": {
+      "type": "object",
+      "required": [
+        "artifact_id",
+        "content_hash"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "artifact_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "content_hash": {
+          "$ref": "../common.schema.json#/$defs/ContentHash"
+        }
+      }
+    },
+    "ReadSnapshotInput": {
+      "type": "object",
+      "required": [
+        "snapshot_id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "snapshot_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "case_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "evidence_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "../common.schema.json#/$defs/Uuid"
+          }
+        }
+      }
+    },
+    "ReadSnapshotOutput": {
+      "type": "object",
+      "required": [
+        "snapshot_id",
+        "evidence"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "snapshot_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "evidence": {
+          "$ref": "context-envelope.schema.json#/$defs/ResearchState/properties/evidence"
+        },
+        "excerpt_artifact_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "../common.schema.json#/$defs/Uuid"
+          }
+        }
+      }
+    },
+    "ReadCodebookInput": {
+      "type": "object",
+      "required": [
+        "codebook_version"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "codebook_version": {
+          "type": "string"
+        }
+      }
+    },
+    "ReadCodebookOutput": {
+      "type": "object",
+      "required": [
+        "codebook_version",
+        "codes"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "codebook_version": {
+          "type": "string"
+        },
+        "codes": {
+          "$ref": "context-envelope.schema.json#/$defs/ResearchState/properties/codebook"
+        }
+      }
+    },
+    "QueryMetricInput": {
+      "type": "object",
+      "required": [
+        "query_id",
+        "snapshot_id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "query_id": {
+          "type": "string"
+        },
+        "snapshot_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        }
+      }
+    },
+    "MetricResult": {
+      "type": "object",
+      "description": "Deterministic metric (R-101): numerator, denominator, unit, period and exclusions; same snapshot, same counts.",
+      "required": [
+        "query_id",
+        "query_version",
+        "snapshot_id",
+        "numerator",
+        "denominator",
+        "unit",
+        "period",
+        "exclusions",
+        "result_digest"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "query_id": {
+          "type": "string"
+        },
+        "query_version": {
+          "type": "string"
+        },
+        "snapshot_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "numerator": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "denominator": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Null when undefined (e.g. zero completions)."
+        },
+        "unit": {
+          "type": "string"
+        },
+        "period": {
+          "type": "object",
+          "required": [
+            "from",
+            "to"
+          ],
+          "properties": {
+            "from": {
+              "$ref": "../common.schema.json#/$defs/LocalDate"
+            },
+            "to": {
+              "$ref": "../common.schema.json#/$defs/LocalDate"
+            }
+          }
+        },
+        "exclusions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "reason",
+              "count"
+            ],
+            "properties": {
+              "reason": {
+                "type": "string"
+              },
+              "count": {
+                "type": "integer"
+              }
+            }
+          }
+        },
+        "suppressed": {
+          "type": "boolean",
+          "description": "True when a small-cohort breakdown is suppressed (R-119)."
+        },
+        "provisional": {
+          "type": "boolean",
+          "description": "Recent weeks are provisional (R-118)."
+        },
+        "result_digest": {
+          "$ref": "../common.schema.json#/$defs/ContentHash"
+        }
+      }
+    },
+    "RequestReviewInput": {
+      "type": "object",
+      "required": [
+        "target_ref",
+        "reason"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "target_ref": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string",
+          "maxLength": 300
+        }
+      }
+    },
+    "RequestReviewOutput": {
+      "type": "object",
+      "required": [
+        "review_request_id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "review_request_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        }
+      }
+    }
+  }
+}

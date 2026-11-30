@@ -1,0 +1,2277 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.isla.invalid/v0/events/domain-event.schema.json",
+  "x-contract-version": "0.1.0",
+  "title": "DomainEvent",
+  "description": "Every state change's event, written to ops.outbox in the same transaction (ADR-013) and delivered at least once; consumers deduplicate by event_id (NFR-07). Payloads never contain private condition values, notes, budgets of named people, message bodies or addresses (NFR-08). Catalogue: events/README.md.",
+  "type": "object",
+  "required": [
+    "event_id",
+    "schema_version",
+    "type",
+    "occurred_at",
+    "aggregate",
+    "aggregate_seq",
+    "actor",
+    "correlation_id",
+    "payload"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "event_id": {
+      "$ref": "../common.schema.json#/$defs/Uuid"
+    },
+    "schema_version": {
+      "const": "0.1.0"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "AttendanceReported",
+        "BriefStatusChanged",
+        "CaseUpdated",
+        "ConditionSet",
+        "ConditionWithdrawn",
+        "ConsentChanged",
+        "ContentReported",
+        "DecisionRecorded",
+        "EvidenceIngested",
+        "EvidenceQuarantined",
+        "EvidenceWithdrawn",
+        "ExperienceListed",
+        "ExperienceUnpublished",
+        "ExperienceVersionPublished",
+        "GroupAssigned",
+        "GroupConstraintsUpdated",
+        "InterventionLogged",
+        "InviteCreated",
+        "InviteRevoked",
+        "KillSwitchChanged",
+        "MediaRemoved",
+        "MemberJoined",
+        "MemberLeft",
+        "MemberRemoved",
+        "ModerationDecided",
+        "NotificationOutcomeUnknown",
+        "NotificationQueued",
+        "NotificationSent",
+        "NotificationSuppressed",
+        "OfferExposed",
+        "OutcomePromptIssued",
+        "OutcomeReconciled",
+        "ProposalBlocked",
+        "ProposalClosed",
+        "ProposalPresented",
+        "ProposalRequested",
+        "ResponseRecorded",
+        "ReviewRecorded",
+        "RevisionCommitted",
+        "SnapshotFrozen",
+        "SourceVersionSuperseded",
+        "StudyAmended",
+        "StudyRevisionFrozen",
+        "UsageRecorded",
+        "UserBlocked",
+        "VenueStatusChanged",
+        "WithdrawalRequested",
+        "WorkspaceClosed",
+        "WorkspaceCreated"
+      ]
+    },
+    "occurred_at": {
+      "$ref": "../common.schema.json#/$defs/Timestamp"
+    },
+    "aggregate": {
+      "type": "object",
+      "required": [
+        "type",
+        "id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "brief",
+            "case",
+            "decision",
+            "evidence",
+            "experience",
+            "kill_switch",
+            "moderation_case",
+            "notification",
+            "review",
+            "snapshot",
+            "study",
+            "usage",
+            "user",
+            "venue",
+            "workspace"
+          ]
+        },
+        "id": {
+          "type": "string"
+        }
+      }
+    },
+    "aggregate_seq": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Per-aggregate sequence, equal to the aggregate's row_version after the change."
+    },
+    "actor": {
+      "type": "object",
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "$ref": "../common.schema.json#/$defs/ActorType"
+        },
+        "id": {
+          "type": "string",
+          "description": "Internal user or service ID; analytics replaces it with a pseudonymous key."
+        }
+      }
+    },
+    "correlation_id": {
+      "type": "string"
+    },
+    "causation_id": {
+      "$ref": "../common.schema.json#/$defs/Uuid"
+    },
+    "request_id": {
+      "type": "string",
+      "description": "Idempotency key of the command that caused it (R-58)."
+    },
+    "payload": {
+      "type": "object"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "AttendanceReported"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/AttendanceReported"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "BriefStatusChanged"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/BriefStatusChanged"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "CaseUpdated"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/CaseUpdated"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "ConditionSet"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/ConditionSet"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "ConditionWithdrawn"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/ConditionWithdrawn"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "ConsentChanged"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/ConsentChanged"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "ContentReported"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/ContentReported"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "DecisionRecorded"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/DecisionRecorded"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "EvidenceIngested"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/EvidenceIngested"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "EvidenceQuarantined"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/EvidenceQuarantined"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "EvidenceWithdrawn"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/EvidenceWithdrawn"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "ExperienceListed"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/ExperienceListed"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "ExperienceUnpublished"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/ExperienceUnpublished"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "ExperienceVersionPublished"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/ExperienceVersionPublished"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "GroupAssigned"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/GroupAssigned"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "GroupConstraintsUpdated"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/GroupConstraintsUpdated"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "InterventionLogged"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/InterventionLogged"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "InviteCreated"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/InviteCreated"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "InviteRevoked"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/InviteRevoked"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "KillSwitchChanged"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/KillSwitchChanged"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "MediaRemoved"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/MediaRemoved"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "MemberJoined"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/MemberJoined"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "MemberLeft"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/MemberLeft"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "MemberRemoved"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/MemberRemoved"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "ModerationDecided"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/ModerationDecided"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "NotificationOutcomeUnknown"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/NotificationOutcomeUnknown"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "NotificationQueued"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/NotificationQueued"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "NotificationSent"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/NotificationSent"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "NotificationSuppressed"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/NotificationSuppressed"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "OfferExposed"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/OfferExposed"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "OutcomePromptIssued"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/OutcomePromptIssued"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "OutcomeReconciled"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/OutcomeReconciled"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "ProposalBlocked"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/ProposalBlocked"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "ProposalClosed"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/ProposalClosed"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "ProposalPresented"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/ProposalPresented"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "ProposalRequested"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/ProposalRequested"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "ResponseRecorded"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/ResponseRecorded"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "ReviewRecorded"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/ReviewRecorded"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "RevisionCommitted"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/RevisionCommitted"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "SnapshotFrozen"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/SnapshotFrozen"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "SourceVersionSuperseded"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/SourceVersionSuperseded"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "StudyAmended"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/StudyAmended"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "StudyRevisionFrozen"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/StudyRevisionFrozen"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "UsageRecorded"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/UsageRecorded"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "UserBlocked"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/UserBlocked"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "VenueStatusChanged"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/VenueStatusChanged"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "WithdrawalRequested"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/WithdrawalRequested"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "WorkspaceClosed"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/WorkspaceClosed"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "WorkspaceCreated"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/WorkspaceCreated"
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "ConsentChanged": {
+      "type": "object",
+      "required": [
+        "user_id",
+        "consent_kind",
+        "status"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "user_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "consent_kind": {
+          "type": "string",
+          "enum": [
+            "participation",
+            "research",
+            "recording",
+            "public_attribution"
+          ]
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "given",
+            "withdrawn",
+            "not_given"
+          ]
+        },
+        "scope_workspace_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "scope_study_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "adult_confirmed": {
+          "type": "boolean"
+        },
+        "notice_version": {
+          "type": "string"
+        }
+      }
+    },
+    "WithdrawalRequested": {
+      "type": "object",
+      "required": [
+        "user_id",
+        "requested_at"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "user_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "requested_at": {
+          "$ref": "../common.schema.json#/$defs/Timestamp"
+        }
+      }
+    },
+    "ExperienceVersionPublished": {
+      "type": "object",
+      "required": [
+        "experience_id",
+        "version_id",
+        "version_no",
+        "audience",
+        "is_correction"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "experience_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "version_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "version_no": {
+          "type": "integer"
+        },
+        "parent_version_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "is_correction": {
+          "type": "boolean"
+        },
+        "correction_source_stop_id": {
+          "$ref": "../common.schema.json#/$defs/SourceStopId"
+        },
+        "audience": {
+          "type": "string",
+          "enum": [
+            "public",
+            "unlisted"
+          ]
+        },
+        "provenance": {
+          "type": "string",
+          "enum": [
+            "creator",
+            "observed",
+            "demo"
+          ]
+        }
+      }
+    },
+    "ExperienceUnpublished": {
+      "type": "object",
+      "required": [
+        "experience_id",
+        "reason"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "experience_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "reason": {
+          "type": "string",
+          "enum": [
+            "author",
+            "moderation",
+            "kill_switch"
+          ]
+        }
+      }
+    },
+    "ExperienceListed": {
+      "type": "object",
+      "required": [
+        "experience_id",
+        "editor_id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "experience_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "editor_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        }
+      }
+    },
+    "MediaRemoved": {
+      "type": "object",
+      "required": [
+        "media_id",
+        "version_id",
+        "reason"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "media_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "version_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "reason": {
+          "type": "string",
+          "enum": [
+            "author",
+            "permission_withdrawn",
+            "moderation"
+          ]
+        }
+      }
+    },
+    "WorkspaceCreated": {
+      "type": "object",
+      "required": [
+        "workspace_id",
+        "owner_id",
+        "kind",
+        "initiation_label"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "workspace_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "owner_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "try_this",
+            "plan_next",
+            "blank"
+          ]
+        },
+        "source_version_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "prior_workspace_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "initiation_label": {
+          "type": "string",
+          "enum": [
+            "assigned_offer",
+            "founder_assisted",
+            "staff_prompted",
+            "participant_initiated",
+            "unknown"
+          ]
+        },
+        "operator_prompted": {
+          "type": "boolean"
+        },
+        "demo": {
+          "type": "boolean"
+        },
+        "introduction_channel": {
+          "type": "string",
+          "enum": [
+            "creator_link",
+            "member_share",
+            "staff_introduction",
+            "collection",
+            "unknown"
+          ]
+        }
+      }
+    },
+    "InviteCreated": {
+      "type": "object",
+      "required": [
+        "workspace_id",
+        "invite_id",
+        "expires_at"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "workspace_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "invite_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "expires_at": {
+          "$ref": "../common.schema.json#/$defs/Timestamp"
+        }
+      }
+    },
+    "InviteRevoked": {
+      "type": "object",
+      "required": [
+        "workspace_id",
+        "invite_id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "workspace_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "invite_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        }
+      }
+    },
+    "MemberJoined": {
+      "type": "object",
+      "required": [
+        "workspace_id",
+        "member_id",
+        "user_id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "workspace_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "member_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "user_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "invite_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "role": {
+          "type": "string",
+          "enum": [
+            "owner",
+            "member"
+          ]
+        }
+      }
+    },
+    "MemberLeft": {
+      "type": "object",
+      "required": [
+        "workspace_id",
+        "member_id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "workspace_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "member_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        }
+      }
+    },
+    "MemberRemoved": {
+      "type": "object",
+      "required": [
+        "workspace_id",
+        "member_id",
+        "removed_by"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "workspace_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "member_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "removed_by": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        }
+      }
+    },
+    "WorkspaceClosed": {
+      "type": "object",
+      "required": [
+        "workspace_id",
+        "status",
+        "reason_given"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "workspace_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "closed",
+            "cancelled",
+            "archived"
+          ]
+        },
+        "reason_given": {
+          "type": "boolean"
+        }
+      }
+    },
+    "SourceVersionSuperseded": {
+      "type": "object",
+      "required": [
+        "workspace_id",
+        "pinned_version_id",
+        "new_version_id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "workspace_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "pinned_version_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "new_version_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        }
+      }
+    },
+    "GroupConstraintsUpdated": {
+      "type": "object",
+      "required": [
+        "workspace_id",
+        "constraint_version"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "workspace_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "constraint_version": {
+          "type": "integer"
+        }
+      }
+    },
+    "ConditionSet": {
+      "type": "object",
+      "required": [
+        "workspace_id",
+        "condition_id",
+        "member_id",
+        "revision_no"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "workspace_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "condition_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "member_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "item_id": {
+          "$ref": "../common.schema.json#/$defs/ItemId"
+        },
+        "revision_no": {
+          "$ref": "../common.schema.json#/$defs/RevisionNo"
+        },
+        "condition_kind": {
+          "type": "string",
+          "enum": [
+            "spend_ceiling",
+            "time",
+            "need",
+            "none"
+          ]
+        }
+      }
+    },
+    "ConditionWithdrawn": {
+      "type": "object",
+      "required": [
+        "workspace_id",
+        "condition_id",
+        "member_id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "workspace_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "condition_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "member_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        }
+      }
+    },
+    "ProposalRequested": {
+      "type": "object",
+      "required": [
+        "workspace_id",
+        "proposal_id",
+        "trigger",
+        "base_revision_no"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "workspace_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "proposal_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "trigger": {
+          "type": "string",
+          "enum": [
+            "condition",
+            "owner_request",
+            "venue_unavailable"
+          ]
+        },
+        "flagged_item_id": {
+          "$ref": "../common.schema.json#/$defs/ItemId"
+        },
+        "base_revision_no": {
+          "$ref": "../common.schema.json#/$defs/RevisionNo"
+        },
+        "run_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        }
+      }
+    },
+    "ProposalPresented": {
+      "type": "object",
+      "required": [
+        "workspace_id",
+        "proposal_id",
+        "option_ids",
+        "option_hashes",
+        "eligible_member_ids",
+        "stop_specific_fix"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "workspace_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "proposal_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "option_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "../common.schema.json#/$defs/Uuid"
+          }
+        },
+        "option_hashes": {
+          "type": "array",
+          "items": {
+            "$ref": "../common.schema.json#/$defs/ContentHash"
+          }
+        },
+        "eligible_member_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "../common.schema.json#/$defs/Uuid"
+          }
+        },
+        "stop_specific_fix": {
+          "type": "boolean"
+        },
+        "degraded": {
+          "type": "boolean"
+        }
+      }
+    },
+    "ProposalBlocked": {
+      "type": "object",
+      "required": [
+        "workspace_id",
+        "proposal_id",
+        "reason_codes"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "workspace_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "proposal_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "reason_codes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ProposalClosed": {
+      "type": "object",
+      "required": [
+        "workspace_id",
+        "proposal_id",
+        "status"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "workspace_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "proposal_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "superseded",
+            "expired",
+            "withdrawn",
+            "failed"
+          ]
+        }
+      }
+    },
+    "ResponseRecorded": {
+      "type": "object",
+      "required": [
+        "workspace_id",
+        "response_id",
+        "member_id",
+        "response_type",
+        "target"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "workspace_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "response_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "member_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "response_type": {
+          "type": "string",
+          "enum": [
+            "accept",
+            "decline",
+            "suggest_change",
+            "conditional"
+          ]
+        },
+        "target": {
+          "type": "object",
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "revision",
+                "option"
+              ]
+            },
+            "revision_no": {
+              "$ref": "../common.schema.json#/$defs/RevisionNo"
+            },
+            "option_id": {
+              "$ref": "../common.schema.json#/$defs/Uuid"
+            },
+            "option_hash": {
+              "$ref": "../common.schema.json#/$defs/ContentHash"
+            }
+          }
+        },
+        "item_id": {
+          "$ref": "../common.schema.json#/$defs/ItemId"
+        }
+      }
+    },
+    "RevisionCommitted": {
+      "type": "object",
+      "required": [
+        "workspace_id",
+        "revision_no",
+        "origin",
+        "agreement_status",
+        "material",
+        "request_id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "workspace_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "revision_no": {
+          "$ref": "../common.schema.json#/$defs/RevisionNo"
+        },
+        "parent_revision_no": {
+          "$ref": "../common.schema.json#/$defs/RevisionNo"
+        },
+        "origin": {
+          "type": "string",
+          "enum": [
+            "source_version",
+            "agreed_option",
+            "owner_edit",
+            "undo",
+            "extraction"
+          ]
+        },
+        "agreement_status": {
+          "type": "string",
+          "enum": [
+            "unconfirmed",
+            "agreed"
+          ]
+        },
+        "material": {
+          "type": "boolean"
+        },
+        "affected_member_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "../common.schema.json#/$defs/Uuid"
+          }
+        },
+        "approver_member_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "../common.schema.json#/$defs/Uuid"
+          }
+        },
+        "request_id": {
+          "type": "string"
+        },
+        "content_hash": {
+          "$ref": "../common.schema.json#/$defs/ContentHash"
+        }
+      }
+    },
+    "VenueStatusChanged": {
+      "type": "object",
+      "required": [
+        "place_id",
+        "status"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "place_id": {
+          "$ref": "../common.schema.json#/$defs/PlaceId"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "open",
+            "closed",
+            "unknown"
+          ]
+        },
+        "effective_date": {
+          "$ref": "../common.schema.json#/$defs/LocalDate"
+        }
+      }
+    },
+    "OutcomePromptIssued": {
+      "type": "object",
+      "required": [
+        "workspace_id",
+        "member_id",
+        "kind"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "workspace_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "member_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "first",
+            "reminder"
+          ]
+        }
+      }
+    },
+    "AttendanceReported": {
+      "type": "object",
+      "required": [
+        "workspace_id",
+        "report_id",
+        "member_id",
+        "answer"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "workspace_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "report_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "member_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "answer": {
+          "type": "string",
+          "enum": [
+            "yes",
+            "partly",
+            "no",
+            "prefer_not_to_say"
+          ]
+        },
+        "stops_joined": {
+          "type": "array",
+          "items": {
+            "$ref": "../common.schema.json#/$defs/ItemId"
+          }
+        },
+        "changed_stop_tried": {
+          "type": "string",
+          "enum": [
+            "yes",
+            "no",
+            "skip"
+          ]
+        },
+        "supersedes_report_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        }
+      }
+    },
+    "OutcomeReconciled": {
+      "type": "object",
+      "required": [
+        "workspace_id",
+        "status",
+        "partial",
+        "rule_version",
+        "local_outing_end_date"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "workspace_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "corroborated",
+            "disputed",
+            "singly_reported",
+            "unknown",
+            "pending",
+            "cancelled"
+          ]
+        },
+        "partial": {
+          "type": "boolean"
+        },
+        "rule_version": {
+          "type": "string"
+        },
+        "local_outing_end_date": {
+          "$ref": "../common.schema.json#/$defs/LocalDate"
+        },
+        "complete_correction_example": {
+          "type": "boolean"
+        }
+      }
+    },
+    "ContentReported": {
+      "type": "object",
+      "required": [
+        "case_id",
+        "target_type",
+        "target_id",
+        "exposes_personal"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "case_id": {
+          "type": "string"
+        },
+        "target_type": {
+          "type": "string",
+          "enum": [
+            "experience_version",
+            "correction",
+            "media"
+          ]
+        },
+        "target_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "exposes_personal": {
+          "type": "boolean"
+        }
+      }
+    },
+    "ModerationDecided": {
+      "type": "object",
+      "required": [
+        "case_id",
+        "action"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "case_id": {
+          "type": "string"
+        },
+        "action": {
+          "type": "string",
+          "enum": [
+            "hide",
+            "restore",
+            "edit",
+            "unpublish",
+            "revoke_links",
+            "block_user",
+            "remove_media",
+            "dismiss"
+          ]
+        }
+      }
+    },
+    "UserBlocked": {
+      "type": "object",
+      "required": [
+        "user_id",
+        "case_id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "user_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "case_id": {
+          "type": "string"
+        }
+      }
+    },
+    "KillSwitchChanged": {
+      "type": "object",
+      "required": [
+        "kill_switch_id",
+        "scope",
+        "target",
+        "enabled"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kill_switch_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "scope": {
+          "type": "string",
+          "enum": [
+            "agent_task",
+            "tool",
+            "public_link",
+            "job_kind"
+          ]
+        },
+        "target": {
+          "type": "string"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "remediation_verified": {
+          "type": "boolean"
+        }
+      }
+    },
+    "NotificationQueued": {
+      "type": "object",
+      "required": [
+        "notification_id",
+        "user_id",
+        "reason",
+        "channel"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "notification_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "user_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "reason": {
+          "type": "string",
+          "enum": [
+            "personal_invitation",
+            "material_change",
+            "outcome_request",
+            "research_reminder",
+            "system"
+          ]
+        },
+        "channel": {
+          "type": "string",
+          "enum": [
+            "in_product",
+            "email"
+          ]
+        },
+        "scheduled_for": {
+          "$ref": "../common.schema.json#/$defs/Timestamp"
+        }
+      }
+    },
+    "NotificationSent": {
+      "type": "object",
+      "required": [
+        "notification_id",
+        "provider_message_id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "notification_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "provider_message_id": {
+          "type": "string"
+        }
+      }
+    },
+    "NotificationOutcomeUnknown": {
+      "type": "object",
+      "required": [
+        "notification_id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "notification_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        }
+      }
+    },
+    "NotificationSuppressed": {
+      "type": "object",
+      "required": [
+        "notification_id",
+        "reason"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "notification_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "reason": {
+          "type": "string",
+          "enum": [
+            "duplicate",
+            "opted_out",
+            "membership_ended",
+            "cancelled_workspace",
+            "reminder_cap"
+          ]
+        }
+      }
+    },
+    "StudyRevisionFrozen": {
+      "type": "object",
+      "required": [
+        "study_id",
+        "study_revision"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "study_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "study_revision": {
+          "type": "integer"
+        }
+      }
+    },
+    "StudyAmended": {
+      "type": "object",
+      "required": [
+        "study_id",
+        "study_revision",
+        "amendment_id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "study_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "study_revision": {
+          "type": "integer"
+        },
+        "amendment_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        }
+      }
+    },
+    "GroupAssigned": {
+      "type": "object",
+      "required": [
+        "study_id",
+        "group_id",
+        "order"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "study_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "group_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "order": {
+          "type": "string",
+          "enum": [
+            "ordinary_then_assisted",
+            "assisted_then_ordinary"
+          ]
+        }
+      }
+    },
+    "OfferExposed": {
+      "type": "object",
+      "required": [
+        "study_id",
+        "group_id",
+        "offer_no",
+        "arm"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "study_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "group_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "offer_no": {
+          "type": "integer"
+        },
+        "arm": {
+          "type": "string",
+          "enum": [
+            "ordinary",
+            "assisted"
+          ]
+        },
+        "workspace_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        }
+      }
+    },
+    "InterventionLogged": {
+      "type": "object",
+      "required": [
+        "intervention_id",
+        "reason_code",
+        "actor_role"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "intervention_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "reason_code": {
+          "type": "string"
+        },
+        "actor_role": {
+          "type": "string"
+        },
+        "off_platform": {
+          "type": "boolean"
+        }
+      }
+    },
+    "EvidenceIngested": {
+      "type": "object",
+      "required": [
+        "evidence_id",
+        "type"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "evidence_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "type": {
+          "type": "string"
+        }
+      }
+    },
+    "EvidenceQuarantined": {
+      "type": "object",
+      "required": [
+        "evidence_id",
+        "reason"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "evidence_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "reason": {
+          "type": "string"
+        }
+      }
+    },
+    "EvidenceWithdrawn": {
+      "type": "object",
+      "required": [
+        "evidence_ids"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "evidence_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "../common.schema.json#/$defs/Uuid"
+          }
+        }
+      }
+    },
+    "CaseUpdated": {
+      "type": "object",
+      "required": [
+        "case_id",
+        "status"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "case_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "status": {
+          "type": "string"
+        }
+      }
+    },
+    "ReviewRecorded": {
+      "type": "object",
+      "required": [
+        "review_id",
+        "target_type",
+        "target_id",
+        "action",
+        "reviewer_id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "review_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "target_type": {
+          "type": "string",
+          "enum": [
+            "case",
+            "code",
+            "claim",
+            "brief",
+            "case_link"
+          ]
+        },
+        "target_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "action": {
+          "type": "string",
+          "enum": [
+            "accept",
+            "edit",
+            "split",
+            "merge",
+            "reject",
+            "request_follow_up",
+            "approve"
+          ]
+        },
+        "reviewer_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        }
+      }
+    },
+    "SnapshotFrozen": {
+      "type": "object",
+      "required": [
+        "snapshot_id",
+        "study_revision"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "snapshot_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "study_revision": {
+          "type": "integer"
+        }
+      }
+    },
+    "BriefStatusChanged": {
+      "type": "object",
+      "required": [
+        "brief_id",
+        "status"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "brief_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "draft",
+            "in_review",
+            "approved",
+            "flagged",
+            "retired"
+          ]
+        },
+        "complete": {
+          "type": "boolean"
+        }
+      }
+    },
+    "DecisionRecorded": {
+      "type": "object",
+      "required": [
+        "decision_id",
+        "snapshot_id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "decision_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "snapshot_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "supersedes_decision_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        }
+      }
+    },
+    "UsageRecorded": {
+      "type": "object",
+      "required": [
+        "operation_key",
+        "kind",
+        "quantity"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "operation_key": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "model_tokens",
+            "route_call",
+            "link_fetch",
+            "storage",
+            "email"
+          ]
+        },
+        "quantity": {
+          "type": "integer"
+        },
+        "workspace_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "run_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "cost": {
+          "$ref": "../common.schema.json#/$defs/Money"
+        }
+      }
+    }
+  }
+}

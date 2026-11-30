@@ -1,0 +1,341 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.isla.invalid/v0/common.schema.json",
+  "x-contract-version": "0.1.0",
+  "title": "Isla shared types",
+  "description": "Primitive shapes shared by the OpenAPI files, events, agent contracts and AG-UI contract. Conventions: ADR-012 (money, time, identifiers), ADR-015 (versioning).",
+  "$defs": {
+    "Uuid": {
+      "type": "string",
+      "format": "uuid",
+      "description": "UUIDv7 entity identifier (ADR-012). Never a capability."
+    },
+    "PlaceId": {
+      "type": "string",
+      "pattern": "^plc_[0-9a-z]{8,32}$",
+      "description": "Stable catalogue place ID used across comparison, itinerary and map link (R-39)."
+    },
+    "SourceStopId": {
+      "type": "string",
+      "pattern": "^ss_[0-9a-z]{8,32}$",
+      "description": "Stable source stop ID, constant across versions of an experience (R-71)."
+    },
+    "ItemId": {
+      "type": "string",
+      "pattern": "^itm_[0-9a-z]{8,32}$",
+      "description": "Stable itinerary item ID within a workspace, constant across moves."
+    },
+    "ContentHash": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "description": "SHA-256 digest of a canonical JSON serialisation; approvals bind to it (ADR-008, ADR-019)."
+    },
+    "RevisionNo": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Per-workspace revision number."
+    },
+    "Timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "description": "RFC 3339 instant with offset (stored as UTC)."
+    },
+    "LocalDate": {
+      "type": "string",
+      "format": "date"
+    },
+    "LocalTime": {
+      "type": "string",
+      "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+      "description": "Local wall-clock time HH:MM in the workspace timezone."
+    },
+    "TimeZone": {
+      "type": "string",
+      "description": "IANA timezone. Pilot: Asia/Kolkata.",
+      "examples": [
+        "Asia/Kolkata"
+      ]
+    },
+    "Currency": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$",
+      "description": "ISO 4217 code. Pilot: INR (Q-14)."
+    },
+    "Money": {
+      "type": "object",
+      "description": "Amount in major units as a decimal string with exactly two decimal places (ADR-012, NFR-24).",
+      "required": [
+        "amount",
+        "currency"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "amount": {
+          "type": "string",
+          "pattern": "^-?[0-9]{1,10}\\.[0-9]{2}$"
+        },
+        "currency": {
+          "$ref": "#/$defs/Currency"
+        }
+      }
+    },
+    "MoneyRange": {
+      "type": "object",
+      "description": "A cost range. Displayed minimum rounds down and maximum rounds up to the whole rupee (ADR-012). Unknown is explicit, never zero.",
+      "required": [
+        "unknown"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "min": {
+          "$ref": "#/$defs/Money"
+        },
+        "max": {
+          "$ref": "#/$defs/Money"
+        },
+        "unknown": {
+          "type": "boolean"
+        },
+        "may_increase": {
+          "type": "boolean",
+          "description": "True when an included fee is unknown (R-38)."
+        }
+      },
+      "if": {
+        "properties": {
+          "unknown": {
+            "const": false
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "min",
+          "max"
+        ]
+      }
+    },
+    "CostBasis": {
+      "type": "string",
+      "enum": [
+        "per_person",
+        "shared_total",
+        "per_group_fixed"
+      ],
+      "description": "How an estimate applies to the party (R-38)."
+    },
+    "Freshness": {
+      "type": "object",
+      "required": [
+        "source_type",
+        "retrieved_at"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "source_type": {
+          "type": "string",
+          "enum": [
+            "operator_visit",
+            "creator_report",
+            "venue_website",
+            "openstreetmap",
+            "routing_engine"
+          ]
+        },
+        "source_id": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "retrieved_at": {
+          "$ref": "#/$defs/Timestamp"
+        },
+        "attribution": {
+          "type": "string",
+          "description": "Required for OpenStreetMap-derived data (ADR-007)."
+        }
+      }
+    },
+    "Feasibility": {
+      "type": "object",
+      "required": [
+        "status",
+        "reasons",
+        "validator_version"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "feasible",
+            "provisional",
+            "blocked"
+          ]
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "code",
+              "message"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "closes_before_visit_ends",
+                  "opens_after_arrival",
+                  "hours_unknown",
+                  "route_exceeds_window",
+                  "route_unverified",
+                  "overlap",
+                  "buffer_too_short",
+                  "locked_item_moved",
+                  "hard_limit_exceeded",
+                  "hard_limit_uncertain",
+                  "cost_unknown",
+                  "venue_closed",
+                  "venue_status_unknown",
+                  "accessibility_unknown"
+                ]
+              },
+              "item_id": {
+                "$ref": "#/$defs/ItemId"
+              },
+              "minutes": {
+                "type": "integer",
+                "description": "Shortfall or excess, e.g. 40 for a 40-minute shortfall (R-34)."
+              },
+              "message": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "validator_version": {
+          "type": "string"
+        }
+      }
+    },
+    "FitLabel": {
+      "type": "string",
+      "enum": [
+        "fits_your_limit",
+        "may_exceed_your_limit",
+        "exceeds_your_limit",
+        "no_condition"
+      ],
+      "description": "Private fit label shown only to the member who set the condition (R-35, R-37). Never carries the limit value."
+    },
+    "ErrorCode": {
+      "type": "string",
+      "enum": [
+        "validation_failed",
+        "unauthenticated",
+        "permission_denied",
+        "not_found",
+        "unavailable",
+        "stale_revision",
+        "conflict",
+        "idempotency_key_reuse",
+        "invite_invalid",
+        "blocked_user",
+        "rate_limited",
+        "budget_exhausted",
+        "kill_switch_active",
+        "consent_required",
+        "adult_confirmation_required",
+        "provider_unavailable",
+        "internal"
+      ]
+    },
+    "Problem": {
+      "type": "object",
+      "description": "Error body (RFC 9457 problem details with Isla fields).",
+      "required": [
+        "type",
+        "title",
+        "status",
+        "code"
+      ],
+      "properties": {
+        "type": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "status": {
+          "type": "integer"
+        },
+        "detail": {
+          "type": "string"
+        },
+        "code": {
+          "$ref": "#/$defs/ErrorCode"
+        },
+        "request_id": {
+          "type": "string"
+        },
+        "latest_revision_no": {
+          "$ref": "#/$defs/RevisionNo"
+        },
+        "fields": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "field",
+              "message"
+            ],
+            "properties": {
+              "field": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "ActorType": {
+      "type": "string",
+      "enum": [
+        "human",
+        "planner",
+        "research_operator",
+        "system"
+      ],
+      "description": "PRD event-contract actor types (R-114)."
+    },
+    "FailureClass": {
+      "type": "string",
+      "enum": [
+        "transient",
+        "invalid_output",
+        "ambiguous_effect",
+        "stale_input",
+        "policy_denied",
+        "budget_exhausted",
+        "worker_crash",
+        "provider_unavailable",
+        "cancelled",
+        "internal"
+      ]
+    },
+    "DataClass": {
+      "type": "string",
+      "enum": [
+        "public",
+        "workspace",
+        "private_member",
+        "research_pseudonymous",
+        "operational"
+      ],
+      "description": "Classification of an artifact or payload (ADR-019)."
+    }
+  }
+}
