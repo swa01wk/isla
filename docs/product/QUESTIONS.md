@@ -4,21 +4,25 @@ Stage 1 intake · Source: [PRD v2.4](../sources/PRD-v2.4.md) · Requirements: [R
 
 Every gap or ambiguity in the PRD is a `Q-xx`; `A-xx` (same number) is the assumption the baseline builds on if nobody answers.
 
-**Update 2026-11-30.** Every question has been checked against the PRD. 20 are answered by the PRD and resolved below, with the PRD sections cited. 16 are decisions the PRD itself assigns to a named owner at a later checkpoint (Stage 2, study freeze or before enrollment); their assumption stands as the baseline default until then and none changes a Must's acceptance criteria. One (Q-19) is not a product question and the PRD cannot answer it.
+**Status 2026-11-30: all 37 questions resolved; no open questions.** 20 were answered from the PRD. The other 17 were answered by the product owner accepting the assumption, with the deferral the PRD names kept as a checkpoint. G1 passed on 2026-11-30 ([STATUS.md](../../plans/STATUS.md)).
 
-**What G1 still needs:** the product owner and tech lead confirm the PRD-derived answers and accept the deferrals by signing G1, and someone answers Q-19.
+Where an accepted answer leaves a vendor or mechanism to Stage 2 (Q-08, Q-32, Q-33, Q-35), the answer fixes the requirement and the specific choice is made in a Stage 2 ADR, with the product owner's approval for the expensive-to-reverse ones.
 
-## Open: needs an answer that the PRD cannot give
+## Open
 
-| ID | Question | Owner | Assumption |
+None.
+
+## Resolved by accepting the assumption (2026-11-30)
+
+| ID | Question | Accepted answer | Owner |
 |---|---|---|---|
-| Q-19 | Do you allow AI-assisted development (Cursor and Claude) on this product, and must privacy mode be on? PROCESS.md *AI tool hygiene* requires confirming this at intake. | Client | **A-19** Yes, with privacy mode on and only synthetic data in prompts, fixtures and screens. |
+| Q-19 | Do you allow AI-assisted development (Cursor and Claude) on this product, and must privacy mode be on? (PROCESS.md *AI tool hygiene*) | **A-19 accepted:** yes; privacy mode on; only synthetic data in prompts, fixtures and screens. | Product owner |
 
-## Deferred by the PRD to a named owner and checkpoint
+### Accepted with the checkpoint the PRD names
 
-The PRD names who decides these and when; none is a requirements gap. The assumption is the default the baseline uses until the owner decides. Signing G1 accepts the deferral, not the default.
+The PRD names who confirms these and when. The accepted answer is binding for the baseline; the owner confirms or revises it at the checkpoint, and any change after G1 goes through change control.
 
-| ID | Question | Where the PRD places the decision | Owner · checkpoint | Default until decided |
+| ID | Question | Where the PRD places the decision | Owner · checkpoint | Accepted answer |
 |---|---|---|---|---|
 | Q-08 | Venue data source (identity, hours, price band, travel time) and data rights | *Pilot setup before recruiting*: engineering lead confirms "venue data rights, sources"; *Service architecture*: Google Maps or Mapbox are candidates | Engineering lead · Stage 2 ADR, with your approval | **A-08** Operator-curated, verified Indiranagar catalogue plus a maps provider for travel time and outbound links. |
 | Q-11 | External notification channel(s) and quiet hours | *Notification policy* fixes the rules (opt-in, reason, dedupe, quiet hours) but not the channel; *Pilot setup*: research lead freezes "acceptable contact cadence" | Tech lead (channel) · Stage 2; research lead (quiet hours) · study freeze | **A-11** One opt-in channel (web push or email); quiet hours 21:00–09:00 IST. |
@@ -37,9 +41,9 @@ The PRD names who decides these and when; none is a requirements gap. The assump
 | Q-36 | Observation window for the travel approval metric | *Travel success metrics*: "predefined", no value | Deferred with the travel MVP (Q-01) | **A-36** Set at the travel intake. |
 | Q-37 | Applicable data-protection law and its obligations | The PRD names no law. Processing personal data of people in India falls under the Digital Personal Data Protection Act 2023; what it requires of this pilot is a legal reading | Client legal · Stage 2 SECURITY.md, reviewed before enrollment | **A-37** DPDP Act 2023: itemised English consent notice, named grievance contact, access, correction and erasure requests, approved transfer terms for the model provider. |
 
-## Resolved
+## Resolved from the PRD (2026-11-30)
 
-Answered from the PRD on 2026-11-30, pending confirmation at G1 sign-off. Requirements changed by an answer are listed.
+Answered from the PRD and confirmed by the product owner at G1. Requirements changed by an answer are listed.
 
 | ID | Question | Answer | PRD evidence | Changed |
 |---|---|---|---|---|

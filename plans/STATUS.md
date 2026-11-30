@@ -1,28 +1,28 @@
 # STATUS: Isla        Updated: 2026-11-30
-Current stage: Stage 1 — Requirements intake (ready for G1 sign-off) | Current milestone: none (pre-M0) | Next gate: G1 Requirements baseline on TBD (sign-off)
+Current stage: Stage 1 complete; next Stage 2 — Design | Current milestone: none (pre-M0) | Next gate: G2 Design review and screens on TBD
 
 ## Gates
 
 | Gate | Signed by | Status | Date |
 |---|---|---|---|
-| G1 Requirements baseline | Product owner, tech lead | Ready for sign-off — content criteria pass; awaiting signatures and Q-19 | |
+| G1 Requirements baseline | Product owner, tech lead | **Passed** — signed by the product owner and tech lead (repo owner @swa01wk) by instruction in the Stage 1 thread | 2026-11-30 |
 | G2 Design review and screens | Tech lead (design), product owner (screens) | Not started | |
 | G3 Milestone scope and dates | Product owner | Not started | |
 | G4 Milestone exit | Product owner (UAT), tech lead (checklist) | Not started | |
 | G5 Go-live | Product owner, production operator | Not started | |
 
-### G1 check (re-run 2026-11-30, after answering questions from the PRD)
+### G1 check (closed 2026-11-30)
 
-| Criterion | Result | Evidence / what remains |
+| Criterion | Result | Evidence |
 |---|---|---|
-| Personas, journeys, stories, value and defensibility hypotheses exist and the client has confirmed them | Pass on content; **needs product-owner confirmation** | Framing derived from the PRD with citations (Q-02, Q-03 resolved). Confirmation is the product owner's G1 signature. |
-| Every user-facing Must R-xx traces to a user story and its journey | Pass | 110 Musts, all traced; the 12 tracing to US-17–US-20 / J-09–J-10 now cite their PRD sources. |
-| Agent steps have a target maturity level, a verifier or owner, and a human approver for consequential actions | Pass | AS-01–AS-08 complete; levels and owners derived from the PRD (Q-04 resolved; AS-03 raised to L3). |
+| Personas, journeys, stories, value and defensibility hypotheses exist and the client has confirmed them | Pass | Derived from the PRD with citations (Q-02, Q-03); confirmed by the product owner at sign-off. |
+| Every user-facing Must R-xx traces to a user story and its journey | Pass | 110 Musts, all traced. |
+| Agent steps have a target maturity level, a verifier or owner, and a human approver for consequential actions | Pass | AS-01–AS-08 complete (Q-04). |
 | Every PRD section maps to at least one R-xx or is out of scope | Pass | Coverage table: 38 headings plus the preamble. |
 | Every Must has acceptance criteria | Pass | 186 Given/When/Then criteria across 136 R-xx; 30 NFR-xx each with one. |
-| The client has answered the questions or accepted the assumptions | **Needs sign-off + Q-19** | 20 answered from the PRD; 16 deferred by the PRD to a named owner and checkpoint (accepted by signing G1); Q-19 (AI-assisted development) open. See [QUESTIONS.md](../docs/product/QUESTIONS.md). |
+| The client has answered the questions or accepted the assumptions | Pass | All 37 resolved: 20 from the PRD, 17 by accepted assumption ([QUESTIONS.md](../docs/product/QUESTIONS.md)). |
 
-**To close G1:** answer Q-19; the product owner and tech lead sign, confirming the PRD-derived answers and the deferrals. Record each signature and date in the Gates table.
+REQUIREMENTS.md is baselined as v1.0; from here it changes only through change control.
 
 | Milestone | Scope | Status | Exit date |
 |---|---|---|---|
@@ -40,15 +40,18 @@ Feature milestones (M1–Mn) and hardening are defined in Stage 3 (plans/DELIVER
 
 ## Open questions and risks
 
-- **G1:** only Q-19 (AI-assisted development) is open; everything else is answered from the PRD or deferred by it.
-- **Deferred decisions with checkpoints** ([QUESTIONS.md](../docs/product/QUESTIONS.md#deferred-by-the-prd-to-a-named-owner-and-checkpoint)):
-  - **Stage 2, need your approval (expensive to reverse):** Q-08 venue data, Q-32 guest identity and sign-in, Q-33 model provider.
+- **No open questions.** Accepted answers with later checkpoints ([QUESTIONS.md](../docs/product/QUESTIONS.md#accepted-with-the-checkpoint-the-prd-names)):
+  - **Stage 2, need product-owner approval (expensive to reverse):** venue data source (Q-08), guest identity and sign-in (Q-32), model provider and residency (Q-33).
   - **Stage 2, tech lead decides with an ADR:** Q-11 channel, Q-15–Q-17, Q-21, Q-35.
-  - **Before enrollment or automated runs:** Q-28–Q-31, Q-34; Q-37 legal review.
-- **Pre-enrollment task (not G1):** two reviewers calibrate on the partial-outing worked example (Q-25).
+  - **Before enrollment or automated runs:** Q-28–Q-31 (retention, adult confirmation, contact cadence, named owners), Q-34 cost caps.
+- **Risk: legal review.** DPDP obligations (Q-37) are accepted as assumptions; a client legal review before enrollment is recommended.
+- **Risk: single signatory.** G1 was signed by the repo owner as product owner and tech lead. If a separate client product owner exists, add their confirmation here.
+- **Pre-enrollment task:** two reviewers calibrate on the partial-outing worked example (Q-25).
 - **Project setup.** The `main` ruleset (squash only, PR required, auto-delete head branches) is not verified from here.
 
 ## Recent decisions
+
+- 2026-11-30 · **G1 passed.** All 37 questions resolved (20 from the PRD, 17 by accepted assumption, including Q-19: AI-assisted development allowed with privacy mode and synthetic data only). REQUIREMENTS.md baselined as v1.0.
 
 - 2026-11-30 · Stage 1 questions answered from the PRD: 20 resolved, 16 deferred to PRD-named owners and checkpoints, 1 open (Q-19). Changes: R-17, R-42 → Must; R-28, R-29, R-46, R-48, R-55, R-64, R-68 updated; AS-03 → L3; research tooling release → Pilot. Totals now 110 Must, 9 Should, 3 Could, 14 Won't.
 

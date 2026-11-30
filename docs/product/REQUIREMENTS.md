@@ -1,7 +1,7 @@
 # Requirements: Isla
 
-Baseline: **candidate for G1 sign-off** · Source: [PRD v2.4](../sources/PRD-v2.4.md) (30 Nov 2026) · Stage 1, 2026-11-30
-Open questions and the assumptions this baseline builds on: [QUESTIONS.md](QUESTIONS.md). Status and gate sign-off: [plans/STATUS.md](../../plans/STATUS.md).
+Baseline: **v1.0, baselined at G1 on 2026-11-30**; changes only through change control (docs/PROCESS.md) · Source: [PRD v2.4](../sources/PRD-v2.4.md) (30 Nov 2026) · Stage 1, 2026-11-30
+Answered questions and accepted assumptions: [QUESTIONS.md](QUESTIONS.md). Status and gate sign-off: [plans/STATUS.md](../../plans/STATUS.md).
 
 ## How to read this document
 
