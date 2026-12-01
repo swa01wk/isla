@@ -63,33 +63,27 @@ def fname(key):
     return F(key) if key in inv else V(key)
 
 
+def _short(v, n=70):
+    v = md_plain(v)
+    return v if len(v) <= n else v[:n - 1].rstrip() + "…"
+
+
 def note_text(sid):
+    """Compact note under a screen: steps, stories, gate, R-xx, problem, moat, states to come."""
     i, pr, st = inv[sid], purpose[sid], states[sid]
-    stp = [s for s in steps if sid in s["screens"]]
-    steps_txt = "; ".join(f'{s["id"]} {md_plain(s["text"])}' + (f' ({s["agent"]})' if s["agent"] != "—" else "") for s in stp) or "No journey step: supports the journey (see map)"
+    ids = [s["id"] + (f' ({s["agent"]})' if s["agent"] != "—" else "") for s in steps if sid in s["screens"]]
     kpi, _, moat = md_plain(pr["kpi"]).partition("·")
+    sts = [f"{k}: {_short(v)}" for k, v in (("Empty", st["empty"]), ("Loading", st["loading"]), ("Error", st["error"]),
+                                            ("Offline", st["offline"]), ("Agent run", st["agent"])) if v not in ("—", "Shared")]
     return "\n".join([
         f"{sid} · {md_plain(i['name'])}",
-        f"Steps: {steps_txt}",
-        f"Stories: {i['stories']}",
-        f"Approval or gate: {md_plain(pr['gate'])}",
-        f"R-xx: {pr['r']}",
+        f"Steps: {', '.join(ids) or 'none (supports the journey)'} · Stories: {i['stories']}",
         f"Solves: {md_plain(pr['problem'])}",
+        f"Gate: {md_plain(pr['gate'])}",
+        f"R-xx: {pr['r']}",
         f"Moat: {moat.strip() or 'none'} · KPI: {kpi.strip() or '—'}",
-        "States to come: " + " | ".join(f"{k.capitalize()}: {md_plain(v)}" for k, v in
-                                       (("empty", st["empty"]), ("loading", st["loading"]), ("error", st["error"]),
-                                        ("offline", st["offline"]), ("agent run", st["agent"])) if v != "—"),
+        "States to come: " + ("; ".join(sts) or "shared patterns only"),
     ])
-
-
-def ref_board(sid, page):
-    title = md_plain(inv[sid]["name"])
-    root = (f'<div style="width:360px;height:200px;background:{T["surface"]};border:2px dashed {T["border_strong"]};border-radius:16px;'
-            f'font-family:{BODY_FONT};color:{T["ink"]};padding:20px;display:flex;flex-direction:column;gap:8px;justify-content:center">'
-            f'<p style="margin:0;font-size:12px;font-weight:600;color:{T["subtle"]};letter-spacing:.04em;text-transform:uppercase">Same screen, drawn on the {page} page</p>'
-            f'<p style="margin:0;font-family:{HEAD_FONT};font-size:20px;line-height:26px;font-weight:700">{sid} {esc(title)}</p>'
-            f'<a href="{F(sid)}" style="display:inline-flex;align-items:center;gap:6px;color:{T["primary"]};font-weight:600;font-size:16px">Open {sid}{icon("chev", 16, T["primary"])}</a></div>')
-    return artboard(f"{sid} (reference)", root, 360, 200)
 
 
 def measure(proj, files):
@@ -125,6 +119,7 @@ def fit(hgt):
 
 
 def build():
+    import journeys
     proj = OUT / "project"
     proj.mkdir(parents=True, exist_ok=True)
     for old in proj.glob("*.dc.html"):
@@ -137,80 +132,96 @@ def build():
         order.append(key)
         frames.append((key, w))
 
-    put("Main.dc.html", artboard("Journey map", overview.map_page(), 1440, 5000),
-        {"x": 0, "y": 0, "w": 1440, "h": 5000, "page": "map", "expand": "fill", "is_interactive": True, "title": "Journeys → steps → stories → screens"}, 1440)
-    put("What-it-solves.dc.html", artboard("What it solves", overview.solves_page(), 1440, 5200),
-        {"x": 0, "y": 0, "w": 1440, "h": 5200, "page": "solves", "expand": "fill", "is_interactive": True, "title": "What it solves"}, 1440)
+    def file_for(device):
+        return lambda sid: fname(sid) if device == "mobile" else (fname(sid) if is_staff(sid) else desktop.D(fname(sid)))
 
-    layout = []  # (page, key, kind) kinds: phone, staff, ref, desk
-    for pid, pname, ptitle, entries in PAGES:
-        for e in entries:
-            if e[0] == "ref":
-                key = f"ref-{pid}-{e[1]}.dc.html"
-                put(key, ref_board(e[1], e[2]), {"x": 0, "y": 0, "w": 360, "h": 200, "page": pid, "is_interactive": True, "title": f"{e[1]} → {e[2]} page"}, 360)
-                layout.append((pid, key, "ref", e[1]))
+    pages = [{"id": "start", "name": "Start here"}]
+    brief_file = lambda jid, device: f"Brief-{device}-{jid}.dc.html"
+    put("Main.dc.html", artboard("Start here", journeys.start_page(brief_file), 1280, 1400),
+        {"x": 0, "y": 0, "w": 1280, "h": 1400, "page": "start", "expand": "fill", "is_interactive": True, "title": "Start here"}, 1280)
+
+    layout = {}
+    for device in ("mobile", "desktop"):
+        for j in journeys.J:
+            jid, name = j[0], j[1]
+            keys = list(j[7]) if device == "mobile" else list(j[7]) + list(j[8])
+            if not keys:
                 continue
-            k = e[1]
-            title, fn, hgt = REG[k]
-            staff = is_staff(k)
-            w = 1280 if staff else 360
-            CAP.clear()
-            put(fname(k), artboard(f"{k[:4]} {title}", fn(), w, hgt),
-                {"x": 0, "y": 0, "w": w, "h": hgt, "page": pid, "is_interactive": True, "title": f"{k[:4]} {title}", **({"expand": "fill"} if staff else {})}, w)
-            layout.append((pid, fname(k), "staff" if staff else "phone", k))
-            if not staff:
-                dk = desktop.D(fname(k))
-                put(dk, artboard(f"{k[:4]} {title} · desktop", desktop.desktop(k), 1280, 900),
-                    {"x": 0, "y": 0, "w": 1280, "h": 900, "page": pid, "expand": "fill", "is_interactive": True, "title": f"{k[:4]} {title} · desktop"}, 1280)
-                layout.append((pid, dk, "desk", k))
+            pid = f"{device[0]}-{jid.lower().replace('-', '')}"
+            pages.append({"id": pid, "name": f"{'Mobile' if device == 'mobile' else 'Desktop'} · {jid} {name}"})
+            bw = 720 if device == "mobile" else 1280
+            bf = brief_file(jid, device)
+            put(bf, artboard(f"{jid} brief ({device})", journeys.brief(j, device, steps, inv, file_for(device), bw), bw, 1100),
+                {"x": 0, "y": 0, "w": bw, "h": 1100, "page": pid, "is_interactive": True, "title": f"{jid} · what it solves"}, bw)
+            items = [(bf, None)]
+            for k in keys:
+                title, fn, hgt = REG[k]
+                CAP.clear()
+                if device == "mobile":
+                    put(fname(k), artboard(f"{k[:4]} {title}", fn(), 360, hgt),
+                        {"x": 0, "y": 0, "w": 360, "h": hgt, "page": pid, "is_interactive": True, "title": f"{k[:4]} {title}"}, 360)
+                    items.append((fname(k), k))
+                elif is_staff(k):
+                    put(fname(k), artboard(f"{k[:4]} {title}", fn(), 1280, hgt),
+                        {"x": 0, "y": 0, "w": 1280, "h": hgt, "page": pid, "expand": "fill", "is_interactive": True, "title": f"{k[:4]} {title}"}, 1280)
+                    items.append((fname(k), k))
+                else:
+                    dk = desktop.D(fname(k))
+                    put(dk, artboard(f"{k[:4]} {title} · desktop", desktop.desktop(k), 1280, 900),
+                        {"x": 0, "y": 0, "w": 1280, "h": 900, "page": pid, "expand": "fill", "is_interactive": True, "title": f"{k[:4]} {title} · desktop"}, 1280)
+                    items.append((dk, k))
+            layout[pid] = (device, jid, name, items)
+
+    put("Journey-map.dc.html", artboard("Journey map", overview.map_page(), 1440, 5000),
+        {"x": 0, "y": 0, "w": 1440, "h": 5000, "page": "ref-map", "expand": "fill", "is_interactive": True, "title": "Journeys → steps → stories → screens"}, 1440)
+    put("What-it-solves.dc.html", artboard("What it solves", overview.solves_page(), 1440, 5200),
+        {"x": 0, "y": 0, "w": 1440, "h": 5200, "page": "ref-solves", "expand": "fill", "is_interactive": True, "title": "What it solves"}, 1440)
+    pages += [{"id": "ref-map", "name": "Reference · journey map"}, {"id": "ref-solves", "name": "Reference · what it solves"}]
 
     heights = measure(proj, frames)
     for key, w in frames:
-        if key in heights and not key.startswith("ref-"):
+        if key in heights:
             boards[key]["h"] = fit(heights[key])
             f = proj / key
             f.write_text(re.sub(r'"\$preview": \{"width": (\d+), "height": \d+\}', lambda m: f'"$preview": {{"width": {m.group(1)}, "height": {boards[key]["h"]}}}',
                                 f.read_text(encoding="utf-8")), encoding="utf-8")
 
-    # place frames: row 1 phones/staff/refs in step order with notes under them; then desktop frames, 3 per row
-    for pid, pname, ptitle, entries in PAGES:
-        items = [l for l in layout if l[0] == pid]
-        x, top_h = 0, 0
-        for _, key, kind, k in items:
-            if kind == "desk":
-                continue
-            b = boards[key]
-            b["x"], b["y"] = x, 0
-            if kind != "ref":
-                ntext = note_text(k) if k in inv else VARIANT_NOTE[k]
-                notes[f"n-{pid}-{k}".replace(".", "-")] = {"x": x, "y": b["h"] + 48, "text": ntext, "page": pid,
-                                                           "w": max(360, min(b["w"], 640)), "size": "s", "fill": "gray" if k in inv else "blue"}
-            top_h = max(top_h, b["h"])
-            x += b["w"] + 80
-        row1_w = x - 80
-        notes[f"t-{pid}"] = {"x": 0, "y": -300, "text": ptitle, "kind": "title1", "page": pid, "maxW": max(1200, row1_w)}
-        jsteps = [s for s in steps if s["id"].startswith(ptitle[:4] + ".")]
-        notes[f"s-{pid}"] = {"x": -520, "y": 0, "page": pid, "w": 440, "size": "s", "fill": "orange",
-                             "text": "Step order on this page\n" + "\n".join(f'{s["id"]} → {", ".join(s["screens"])}  {md_plain(s["text"])}' for s in jsteps)
-                             + "\n\nTop row: phone (360 px). Below: the same screens in a desktop browser (1280 px). Play: open the first screen and click through; desktop screens link to desktop screens."}
-        desks = [l for l in items if l[2] == "desk"]
-        if desks:
-            y = top_h + 48 + 720 + 300
-            notes[f"d-{pid}"] = {"x": 0, "y": y - 300, "text": f"{ptitle[:4]} · desktop browser (1280 px)", "kind": "title1", "page": pid, "maxW": 4000}
-            for i in range(0, len(desks), 3):
+    def note_for(k, x, y, w, pid):
+        if k is None:
+            return
+        text = note_text(k) if k in inv else VARIANT_NOTE[k]
+        notes[f"n-{pid}-{k}".replace(".", "-")] = {"x": x, "y": y, "text": text, "page": pid, "w": w, "size": "s", "fill": "gray" if k in inv else "blue"}
+
+    for pid, (device, jid, name, items) in layout.items():
+        label = f"{'Mobile' if device == 'mobile' else 'Desktop'} · {jid} {name}"
+        if device == "mobile":
+            x = 0
+            for key, k in items:
+                b = boards[key]
+                b["x"], b["y"] = x, 0
+                note_for(k, x, b["h"] + 48, 360, pid)
+                x += b["w"] + (120 if k is None else 80)
+            notes[f"t-{pid}"] = {"x": 0, "y": -300, "text": label, "kind": "title1", "page": pid, "maxW": max(1400, x - 80)}
+        else:
+            bb = boards[items[0][0]]
+            bb["x"], bb["y"] = 0, 0
+            y = bb["h"] + 200
+            rest = items[1:]
+            for i in range(0, len(rest), 3):
                 rowh = 0
-                for j, (_, key, _, _) in enumerate(desks[i:i + 3]):
+                for c, (key, k) in enumerate(rest[i:i + 3]):
                     b = boards[key]
-                    b["x"], b["y"] = j * 1360, y
+                    b["x"], b["y"] = c * 1360, y
+                    note_for(k, c * 1360, y + b["h"] + 48, 640, pid)
                     rowh = max(rowh, b["h"])
-                y += rowh + 160
-    notes["t-map"] = {"x": 0, "y": -300, "text": "Isla screens v1 · journey map", "kind": "title1", "page": "map", "maxW": 1440}
-    notes["t-solves"] = {"x": 0, "y": -300, "text": "What it solves: problems → screens → KPIs, and the moat", "kind": "title1", "page": "solves", "maxW": 1440}
+                y += rowh + 48 + 520 + 160
+            notes[f"t-{pid}"] = {"x": 0, "y": -300, "text": label, "kind": "title1", "page": pid, "maxW": 4000}
+    notes["t-ref-map"] = {"x": 0, "y": -300, "text": "Reference · journey map (full table)", "kind": "title1", "page": "ref-map", "maxW": 1440}
+    notes["t-ref-solves"] = {"x": 0, "y": -300, "text": "Reference · what it solves (full table)", "kind": "title1", "page": "ref-solves", "maxW": 1440}
     canvas = {
         "v": 3, "createdOnFiles": {"v": 1, "at": "2026-12-01T17:45:00Z"}, "title": "Isla screens v1",
-        "launch": {"view": "canvas", "page": "map"},
-        "pages": [{"id": "map", "name": "Journey map"}, {"id": "solves", "name": "What it solves"}] + [{"id": pid, "name": pname} for pid, pname, _, _ in PAGES],
-        "boards": boards, "order": order, "notes": notes, "designSystems": [],
+        "launch": {"view": "canvas", "page": "start"},
+        "pages": pages, "boards": boards, "order": order, "notes": notes, "designSystems": [],
     }
     (proj / "canvas.json").write_text(json.dumps(canvas, ensure_ascii=False, indent=1), encoding="utf-8")
     return order, heights
