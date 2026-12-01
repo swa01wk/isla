@@ -1,0 +1,230 @@
+# CR-01 impact analysis: chat space and Companion conversation
+
+2026-12-02 · Tech lead · Status: **awaiting product-owner approval** (PROCESS.md, *Change control* step 3). No baselined doc (REQUIREMENTS, ARCHITECTURE, AGENT_ARCHITECTURE, UI_DESIGN) changes until it is approved. Source: [CR-01](../../docs/sources/CR-01-chat-and-companion.md).
+
+## Summary
+
+The pilot gains three things:
+1. **A group chat in every plan** for the host and all guests.
+2. **A private Companion chat** for each person.
+3. **Solo planning** of a local outing with the Companion.
+
+WhatsApp keeps one job: carrying the invite link.
+
+The goal is retention: the group's planning conversation and the Companion live in Isla, not only the decision points. The PRD already describes most of this for its Trip Workspace (see *What the PRD already says*), so the change brings PRD content forward into the pilot rather than inventing a new product.
+
+| Area | Impact |
+|---|---|
+| Requirements | 8 changed (X-09, X-13, NFR-08, NFR-12, R-44, R-83, R-84, US-03), 13 new (proposed R-137–R-149), 2 new NFRs, 3 new agent steps, 1 new journey, 5 new stories, 1 diagnostic KPI |
+| Screens | 4 new (S-48–S-51, each mobile and desktop), 12 revised; J-02, J-03, J-05 and J-09 approval waits for the revision |
+| ADRs | 10 amended, 1 new (ADR-036 messaging), 1 decision for the product owner (build on our stack or use a chat vendor) |
+| Contracts | OpenAPI, AG-UI events and components, domain and analytics events, DB schema, agent tools |
+| Specs, tests, dates | None exist yet (Stage 3 not started), so no rework; Stage 3 plans the larger scope |
+| Effort | About +6 to +9 engineer-weeks to the pilot build; about 2–3 days to update Stage 1–2 docs and screens (estimate, before Stage 3 sizing) |
+
+## What the PRD already says
+
+| PRD section | Says | Baseline today |
+|---|---|---|
+| *Screens…*, Trip Workspace on mobile | Tabs "Plan, Map, **Chat**, Group and More" | Chat tab left out of the pilot (UI_DESIGN.md, *Navigation model*) |
+| *Screens…*, Trip Workspace on desktop | "Companion conversation sits alongside a dynamic itinerary, map…"; "Chat and direct edits reference the same…" | Companion only in panels (ADR-008) |
+| PRD·T11 | "Accept chat instructions, direct manipulation and a keyboard equivalent" | Direct manipulation and keyboard only (R-59) |
+| *Canonical travel entities*, Collaboration and conversation | Conversation, Message, Attachment; "scope conversation retrieval to its authorized context" | Not modelled |
+| *Service architecture*, Conversation and orchestration | "Stream messages and typed components" | Typed components only; `TEXT_MESSAGE_*` reserved, `MESSAGES_SNAPSHOT` not emitted |
+| *MVP decision*; PRD·P03 | The organizer shares in WhatsApp; "the existing chat can remain the distribution channel" | X-09: the group's chat stays the channel |
+
+So the CR changes a pilot-scope decision. The new requirements below trace to these PRD sections and to CR-01.
+
+## Scope
+
+**In:**
+- One group chat per plan: the host and every current member.
+- One private Companion chat per member per plan.
+- The Companion answers in the group chat when @mentioned.
+- Solo planning: one person and the Companion build a local outing, and can invite people later.
+- In-product unread indicators.
+- Reporting and moderating messages.
+- Retention and erasure of messages.
+- Usage caps on Companion replies.
+
+**Out, unless decided otherwise (see the open questions):**
+- 1:1 messages between the host and one guest (Q-38).
+- Photos, files and voice (Q-39; X-07 already excludes voice).
+- WhatsApp integration: X-09 stays for integrations.
+- Reading anyone's external chats (X-13 stays).
+- Travel planning (X-01).
+
+## Requirements
+
+### Changed
+
+| ID | Today | Proposed |
+|---|---|---|
+| X-09 | WhatsApp, calendar and contact integrations are out; "the group's chat stays the distribution channel" | Integrations stay out. WhatsApp and other chats carry the invite link; **the plan's conversation happens in Isla** (CR-01) |
+| X-13, NFR-12 | No "reading chats" | No reading of **external** chats (WhatsApp etc.). In-app messages are read only by the plan's members, by the Companion when addressed (R-142, R-143) and by an operator for a reported message (R-146); never for scoring, research or training (R-148) |
+| NFR-08 | Private conditions never appear in group views, other members' API responses, analytics, logs or provider queries | Adds: **the group chat**, Companion replies in the group chat, and message notifications |
+| R-44 | Typed Companion output and bound actions | Adds: Companion text replies are information only; every action stays a typed card with a bound, confirmed action, including in chat |
+| R-83, R-84 | In-product first; external only with opt-in; hygiene | Adds: chat unread counts in product; at most one opt-in email digest of unread messages a day, never during quiet hours (Q-42) |
+| US-03 | "settle the one blocking stop in our chat" | "…in the plan's chat or our own group chat" |
+
+Journeys J-02, J-03 and J-05 gain optional chat steps:
+- **J-02:** discuss in the group chat; ask the Companion privately; @mention the Companion to start a proposal.
+- **J-03:** coordinate on the day in the plan's chat.
+- **J-05:** describe the idea to the Companion in conversation.
+
+KPI-05 keeps its definition. Its note changes: the Isla arm now includes in-app chat, and the comparison is still Isla against the group's ordinary chat.
+
+### New (proposed IDs; assigned on approval)
+
+| ID | Requirement | Priority | Acceptance (short) | Trace |
+|---|---|---|---|---|
+| R-137 | **Group chat per plan.** Each plan has one conversation for its current members. Messages appear in order with author and time. A member can edit or delete their own message (shown as edited or deleted) | Must | Given 3 members, when one posts, then the others see it with author and time | CR-01; *Screens…* (Chat tab); *Collaboration and conversation* |
+| R-138 | **Chat access follows membership.** Only current members read or post. A removed or leaving member loses access at once, including on open screens. A revoked invite grants no chat access | Must | Given a removed member's open chat, when they post, then the server rejects it | CR-01; NFR-05, NFR-06 |
+| R-139 | **Plan events in the chat.** Joins, proposals, agreed revisions and closing appear as system messages linking to the plan. Private conditions never appear | Must | Given revision 2 is agreed, then the chat shows "Agreed: revision 2" with a link | CR-01; R-29 |
+| R-140 | **Private Companion chat.** Each member has a private conversation with the Companion in each plan, visible only to that member. The member can ask about the plan and state limits in their own words; a limit becomes a private condition only after the member confirms it (R-28) | Must | Given a guest types "under 400 for coffee", when the Companion suggests a ₹400 limit, then nothing is saved until the guest confirms | CR-01; R-28, R-29 |
+| R-141 | **Private stays private.** Nothing from a private Companion chat reaches the group chat, other members, notifications, analytics or provider queries, except a confirmed condition, which is shown to the group only as "a condition on this stop" (R-46) | Must | Given a seeded ₹620 ceiling stated in a private chat, then no group surface, API response for another member, log or analytics event contains it | CR-01; NFR-08 |
+| R-142 | **Companion in the group chat.** When @mentioned, the Companion replies in the group chat. It can explain the plan, answer questions and start a proposal (AS-01), whose result appears as a proposal card. It never reveals or hints at anyone's private condition, never commits a revision, and never answers for a member | Must | Given "@Isla can we do something cheaper than Roastery Lane?", then the reply links a proposal card and the plan is unchanged until the agreement rule is met | CR-01; *Screens…* (Companion conversation); R-44, R-48, R-49 |
+| R-143 | **What the Companion reads.** In the group chat it reads the plan and the recent messages since its last reply (bound set by Q-40), only when mentioned. It never reads another member's private chat | Must | Given a mention, then the context envelope holds only the plan and the bounded recent group messages | CR-01; *Collaboration and conversation* ("scope conversation retrieval"); ADR-017 |
+| R-144 | **Solo planning.** A signed-in person can start a plan alone by describing it to the Companion. The Companion drafts stops from the conversation (as AS-03); the person confirms them; the plan is theirs and can be shared later with an invite | Must | Given a solo conversation, when the person confirms the draft stops, then a plan they own exists with revision 1 and no members | CR-01; R-42, R-77 |
+| R-145 | **Unread and notifications.** Unread counts show on the plan and in the inbox (S-30). External notification of chat is opt-in only, a digest at most once a day outside quiet hours. Mentions of a member are flagged in product | Should | Given 12 unread messages and email opt-in, then at most one digest is sent that day | CR-01; R-83, R-84 |
+| R-146 | **Report a message.** Any member can report a message. The operator sees the reported message, its author and time, and nothing else from the chat. Messages exposing personal details are hidden pending triage | Must | Given a reported message, when the operator opens the case, then no other message of that chat is visible | CR-01; R-79–R-81 |
+| R-147 | **Message retention and erasure.** Messages are kept while the plan is open and for a fixed period after it closes (Q-41), then deleted. Account erasure removes a person's messages, shown as "Message removed" | Must | Given erasure of a member, then their messages are replaced by "Message removed" in every view | CR-01; NFR-28; ADR-021 |
+| R-148 | **Messages are not research data.** Message content never enters the research pipeline, analytics, model training or reviewer views. Only content-free counts (messages per plan, mentions, private-chat use) are measured | Must | Given the consent filter and analytics, then no event or snapshot holds message text | CR-01; NFR-12; ADR-010, ADR-011 |
+| R-149 | **Conversation usage caps.** Companion replies count against usage and cost caps per plan and per person per day (Q-43). At the cap the Companion says so, and human chat continues | Must | Given the cap is reached, then the Companion stops with a message and members can still post | CR-01; R-120–R-122; NFR-17 |
+
+### New NFRs (proposed)
+
+| ID | Requirement | Acceptance |
+|---|---|---|
+| NFR-31 | **Chat delivery.** A message reaches the other online members within 2 s at p95 on the A-16 profile; a lost connection shows "Reconnecting…" and catches up in order with no duplicates | Given two members online, then delivery p95 ≤ 2 s; after a reconnect, no message is lost or doubled |
+| NFR-32 | **Chat without the model.** When the model or the Companion is unavailable or switched off, the group chat and private notes still work; the Companion shows "Isla can't reply right now" | Given the model provider is down, then members can still post and read |
+
+NFR-18 already covers injection. Messages are now an extra untrusted input to it.
+
+## Journeys, stories and agent steps
+
+**J-11 (new): Solo planner builds a local outing with the Companion.**
+- **Who:** P-03, planning alone (Q-44).
+- **Trigger:** **Plan an outing** from Explore or My plans.
+- **Steps:** describe the idea in the Companion chat → draft stops (AS-11) → confirm → plan revision 1 → optionally invite people, which turns it into a group plan (J-02).
+- **Outcome:** a plan the person owns.
+
+| ID | Persona | Story | Journey |
+|---|---|---|---|
+| US-21 | P-03, P-04 | As a member, I want to talk about the plan with everyone in one place next to the stops, so we don't lose decisions in a long group chat | J-02, J-03 |
+| US-22 | P-04 | As a guest, I want to ask the Companion privately and say my limit in my own words, without the group seeing it | J-02 |
+| US-23 | P-03 | As an organizer, I want to @mention the Companion in the group chat to get options everyone can see | J-02 |
+| US-24 | P-03 | As someone planning alone, I want to build an outing by talking it through with the Companion | J-11 |
+| US-25 | P-04, P-09 | As a member, I want to report a message that exposes or abuses me, so it is hidden quickly | J-09 |
+
+| ID | Step | Agent | Level | Allowed | Excluded |
+|---|---|---|---|---|---|
+| AS-09 | J-02: private Companion chat | Isla Companion | L3 | Read the plan, the venue catalogue and this member's own private conditions; suggest a condition for the member to confirm; start AS-01 for this member | Posting to the group; reading other members' conditions or private chats; saving anything unconfirmed |
+| AS-10 | J-02, J-03: Companion @mentioned in the group chat | Isla Companion | L3 | Read the plan and the bounded recent group messages; reply in the group; start AS-01 or AS-02 | Any private condition (only "a condition on this stop"); commits; answering for a member |
+| AS-11 | J-11: solo planning conversation | Isla Companion (Concierge + Scout, pilot links only) | L3 | Draft stops from the conversation into the person's new plan | Same exclusions as AS-03 |
+
+Verifiers stay as today: the deterministic validator for proposals, and the member for their own confirmations. New eval cases:
+- Leaking a private condition into the group (release-blocking, KPI-11).
+- Injection through a message (NFR-18).
+- Answering for a member (R-49).
+
+## KPIs and moats
+
+- **KPI-15 (new, diagnostic, no target).** Conversation engagement:
+  - share of active plans where at least 2 human members post;
+  - Companion conversations per active plan;
+  - share of proposals started from chat;
+  - private Companion chat use.
+
+  It is measured from content-free events only (R-148).
+- **D-01 and D-02 are unchanged.** Chat is a means to them. Retention is still judged by KPI-06, KPI-07 and KPI-08, not by message volume.
+- **Study:** both arms still run, and the control arm keeps its ordinary chat. Organizer-minute questions (R-93) should say whether time spent in Isla's chat counts. Proposed: it counts (Q-45).
+
+## Screens
+
+**New**, drawn for mobile and desktop:
+
+| ID | Screen | Notes |
+|---|---|---|
+| S-48 | Group chat | Mobile: the *Chat* tab (Plan, Map, Chat, Group, More, as the PRD lists). Desktop: a panel beside the plan. Plan cards inline; @Isla; report a message |
+| S-49 | Companion private chat | "Only you see this" frame; run panel; suggested condition to confirm; proposal cards |
+| S-50 | Plan an outing (solo start) | Conversation that drafts stops, then confirm (reuses S-29 for checking) |
+| S-51 | Report a message | Reasons and confirmation; extends S-04's pattern |
+
+**Revised:**
+- **S-10 Plan:** a Chat tab, unread count, and the desktop chat panel.
+- **S-15 I'd go if…:** a link to say it to the Companion privately instead.
+- **S-16 Proposal:** can start from a chat mention; the source is shown.
+- **S-18 Group:** a mention action.
+- **S-22 Day view:** the chat is reachable on the day; offline means read-only cached messages.
+- **S-28 Plan the next one:** conversation entry.
+- **S-30 Inbox:** chat unread and mentions.
+- **S-31 Privacy:** chat retention and what the Companion reads.
+- **S-32 Notifications:** a chat digest option.
+- **S-33 My plans:** **Plan an outing** and unread badges.
+- **S-34 Moderation:** reported messages.
+- **S-35 Controls:** kill switches for chat and for Companion replies.
+
+**Approvals:** J-01, J-04, J-10 and J-08 are unaffected and can be approved now. J-02, J-03, J-05 and J-09 wait for the revised screens.
+
+## Architecture, ADRs and contracts
+
+| Item | Change |
+|---|---|
+| **ADR-036 (new) Messaging on the existing stack** | Messages stored in PostgreSQL (`core` schema), fanned out over the existing SSE streams (ADR-008), outbox for system messages (ADR-001); no broker or chat vendor. **Needs the product owner's choice: build in, or a hosted chat vendor (Q-46).** |
+| ADR-008 SSE, AG-UI, approval binding | Enable `TEXT_MESSAGE_*` for Companion replies and `MESSAGES_SNAPSHOT` for chat history; approvals stay bound to cards |
+| ADR-009 Notifications | Chat digest email, opt-in, at most daily |
+| ADR-010 Research separation | Message content excluded from the consent filter entirely (R-148) |
+| ADR-011 Analytics | Content-free chat events for KPI-15 |
+| ADR-016 Tool gateway | Scoped `read_group_messages` (bounded, mention-only) and `read_own_private_chat` tools |
+| ADR-017 Context and memory | Conversation context per thread; no cross-thread memory; private-chat memory scoped to the member and plan |
+| ADR-018, ADR-022 Budgets | Per-reply budget; caps per plan and per person per day (Q-43) |
+| ADR-021 Retention | Message retention and erasure schedule (Q-41) |
+| ADR-033 Web client | Chat views, virtualised message list, reconnect and catch-up |
+| ARCHITECTURE.md | Context diagram: WhatsApp still carries links; new messaging module |
+| AGENT_ARCHITECTURE.md | Conversation sessions; AS-09 to AS-11; eval cases above |
+| SECURITY.md | Threats: abuse in chat, injection through messages, a removed member's stale screen, operator over-reach on reports |
+| PRIVACY_NOTICE.md | Chat data, who reads it, retention, erasure |
+| OBSERVABILITY.md | Delivery latency (NFR-31); KPI-15 |
+| Contracts | `openapi.yaml` (conversations, messages, read state, reports); `agui` events and components (chat cards); `events` (domain `message_posted`, analytics content-free); `db/schema.sql` (conversation, message, read_state, message_report); `agent-tools` (the two read tools) |
+
+## Specs, tests and dates
+
+No specs, test plans or milestone dates exist yet (Stage 3 has not started), so nothing is reworked. Stage 3 sizes the larger scope.
+
+**Rough build estimate, for planning only:**
+
+| Work | Engineer-weeks |
+|---|---|
+| Messaging: store, delivery, read state, edit and delete, report, retention | 2–3 |
+| Private and group Companion conversation: harness, context scoping, caps, evals including leak and injection | 3–4 |
+| Solo planning | 1 |
+| Screens and web client for chat | 1 |
+| **Total** | **6–9** |
+
+## Open questions (become Q-38–Q-46 with assumptions A-38–A-46 on approval)
+
+| ID | Question | Proposed assumption |
+|---|---|---|
+| Q-38 | 1:1 messages between the host and one guest? | A-38: not in the pilot; group chat only |
+| Q-39 | Message types? | A-39: text, emoji, links and Isla's plan cards; no photos, files or voice |
+| Q-40 | How much of the group chat does the Companion read when mentioned? | A-40: messages since its last reply, at most the last 30 |
+| Q-41 | How long are messages kept? | A-41: while the plan is open and 90 days after it closes; erasure at any time |
+| Q-42 | Chat notifications outside the app? | A-42: in-product by default; opt-in daily email digest outside quiet hours |
+| Q-43 | Companion reply caps? | A-43: 30 Companion replies per plan per day and 15 per person per day, within ADR-022's ₹50 per owner |
+| Q-44 | Solo planner persona? | A-44: P-03 planning alone; no new persona |
+| Q-45 | Does time in Isla's chat count as organizer time in the study? | A-45: yes, with the same wording in both arms |
+| Q-46 | Build chat on our stack, or use a hosted chat vendor? | A-46: build on PostgreSQL and SSE (ADR-036): data stays in our store and region (DPDP), no new vendor, smaller pilot cost; revisit if scale needs it |
+
+## What the product owner approves
+
+1. The scope above: in and out.
+2. The +6 to +9 engineer-week estimate, to be firmed up in Stage 3.
+3. Q-46: build chat on our stack (recommended) or use a vendor.
+4. The assumptions A-38 to A-45, or changes to them.
+
+**After approval:**
+- Update REQUIREMENTS, QUESTIONS, ARCHITECTURE, AGENT_ARCHITECTURE, SECURITY, PRIVACY_NOTICE and UI_DESIGN.
+- Write ADR-036 and amend the ten ADRs listed.
+- Update the contracts.
+- Draw S-48 to S-51 and the revised screens, then return J-02, J-03, J-05 and J-09 to client review.
