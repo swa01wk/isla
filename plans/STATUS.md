@@ -1,12 +1,12 @@
 # STATUS: Isla        Updated: 2026-12-01
-Current stage: Stage 2a and its amendments merged (PR #3, PR #4: local-first MVP, GPT-6 Luna, Leaflet/OSM); Stage 2b in progress on `docs/stage-2b-design` — UI_DESIGN, TECH_STACK, SECURITY, OBSERVABILITY | Current milestone: none (pre-M0) | Next gate: G2 Design review and screens on TBD
+Current stage: Stage 2b done on `docs/stage-2b-design` (UI_DESIGN, TECH_STACK, SECURITY, OBSERVABILITY, ADR-027–033), awaiting review; Stage 2a and its amendments merged (PR #3, PR #4); next Stage 2c — screens on the canvas | Current milestone: none (pre-M0) | Next gate: G2 Design review and screens on TBD
 
 ## Gates
 
 | Gate | Signed by | Status | Date |
 |---|---|---|---|
 | G1 Requirements baseline | Product owner, tech lead | **Passed** — signed by the product owner and tech lead (repo owner @swa01wk) by instruction in the Stage 1 thread | 2026-11-30 |
-| G2 Design review and screens | Tech lead (design), product owner (screens) | **In progress**: 2a parts pass with all gaps closed (below); 2b and 2c parts not started | |
+| G2 Design review and screens | Tech lead (design), product owner (screens) | **In progress**: 2a parts pass with all gaps closed; 2b parts pass in design with gaps listed (below), threat model awaiting your review; 2c (screens) not started | |
 | G3 Milestone scope and dates | Product owner | Not started | |
 | G4 Milestone exit | Product owner (UAT), tech lead (checklist) | Not started | |
 | G5 Go-live | Product owner, production operator | Not started | |
@@ -52,6 +52,32 @@ Design docs: [ARCHITECTURE.md](../docs/architecture/ARCHITECTURE.md), [AGENT_ARC
 | 9 | Email and model access | Replanned by phase (2026-12-01): Mailpit and an OpenAI development project locally now; SES and the India-residency OpenAI project at the AWS cut-over. [RUNBOOK.md, Pre-pilot setup](../docs/ops/RUNBOOK.md) L1–L2, A2–A3 |
 | 10 | Catalogue curation | Operator work. Intake template and steps: RUNBOOK L6, before recruiting |
 
+### G2 check, Stage 2b parts (2026-12-01)
+
+Design docs: [UI_DESIGN.md](../docs/product/UI_DESIGN.md), [TECH_STACK.md](../docs/architecture/TECH_STACK.md), [SECURITY.md](../docs/architecture/SECURITY.md), [OBSERVABILITY.md](../docs/architecture/OBSERVABILITY.md), [ADR-027–ADR-033](../docs/adr/README.md).
+
+| Criterion | Result | Evidence |
+|---|---|---|
+| Traceability is complete (2b part: requirements and journey steps → screens) | Pass | `check_ui_trace.py`: 47 screens; 122/122 pilot R-xx traced (118 to screens; R-106, R-114, R-115, R-117 have no screen, each with a reason); 68 steps across the 8 in-scope journeys each map to a screen; every screen has a purpose row, an R-xx and a state row. Travel R-123–R-136 have no screens (X-01) |
+| Every layer has a chosen tool (TECH_STACK) | Pass | Each layer linked to its ADR, split into Phase L, A and G; AG-UI SDKs `@ag-ui/core` 0.0.58 and `ag-ui-protocol` 0.1.18. Versions marked *(confirm)* get their exact patch in the M0 lockfiles (ADR-032) |
+| Threats have mitigations or accepted risks (SECURITY) | Pass in design; **needs your review** | 39 STRIDE threats (TH-01–TH-39), each mitigated or tied to an accepted risk; the five agent risks plus fabrication and cost abuse; AR-01–AR-08 with who accepted each |
+| Every key journey has an SLO (OBSERVABILITY) | Pass | SLIs for J-01–J-05, J-08 and the platform, including time to first event for agent runs; alerts generated from one table for both phases; every KPI-01–KPI-12 mapped to its events or records |
+| Contracts are versioned | Pass (0.1.x draft) | Additive in 2b: `openapi.yaml` 0.1.2 (`prompt_ref`, `POST /v1/client-telemetry`), `research-openapi.yaml` 0.1.1 (prompt links on interventions); `check_contracts.py` OK, 104 + 40 operations |
+| Nothing is designed that no requirement asks for | Pass | Every screen lists R-xx; 2b additions serve NFRs: client telemetry (NFR-01, NFR-04), the probe (NFR-15), the canary (NFR-08), 13-month access logs and the join switch (NFR-28) |
+| Screens approved; prototypes match | Not in 2b | Stage 2c |
+
+**Stage 2b gaps** (none blocks Stage 2c; items 1–3 need you):
+
+| # | Gap | Who | Proposed resolution |
+|---|---|---|---|
+| 1 | Threat model and accepted risks not yet reviewed | Tech lead and product owner | Review SECURITY.md; confirm AR-02, AR-06, AR-07 (accepted by the tech lead) and the rest |
+| 2 | Phase A runs at about $535 a month (≈ ₹48,000; production ≈ $360, staging ≈ $160); about $400 with the levers in TECH_STACK.md | Product owner | Accept the estimate or the levers before A1; GuardDuty (≈ $5) is recommended, not required |
+| 3 | DPDP: the Rules' one-year minimum retention (Rule 8(3)) may conflict with ADR-021's shorter periods and erasure on request; cross-border inference | Client legal (A6) | Added to the A6 brief in SECURITY.md; access logs now kept 13 months (ADR-021) |
+| 4 | About 18 tool versions marked *(confirm)*; AWS prices approximate | Tech lead | Exact pins in the M0 lockfiles; AWS Pricing Calculator at A1 |
+| 5 | Production map tiles: provider and cost undecided if Google billing is not approved | Product owner, tech lead | Decide at A7 (ADR-026) |
+| 6 | MinIO's community images are gone | — | Closed: SeaweedFS locally (ADR-031) |
+| 7 | Notice text and grievance contact for DPDP | Product owner | Before enrolment (Q-31, A6) |
+
 Owner actions still open (not design gaps): RUNBOOK Phase L (L1–L8), Phase A (A1–A8), Phase G (G1–G3).
 
 | Milestone | Scope | Status | Exit date |
@@ -66,18 +92,27 @@ Feature milestones (M1–Mn) and hardening are defined in Stage 3 (plans/DELIVER
 |---|---|---|---|---|---|
 
 ## Screens
+Inventory, requirements and states per screen: [UI_DESIGN.md](../docs/product/UI_DESIGN.md#screen-inventory). Canvas link goes here in Stage 2c.
+
 | Screen | Requirements | Specs | Status |
 |---|---|---|---|
+| S-01–S-09 Public and creator | UI_DESIGN.md | — | Inventory (2b); canvas not started |
+| S-10–S-21 Workspace and decision | UI_DESIGN.md | — | Inventory (2b); canvas not started |
+| S-22–S-29 Day of, outcome, corrections, next outing | UI_DESIGN.md | — | Inventory (2b); canvas not started |
+| S-30–S-33 Personal settings and home | UI_DESIGN.md | — | Inventory (2b); canvas not started |
+| S-34–S-37 Ops console | UI_DESIGN.md | — | Inventory (2b); canvas not started |
+| S-38–S-47 Research console | UI_DESIGN.md | — | Inventory (2b); canvas not started |
 
 ## Open questions and risks
 
 - **No open questions.** Accepted answers with later checkpoints ([QUESTIONS.md](../docs/product/QUESTIONS.md#accepted-with-the-checkpoint-the-prd-names)):
   - **Decided in Stage 2a:** Q-08, Q-32, Q-33 (product owner) and Q-11, Q-35 (tech lead); see [QUESTIONS.md, Stage 2a decisions](../docs/product/QUESTIONS.md).
-  - **Stage 2b, tech lead decides:** Q-15–Q-17, Q-21.
+  - **Decided in Stage 2b (tech lead, 2026-12-01):** Q-15, Q-16 (ADR-027), Q-17 (ADR-028), Q-21 (ADR-029).
   - **Before enrollment:** Q-28–Q-31 (retention, adult confirmation, contact cadence, named owners). Q-34 cost caps are set (ADR-022).
 - **Risk: legal review.** DPDP obligations (Q-37) are accepted as assumptions; a client legal review before enrollment is recommended (RUNBOOK A6).
 - **Risk: cross-border model inference.** OpenAI's India data residency stores data at rest in India, but inference runs in the US or Europe (ADR-025). Needs the legal review (A6) and approved retention controls (L7) before participant data.
 - **Participant-data gate.** No real participant personal data until Phase A is live and ADR-025's controls are approved (ADR-024, RUNBOOK A8). Local work uses synthetic or team data only.
+- **Risk: DPDP minimum retention.** The DPDP Rules 2025 (in force 13 May 2027) ask for at least one year of personal data, traffic data and logs; several ADR-021 periods are shorter by design. Access logs are now 13 months; the rest is for the legal review (A6; SECURITY.md).
 - **Risk: OpenStreetMap tile policy.** The public tile server is for light use; production must move to Google Maps or another tile source (ADR-026, RUNBOOK A7).
 - **Risk: single signatory.** G1 was signed by the repo owner as product owner and tech lead. If a separate client product owner exists, add their confirmation here.
 - **Pre-enrollment task:** two reviewers calibrate on the partial-outing worked example (Q-25).
@@ -85,6 +120,7 @@ Feature milestones (M1–Mn) and hardening are defined in Stage 3 (plans/DELIVER
 
 ## Recent decisions
 
+- 2026-12-01 · **Stage 2b done** (branch `docs/stage-2b-design`): UI_DESIGN.md (47 screens, flows, states, R-xx trace with `check_ui_trace.py`), TECH_STACK.md (pinned versions per layer and phase, monthly cost), SECURITY.md (STRIDE, roles, data classes, secrets, DPDP, agent risks), OBSERVABILITY.md (signals, SLIs, alerts, redaction, KPI events). Tech lead decided Q-15/Q-16 (ADR-027), Q-17 (ADR-028), Q-21 (ADR-029), and ADR-030 (telemetry), ADR-031 (SeaweedFS replaces MinIO, whose images are gone), ADR-032 (runtimes and pinning), ADR-033 (web client). ADR-021 adds 13-month access logs. Contracts: additive `prompt_ref` and client telemetry. Nothing expensive to reverse was decided.
 - 2026-12-01 · **Product owner accepted for now:** model inference outside India (still subject to the legal review, A6) and requesting OpenAI retention controls now (L7). Google Maps: the product owner will apply for the Google Cloud free trial for development; billing for production is still to be decided (RUNBOOK G1).
 - 2026-12-01 · **Stage 2a amendments merged (PR #4)** (product owner's decisions): build and run the MVP locally with Docker Compose, with AWS still the target before recruiting (ADR-024). Model provider changed to GPT-6 Luna through the OpenAI API (ADR-025; ADR-018 superseded in part; ADR-022 caps recomputed). Map display uses Leaflet and OpenStreetMap tiles now, with Google Maps planned (ADR-026). Contracts 0.1.1 add an optional `google_place_id`. RUNBOOK setup is replanned into Phase L, A and G.
 

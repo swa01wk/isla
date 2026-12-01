@@ -143,7 +143,7 @@ Telemetry retention follows ADR-021's data classes; this table says where each s
 | Signal | Phase L | Phase A | Rule |
 |---|---|---|---|
 | Application logs (redacted) | Loki, 7 days | CloudWatch Logs, 30 days | ADR-021, logs and traces |
-| Access and security logs | Loki, 7 days | Separate CloudWatch log group, 13 months, restricted to the security reviewer role | ADR-021 (added 2026-12-01; DPDP Rules) |
+| Access and security logs | Loki, 7 days | Separate CloudWatch log group, 13 months, readable only by the tech lead's and product owner's incident roles | ADR-021 (added 2026-12-01; DPDP Rules) |
 | Traces | Jaeger, 7 days | X-Ray, 30 days | ADR-021 |
 | Metrics | Prometheus, 15 days | CloudWatch, AWS's fixed schedule (high resolution 3 h, 1-minute data 15 days, 5-minute 63 days, hourly 15 months) | Metrics carry no personal data |
 | Agent run, model-call and tool-call records | Database, as ADR-021 | Database, as ADR-021 (product 180 days; research with the study) | ADR-021 |

@@ -231,7 +231,7 @@ One row per threat. *Mitigation* names the control and where it is decided; *Res
 
 | ID | STRIDE | Element | Threat | Mitigation | Residual | Verified by |
 |---|---|---|---|---|---|---|
-| TH-01 | Spoofing | Magic link | Link intercepted or guessed | 256-bit tokens stored hashed with a pepper; single use; 15 min; bound to the requesting browser by a short-lived cookie; rate limit per email and IP | Someone with the user's email inbox can sign in, as with any email login | Token tests; rate-limit test |
+| TH-01 | Spoofing | Magic link | Link intercepted or guessed | 256-bit tokens stored hashed with a pepper; single use; 15 min; rate limit per email and IP; the email names the device and time of the request so an unexpected one can be ignored | Someone with the user's email inbox can sign in, as with any email login | Token tests; rate-limit test |
 | TH-02 | Spoofing | Invite link | A forwarded invite lets an outsider join | Joining needs a name, consent and 18+; the owner sees members by name and can remove them; invites expire and revoke instantly (R-20, NFR-05) | A forwarded link works until revoked; the group's chat is the trust boundary (PRD) | R-20, NFR-05 tests |
 | TH-03 | Spoofing | Recovery link | Anyone holding a guest's recovery link acts as that guest | Shown once; regenerate revokes the old; scoped to one workspace; leaving or removal revokes it | **AR-05** | R-22 tests |
 | TH-04 | Spoofing | Session cookie | Cookie theft through XSS or a shared device | `HttpOnly`, `Secure`, `SameSite=Lax`; strict CSP with nonces; no third-party scripts; sign out everywhere; sessions revoked on block | Theft from an unlocked shared device | CSP test; session revocation test |
