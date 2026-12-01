@@ -22,7 +22,7 @@ Stage 2b, 2026-12-01 · Draft for Gate G2 · Decisions: [docs/adr/](../adr/READM
 | **AG-UI, web** | `@ag-ui/core` | **0.0.58** *(latest published at the time of writing; confirm at M0)* | AG-UI event types and schemas for the stream client | [ADR-008](../adr/ADR-008-sse-streams-agui-and-approval-binding.md), ADR-033 |
 | **AG-UI, server** | `ag-ui-protocol` (Python) | **0.1.18** *(latest seen; confirm at M0)* | Event models and SSE encoding in the `streams` projector | ADR-008 |
 | AG-UI protocol | AG-UI core event set | 1.x core events, fields verified 2026-12-01 (ADR-008) | The vocabulary of both streams; no reasoning, sub-agent or chunk events | ADR-008 |
-| Map display | Leaflet; react-leaflet | Leaflet 1.9.4 ✓ (2.0 is still in beta); react-leaflet 5.0.0 ✓ | `MapView` over OSM tiles | [ADR-026](../adr/ADR-026-maps-leaflet-osm-now-google-later.md) |
+| Map display | Leaflet; react-leaflet; protomaps-leaflet | Leaflet 1.9.4 ✓ (2.0 is still in beta); react-leaflet 5.0.0 ✓; protomaps-leaflet 5.1.0 ✓ | `MapView` over our self-hosted basemap | [ADR-026](../adr/ADR-026-maps-leaflet-osm-now-google-later.md), [ADR-035](../adr/ADR-035-self-hosted-osm-basemap-pmtiles.md) |
 | API framework | FastAPI; Pydantic; Uvicorn | FastAPI 0.163.1 ✓; Pydantic 2.x ≥ 2.12 *(confirm)*; Uvicorn 0.x *(confirm)* | `api`, `research-api` | ADR-004 |
 | Data access | SQLAlchemy; Alembic; psycopg | SQLAlchemy 2.1.8 ✓; Alembic 1.x *(confirm)*; psycopg 3.x *(confirm)* | Core and ORM, forward-only migrations, IAM auth on RDS | ADR-004, [ADR-003](../adr/ADR-003-postgresql-on-rds.md) |
 | Job queue, outbox | In-house on PostgreSQL | — (our code) | Leases, fencing, outbox relay | [ADR-005](../adr/ADR-005-postgres-job-queue-leases-fencing.md) |
@@ -32,7 +32,7 @@ Stage 2b, 2026-12-01 · Draft for Gate G2 · Decisions: [docs/adr/](../adr/READM
 | Contract validation | jsonschema (Python); vendored OpenAPI 3.1 schema | jsonschema 4.26 ✓ | `check_contracts.py`, runtime validation | ADR-015 |
 | Database engine | PostgreSQL | 17.12 ✓ locally; latest 17.x RDS minor at cut-over | All state, outbox, jobs, audit | ADR-003 |
 | Routing engine | OSRM (`ghcr.io/project-osrm/osrm-backend`) | 26.10.0 *(OSRM now uses calendar versions; confirm the image tag)* | Foot and car minutes on the Bengaluru extract | [ADR-007](../adr/ADR-007-venue-catalogue-and-osm-routing.md) |
-| Map data | OpenStreetMap extract (Geofabrik southern zone, clipped) | Monthly refresh; date in `ROUTING_EXTRACT_DATE` | Routing; ODbL attribution | ADR-007 |
+| Map data | OpenStreetMap extract (Geofabrik southern zone, clipped); Protomaps basemap clipped to the same box with the `pmtiles` CLI | Monthly refresh; dates in `ROUTING_EXTRACT_DATE`, `BASEMAP_BUILD_DATE`; `pmtiles` CLI *(confirm)* | Routing; basemap; ODbL attribution | ADR-007, ADR-035 |
 | Telemetry SDKs | OpenTelemetry Python and Node SDKs | 1.x stable *(confirm)* | Traces, metrics, logs | [ADR-030](../adr/ADR-030-telemetry-stack-per-phase.md) |
 | E2E and accessibility tests | Playwright; `@axe-core/playwright`; Lighthouse CI | Playwright 1.65.0 ✓; axe-core 4.x *(confirm)*; Lighthouse CI *(confirm)* | Journeys on Chromium, WebKit, Firefox; WCAG checks; NFR-01 lab runs | [ADR-027](../adr/ADR-027-accessibility-and-client-test-profile.md) |
 | Unit tests and lint | pytest, Ruff, mypy; Vitest, ESLint | Vitest 5.1.0 ✓; others from the lockfile | Per-PR checks (TEST_STRATEGY.md, Stage 3) | ADR-032 |
@@ -48,7 +48,7 @@ Stage 2b, 2026-12-01 · Draft for Gate G2 · Decisions: [docs/adr/](../adr/READM
 | Object storage | SeaweedFS (S3 API) | 4.22 *(confirm)*, by digest | [ADR-031](../adr/ADR-031-local-object-storage-seaweedfs.md) |
 | Email | Mailpit (captures every email; nothing leaves the machine) | 1.x *(confirm)*, by digest | ADR-024, [ADR-009](../adr/ADR-009-notifications-email-channel.md) |
 | Routing | Two OSRM services, `foot` and `car` | As above | ADR-007 |
-| Map tiles | OpenStreetMap public tile server through `MAP_TILE_URL` | — (within the tile policy) | ADR-026 |
+| Map tiles | Self-hosted Bengaluru PMTiles file in SeaweedFS, through `MAP_TILE_URL`; the public OSM tile server is never called | Built at L5 | ADR-035 |
 | Model | OpenAI development project `isla-dev`, $25 monthly limit | — | ADR-025, RUNBOOK L2 |
 | Telemetry | OpenTelemetry Collector (contrib) → Jaeger v2, Prometheus, Loki; Grafana | Collector 0.164.0 *(confirm)*; Jaeger 2.23 *(confirm)*; Prometheus 3.x, Loki 3.x, Grafana 12.x *(confirm)* | ADR-030 |
 | Secrets | `.env` (git-ignored), `.env.example` committed | — | ADR-024, SECURITY.md |
@@ -59,17 +59,17 @@ Stage 2b, 2026-12-01 · Draft for Gate G2 · Decisions: [docs/adr/](../adr/READM
 | Concern | AWS service or tool | Version or setting | ADR |
 |---|---|---|---|
 | Accounts and IaC | AWS Organizations (dev, staging, prod); Terraform with the AWS provider; S3 backend with native locking | Terraform 1.x *(confirm at A1)*; AWS provider 6.x *(confirm at A1)*, in `.terraform.lock.hcl` | [ADR-023](../adr/ADR-023-infrastructure-as-code-terraform.md) |
-| Compute | ECS on Fargate; images in ECR | Same images as Phase L, by digest | [ADR-002](../adr/ADR-002-cloud-aws-mumbai.md) |
-| Edge | CloudFront; AWS WAF; Application Load Balancer; Route 53 | Managed | ADR-002 |
+| Compute | ECS on Fargate, Graviton (arm64) except `routing`; images in ECR | Same images as Phase L (multi-arch), by digest | [ADR-002](../adr/ADR-002-cloud-aws-mumbai.md), [ADR-034](../adr/ADR-034-lean-aws-pilot-shape.md) |
+| Edge | CloudFront with one AWS WAF ACL; Application Load Balancer that accepts only CloudFront (prefix list and origin header); Route 53 | Managed | ADR-002, ADR-034 |
 | Database | RDS for PostgreSQL 17, single-AZ `db.t4g.small` (prod), PITR, snapshots copied to ap-south-2 | Latest 17.x minor | ADR-003, [ADR-021](../adr/ADR-021-operational-security-retention-slos-dr.md) |
-| Object storage | S3, SSE-KMS, a separate key for research data | Managed | ADR-002, [ADR-010](../adr/ADR-010-research-separation-and-consent-filter.md) |
+| Object storage | S3, SSE-KMS, a separate key for research data; the basemap PMTiles file in `media-public` behind CloudFront | Managed | ADR-002, [ADR-010](../adr/ADR-010-research-separation-and-consent-filter.md), ADR-035 |
 | Email | Amazon SES (ap-south-1) | API v2 | ADR-009 |
 | Model | OpenAI production project with India data residency and approved retention controls | Same SDK and model | ADR-025 |
 | Secrets and keys | AWS Secrets Manager; AWS KMS; IAM task roles; IAM database authentication | Managed | ADR-021, SECURITY.md |
 | CI to AWS | GitHub Actions OIDC to IAM roles (no stored AWS keys) | — | ADR-023, SECURITY.md |
 | Telemetry | ADOT collector service → AWS X-Ray, CloudWatch metrics (EMF); CloudWatch Logs through `awslogs`; CloudWatch dashboards and alarms; SNS email | ADOT collector *(pin at A1)* | ADR-030 |
 | Availability probe | Route 53 health checks (HTTPS with string match, 30 s) on the synthetic guide and the probe workspace endpoint | Managed | ADR-028 |
-| Threat detection (recommended) | Amazon GuardDuty in prod | Managed | SECURITY.md |
+| Threat detection | Amazon GuardDuty in prod | Managed | ADR-034 |
 
 ### Phase G: Google Maps (when billing is approved)
 
@@ -90,35 +90,37 @@ All figures are estimates for budgeting, in US dollars with rupees at ADR-022's 
 | Infrastructure | $0 | Runs on developer machines; CI uses the same Compose stack |
 | GitHub | $0–$4 | GitHub Pro if the repo is private and rulesets must be enforced (PROCESS.md, CI/CD); Actions minutes for about 25 min per PR plus nightly runs fit Pro's included minutes |
 | OpenAI development project | ≈ $10 (cap $25) | Prompt evals (about 4 eval runs a month × 300 cases at ≈ ₹0.6 each ≈ ₹720) plus ad-hoc development (≈ ₹200); spend limit $25 (RUNBOOK L2) |
-| Map tiles | $0 | OpenStreetMap public tiles within the tile policy (ADR-026) |
+| Map tiles | $0 | Self-hosted PMTiles file (ADR-035) |
 | **Total** | **≈ $10–$15 (≈ ₹900–₹1,350)** | |
 
 ### Phase A (AWS, before recruiting)
+
+Shape decided in [ADR-034](../adr/ADR-034-lean-aws-pilot-shape.md) (2026-12-01): Graviton tasks, one WAF ACL at CloudFront with the ALB locked to it, staging without a NAT gateway, GuardDuty on, Savings Plan after the first month. The ADR-002 shape as first written was ≈ $535 a month.
 
 **Production account**
 
 | Service | Configuration | Monthly | Basis |
 |---|---|---|---|
-| ECS Fargate | `web` ×2 and `api` ×2 (0.5 vCPU, 1 GB); `research-api`, `worker`, `agent-worker`, `research-worker`, `consent-filter`, `link-fetcher` ×1 each (0.25 vCPU, 0.5 GB); `routing` (0.5 vCPU, 4 GB, both OSRM profiles); ADOT collector (0.25 vCPU, 0.5 GB). Total 4.25 vCPU, 11.5 GB | ≈ $171 | ≈ $0.0425 per vCPU-hour and $0.0047 per GB-hour, 730 h |
+| ECS Fargate | `web` ×2 and `api` ×2 (0.5 vCPU, 1 GB); `research-api`, `worker`, `agent-worker`, `research-worker`, `consent-filter`, `link-fetcher` ×1 each (0.25 vCPU, 0.5 GB); ADOT collector (0.25 vCPU, 0.5 GB), all on Graviton; `routing` (0.5 vCPU, 4 GB, both OSRM profiles) on x86 | ≈ $143 | ≈ $0.0425 per vCPU-hour and $0.0047 per GB-hour on x86, about 20% less on Graviton, 730 h |
 | RDS for PostgreSQL | `db.t4g.small` single-AZ, 20 GB gp3, PITR, daily snapshot copy to ap-south-2 | ≈ $37 | Instance ≈ $31; storage and backup copies ≈ $6 |
-| Application Load Balancer | One ALB, low LCU use | ≈ $21 | |
-| NAT gateway | One, single AZ (egress to OpenAI, SES, ECR, public links) | ≈ $42 | Hourly charge plus ≈ 20 GB processed |
+| Application Load Balancer | One ALB, low LCU use; accepts only CloudFront | ≈ $21 | |
+| NAT gateway | One, single AZ (egress to OpenAI, SES, ECR, pasted links) | ≈ $42 | Hourly charge plus ≈ 20 GB processed |
 | Public IPv4 | ALB (2) and NAT (1) | ≈ $11 | $0.005 per IP-hour |
-| CloudFront | Pages and public renditions | $0 | Within the always-free tier (1 TB, 10 million requests) |
-| AWS WAF | Two web ACLs (CloudFront, ALB), about six rules each | ≈ $22 | |
+| CloudFront | Pages, public renditions, basemap file | $0 | Within the always-free tier (1 TB, 10 million requests) |
+| AWS WAF | One web ACL on CloudFront: managed rule groups and rate rules | ≈ $11 | |
 | Route 53 | Hosted zone and two health checks | ≈ $6 | |
-| Secrets Manager, KMS | ≈ 8 secrets; 4 customer-managed keys | ≈ $7 | |
-| S3, ECR | Media, renditions, research raw, artifacts; images | ≈ $3 | Pilot volumes are small |
+| Secrets Manager, KMS | ≈ 9 secrets; 4 customer-managed keys | ≈ $7 | |
+| S3, ECR | Media, renditions, basemap, research raw, artifacts; images | ≈ $3 | Pilot volumes are small |
 | CloudWatch and X-Ray | ≈ 5 GB logs ingested; access-log group kept 13 months; ≈ 60 custom metrics; ≈ 40 alarms; 5 dashboards; traces within the X-Ray free tier | ≈ $32 | Metric count dominates; cardinality kept low (ADR-030) |
 | SES | ≈ 1,000 emails | < $1 | |
-| GuardDuty (recommended) | Prod account | ≈ $5 | |
-| **Production subtotal** | | **≈ $360 (≈ ₹32,400)** | |
+| GuardDuty | Prod account | ≈ $5 | |
+| **Production subtotal** | | **≈ $319 (≈ ₹28,700)** | |
 
 **Staging and dev accounts**
 
 | Item | Configuration | Monthly |
 |---|---|---|
-| Staging | Same services, one task each, scaled to zero outside 09:00–19:00 IST on weekdays (≈ 35% of hours); `db.t4g.micro`; one WAF ACL; its own NAT gateway | ≈ $160 |
+| Staging | Same services on Graviton, one task each, in public subnets with no inbound rules except from the ALB (no NAT gateway), scaled to zero outside 09:00–19:00 IST on weekdays (≈ 35% of hours); `db.t4g.micro`; one WAF ACL | ≈ $119 |
 | Dev | Terraform state, budgets, sandbox | ≈ $2 |
 
 **Other Phase A items**
@@ -127,11 +129,11 @@ All figures are estimates for budgeting, in US dollars with rupees at ADR-022's 
 |---|---|---|
 | GPT-6 Luna, production project | ≈ ₹130 (≈ $1.50) | Up to 20 assisted workspaces a month × (4 proposal runs at ₹0.81 + 3 note interpretations at ₹0.13 + 0.3 extractions at ₹0.45) ≈ ₹76; research: 4 briefs at ₹3.15, 4 linking runs at ₹1.44, 40 coding runs at ₹0.90 ≈ ₹54. Costs are each run's full token budget (ADR-022), so this is an upper bound. Well under the ₹2,000 study cap |
 | GPT-6 Luna, development project | ≈ $10 | As in Phase L |
-| Map tiles until Phase G | $0–? | The public OSM server must not carry production traffic (ADR-026, RUNBOOK A7). A commercial OSM tile provider's free tier is likely to cover pilot volume; confirm and price at A7 |
+| Map tiles | $0 | Self-hosted basemap (ADR-035) |
 | GitHub | $0–$4 | As in Phase L |
-| **Phase A total** | **≈ $535 a month (≈ ₹48,000)** | Production ≈ $360, staging ≈ $160, model ≈ $12, other ≈ $4 |
+| **Phase A total** | **≈ $455 a month (≈ ₹41,000)** | Production ≈ $319, staging ≈ $119, dev ≈ $2, model ≈ $12, GitHub ≈ $4 |
 
-**Levers if the budget is tight**, each a configuration change: Fargate on Graviton (ARM) cuts compute by about 20% (≈ −$45 across accounts); staging in public subnets without a NAT gateway (≈ −$35, security groups still deny inbound); one WAF ACL on CloudFront only (≈ −$11 per account); a one-year Compute Savings Plan once the shape is stable (≈ −20% compute). Together they bring Phase A to roughly $400 a month. Merging the small workers into fewer tasks is **not** a lever: NFR-22 requires a separate identity per process, and task roles are per task.
+**After the first month:** a one-year Compute Savings Plan on the settled task shape saves about 20% of compute, bringing the total to about $420 a month (ADR-034). It is a commitment that cannot be undone, so it waits until the shape has held. Merging the small workers into fewer tasks is **not** a lever: NFR-22 requires a separate identity per process, and task roles are per task.
 
 ### Phase G (Google Maps)
 
@@ -150,7 +152,7 @@ India pricing applies to accounts with billing and primary usage in India; if it
 | Phase | Monthly estimate |
 |---|---|
 | L: local MVP (now) | ≈ $10–$15 (≈ ₹900–₹1,350) |
-| A: AWS pilot | ≈ $535 (≈ ₹48,000); ≈ $400 with the levers above |
+| A: AWS pilot | ≈ $455 (≈ ₹41,000); ≈ $420 after a Savings Plan (ADR-034) |
 | G: Google Maps, added to A | $0 within the free caps; $300 trial credit unused |
 
 Model spend is not the constraint (ADR-022): runs, review capacity and AWS fixed costs are. KPI-10 tracks the real cost per corroborated outing from metering (R-120).

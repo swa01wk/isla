@@ -1,6 +1,6 @@
 # Security: Isla
 
-Stage 2b, 2026-12-01 · Draft for Gate G2 (threat model review) · Requirements: [REQUIREMENTS.md v1.0](../product/REQUIREMENTS.md) · Architecture: [ARCHITECTURE.md](ARCHITECTURE.md), [AGENT_ARCHITECTURE.md](AGENT_ARCHITECTURE.md) · Decisions: [docs/adr/](../adr/README.md) · Screens: [UI_DESIGN.md](../product/UI_DESIGN.md)
+Stage 2b, 2026-12-01 · Threat model reviewed 2026-12-01 by the tech lead, with accepted risks confirmed on the product owner's delegation · Gate G2 · Requirements: [REQUIREMENTS.md v1.0](../product/REQUIREMENTS.md) · Architecture: [ARCHITECTURE.md](ARCHITECTURE.md), [AGENT_ARCHITECTURE.md](AGENT_ARCHITECTURE.md) · Decisions: [docs/adr/](../adr/README.md) · Screens: [UI_DESIGN.md](../product/UI_DESIGN.md)
 
 **Scope.** The pilot in both deployment phases ([ADR-024](../adr/ADR-024-local-first-mvp-aws-target.md)): Phase L on Docker Compose with synthetic or team data only, and Phase A on AWS ap-south-1 with real participants after the participant-data gate. Travel (X-01) is out of scope.
 
@@ -57,7 +57,7 @@ flowchart LR
   end
   openai["OpenAI API (inference outside India)"]:::ext
   ses["Amazon SES"]:::ext
-  tiles["OSM tiles, later Google Maps (browser)"]:::ext
+  tiles["Google Maps, Phase G only (browser)"]:::ext
   browser --> edge --> web
   edge --> api
   edge --> rapi
@@ -169,6 +169,7 @@ Retention for every class is owned by [ADR-021](../adr/ADR-021-operational-secur
 | Object storage keys | `api`, `worker`, `research-api` | SeaweedFS keys in `.env` | None (task roles) | — |
 | Google Maps keys (Phase G) | Browser key (referrer-restricted, Maps JavaScript API only); server key (`PlaceLinker`, Routes) | — | Secrets Manager (server key); the browser key is public by design and locked by referrer and API | 90 days |
 | Probe account session | Probe | `.env` | Secrets Manager | 30 days |
+| CloudFront origin header | CloudFront and the ALB listener rule (ADR-034) | — | Secrets Manager | 90 days, two values accepted during rotation |
 | Grafana admin | Local only | `.env` | — | — |
 
 **Rules.** A secret never appears in the repo (gitleaks pre-commit and in CI, plus GitHub push protection), in the browser (except the referrer-locked Maps key in Phase G), in logs, traces or AG-UI events, or in a model prompt. A leaked secret is revoked first and investigated second (RUNBOOK).
@@ -177,7 +178,7 @@ Retention for every class is owned by [ADR-021](../adr/ADR-021-operational-secur
 
 ### Roles under India's DPDP Act
 
-The client operating Isla is the **Data Fiduciary**. Processors: AWS (hosting, email), OpenAI (inference), Google (maps, Phase G only), and the OpenStreetMap tile server, which receives users' IP addresses when the map tab loads (AR-02). **Data Principals:** creators, organizers, guests and staff.
+The client operating Isla is the **Data Fiduciary**. Processors: AWS (hosting, email), OpenAI (inference), Google (maps, Phase G only). Map tiles are self-hosted, so no map provider receives users' data before Phase G ([ADR-035](../adr/ADR-035-self-hosted-osm-basemap-pmtiles.md)). **Data Principals:** creators, organizers, guests and staff.
 
 **When the law bites.** The DPDP Rules, 2025 were notified on 13–14 November 2025 with phased commencement: Consent Manager provisions from 13 November 2026, and notice, consent, security safeguards, breach reporting, retention and cross-border rules (Section 16, Rule 15) from 13 May 2027. No country has been restricted under Section 16. The pilot is designed to meet the obligations now (A-37), so nothing changes on that date; the client's legal review (RUNBOOK A6) confirms the reading before enrolment (Q-37).
 
@@ -185,12 +186,12 @@ The client operating Isla is the **Data Fiduciary**. Processors: AWS (hosting, e
 
 | Obligation (A-37) | Control in Isla | Where |
 |---|---|---|
-| Itemised notice in clear English before consent | Notice linked at every point of collection: purposes, data items, retention, rights, the grievance contact, processors, that model inference happens outside India, that guide authors see aggregate counts | S-05, S-13, S-24, S-31; copy owned by the product owner |
+| Itemised notice in clear English before consent | Notice linked at every point of collection: purposes, data items, retention, rights, the grievance contact, processors, that model inference happens outside India, that guide authors see aggregate counts | S-05, S-13, S-24, S-31; draft text and consent wording in [PRIVACY_NOTICE.md](../product/PRIVACY_NOTICE.md), for counsel |
 | Consent that is free, specific and separate; withdrawal as easy as giving it | Participation, research use of notes, optional recording and public attribution are separate (R-87); each toggles in one place; participation never implies research (R-88) | S-13, S-23, S-31; `consent` module |
 | Purpose limitation and minimisation | Coarse starting areas, no contacts, phones, GPS or chat reading (NFR-12); envelopes to the model carry only what the task needs (ADR-017) | Design-wide |
 | Adults only | 18+ self-declaration recorded with consent (R-90, A-29) | S-13, S-24 |
 | Access, correction and erasure | Data requests from S-31 handled by the operator through an export, correction or erasure job; erasure removes C2–C4 and runs the research withdrawal checklist (R-89); audit keeps only non-identifying facts | S-31, S-47; RUNBOOK |
-| Grievance redressal | A named grievance contact in the notice and on S-31; requests logged with dates and answered within the period the Rules set | Product owner (Q-31) |
+| Grievance redressal | Grievance officer in the notice and on S-31, reached at `privacy@{domain}` (a role mailbox created with the sending domain, RUNBOOK A2); acknowledged within 7 days, resolved within 30; requests logged with dates | The product owner holds the role until named (Q-31) |
 | Nomination | Handled through the grievance contact as a manual request in the pilot | RUNBOOK |
 | Reasonable security safeguards (Rule 6): encryption, access control, logging and monitoring, backups | Encryption at rest and in transit; role matrix and RLS; access and audit logs; restore drills (ADR-021) | This document; ADR-021; OBSERVABILITY.md |
 | Keep access and processing logs at least one year | Access and security log class kept 13 months (ADR-021, amended 2026-12-01) | ADR-021 |
@@ -198,9 +199,9 @@ The client operating Isla is the **Data Fiduciary**. Processors: AWS (hosting, e
 | Processor contracts | AWS data processing terms; OpenAI DPA signed before participant data (A3); Google terms at Phase G | RUNBOOK A3, A6, G1 |
 | Cross-border transfer | Allowed unless a country is restricted under Section 16 (none so far); disclosed in the notice; see below | ADR-025, AR-01 |
 
-**For the legal review (A6).** Two points need a lawyer's reading, not an engineering decision:
-1. **Minimum one-year retention (Rule 8(3)).** The Rules ask Data Fiduciaries to keep personal data, traffic data and processing logs for at least a year. Several ADR-021 periods are shorter by design: private conditions until the member leaves or 90 days after the workspace closes, research evidence up to 90 days after study close (the PRD's own values, NFR-11), idempotency records 7 days, redacted application logs 30 days, and erasure on request. Isla now keeps access and security logs for 13 months, which may be what the rule needs; the review confirms whether the shorter periods stand.
-2. **Cross-border inference** (below).
+**For the legal review (A6): our proposed position.** Counsel confirms or corrects it; questions are listed at the end of [PRIVACY_NOTICE.md](../product/PRIVACY_NOTICE.md#questions-for-counsel).
+1. **Minimum one-year retention (Rule 8(3)).** The Rules ask Data Fiduciaries to keep personal data, associated traffic data and processing logs for at least a year, for the purposes the Rules list. Our position: the **processing record** (access and security logs, and audit events with actor, time, action and object) is kept 13 months, which shows who processed what and when; **content data** keeps the shorter, purpose-limited periods in ADR-021 (private conditions, research evidence per NFR-11, erasure on request), because keeping it longer would contradict the minimisation and erasure duties and the PRD's own retention. **Fallback, ready if counsel disagrees:** on expiry or erasure, content moves to a sealed legal-hold store (its own KMS key, no product, research or operator access, readable only on a recorded legal request) and is deleted at 13 months. It is a configuration switch on the retention job, not a redesign.
+2. **Cross-border inference.** Our position: permitted while no country is restricted under Section 16; disclosed in the notice; minimised as below; `store: false` and retention controls required before participant data. Counsel confirms the notice wording and whether a separate consent adds anything.
 
 ### Model inference outside India
 
@@ -284,10 +285,10 @@ One row per threat. *Mitigation* names the control and where it is decided; *Res
 | TH-31 | Tampering | Dependencies | A compromised npm or PyPI release | Exact pins, frozen lockfiles, 7-day minimum release age, lifecycle scripts off, OSV-Scanner (ADR-032) | Zero-day in a pinned version | CI checks |
 | TH-32 | Tampering | Build and deploy | A different image is deployed than the one verified | Images by digest; deploy only verified digests (C14, ADR-019); OIDC deploy roles | — | C14 |
 | TH-33 | Information disclosure | Secrets | Key committed or logged | gitleaks, push protection, Secrets Manager, redaction | — | CI secret scan |
-| TH-34 | Denial of service | Public edge | Traffic floods | CloudFront and WAF rate rules in Phase A; static public pages cached | Phase L has none (**AR-07**) | WAF config check |
+| TH-34 | Denial of service | Public edge | Traffic floods, or attacks that bypass the WAF by calling the ALB directly | CloudFront with one WAF ACL (managed rules, rate rules); the ALB accepts only CloudFront's prefix list plus a secret origin header (ADR-034); static public pages cached | Phase L has none (**AR-07**) | WAF config check |
 | TH-35 | Denial of service | Database | One heavy query or tenant starves others | Per-queue concurrency; statement timeouts per role; indexes from the DDL | Single-AZ instance (**AR-03**) | Load test in hardening |
 | TH-36 | Repudiation | Staff and system actions | No record of who changed what | Append-only audit inside each transaction (NFR-21); access logs 13 months | — | Audit test |
-| TH-37 | Information disclosure | Map tiles | Users' IP addresses and the site's Referer go to the OSM tile server | Map loads only when the map tab opens; notice discloses it; move off the public server before production (ADR-026, A7) | **AR-02** | ADR-026 checks |
+| TH-37 | Information disclosure | Map tiles | Users' IP addresses and the site's Referer go to a third-party tile server | Basemap self-hosted as a PMTiles file on our own origin; the public OSM tile server is never called (ADR-035) | — (AR-02 closed) | Playwright check that the map tab calls no other host |
 | TH-38 | Elevation | `app.scope = 'system'` | A new code path bypasses RLS | One audited helper; CI test fails on any other call site; list above | — | CI test |
 | TH-39 | Information disclosure | Phase L data | Real participant data typed into a local or staging stack | The participant-data gate: banner, dev model project, joining off in production until A8 | People ignoring the banner | A8 checklist |
 
@@ -307,15 +308,15 @@ The Companion and the research agent recommend and prepare; code authorises (AGE
 
 ## Accepted risks
 
-Each accepted risk names who accepted it and when it is revisited.
+Each accepted risk names who accepted it and when it is revisited. **Reviewed 2026-12-01:** the tech lead reviewed the threat model, and the product owner delegated confirmation of the open accepted risks to the tech lead ("take the right call"); the outcome is below.
 
 | ID | Risk | Why accepted | Accepted by | Revisit |
 |---|---|---|---|---|
 | AR-01 | Model inference runs outside India (US or Europe) for the production project | No in-region inference from the chosen provider; envelopes are minimised; retention controls required; the Bedrock India route stays available (ADR-018) | Product owner, 2026-12-01, subject to the legal review (A6) | At A6, or if Section 16 restricts a destination |
-| AR-02 | The public OSM tile server sees users' IP addresses and the site's origin when the map tab opens | Phase L and early testing only; map is optional; disclosed | Tech lead | Before production traffic (A7) |
-| AR-03 | Single-AZ database and one NAT gateway | 99.0% monthly target does not need Multi-AZ (ADR-028) | Product owner (ADR-003) | Before a larger cohort |
+| AR-02 | ~~The public OSM tile server sees users' IP addresses and the site's origin when the map tab opens~~ | **Closed 2026-12-01:** the basemap is self-hosted and the public tile server is never used (ADR-035) | — | — |
+| AR-03 | Single-AZ database and one NAT gateway in production; staging tasks in public subnets with no inbound rules (ADR-034) | 99.0% monthly target does not need Multi-AZ (ADR-028) | Product owner (ADR-003) | Before a larger cohort |
 | AR-04 | In very small groups the author of a condition can sometimes be inferred from who has not accepted | The PRD's own rule shows the count on the item; the value is never shown (Q-06) | Product owner at G1 (Q-06) | After the pilot |
 | AR-05 | A guest's recovery link is a bearer token for one workspace | Guests have no account or phone number by design (ADR-006, A-32) | Product owner (ADR-006) | After the pilot |
-| AR-06 | An email whose send outcome is unknown is not retried, so one reminder can be missed | Preserves "at most one reminder" (R-67, ADR-005); the operator reviews unknowns | Tech lead | — |
-| AR-07 | The local stack has no edge protection | Local only, synthetic data | Tech lead | — |
+| AR-06 | An email whose send outcome is unknown is not retried, so one reminder can be missed | Preserves "at most one reminder" (R-67, ADR-005). The same prompt is always in the in-product inbox, so nothing is lost, only the email copy; the operator reviews unknowns within 24 h (OBSERVABILITY.md alert) | Confirmed 2026-12-01 (tech lead, on the product owner's delegation) | If unknowns exceed 1% of sends in a month |
+| AR-07 | The local stack has no edge protection | Bound to localhost; synthetic or team data only (participant-data gate) | Confirmed 2026-12-01 (tech lead, on the product owner's delegation) | If a shared or internet-reachable dev stack is ever needed |
 | AR-08 | Until roles are named, one person holds operator, research lead, reviewer and duty roles, which weakens separation of duties | Pre-pilot; Q-31 requires naming before enrolment | Product owner (Q-31) | Before enrolment |

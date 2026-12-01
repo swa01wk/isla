@@ -24,7 +24,7 @@ Owner: Tech lead · **Decided by the product owner on 2026-12-01** ("for the ini
 | Object storage | SeaweedFS (S3 API), buckets as in ADR-002 (ADR-031; was MinIO) | S3 with SSE-KMS |
 | Email | Mailpit (captures every email; nothing leaves the machine) | Amazon SES |
 | Routing | `osrm` containers (foot, car) on the Bengaluru extract | Same containers on ECS |
-| Map display | Leaflet with OpenStreetMap tiles (ADR-026) | Same, until the Google Maps switch (ADR-026) |
+| Map display | Leaflet over a self-hosted OSM basemap (PMTiles, ADR-035) | Same, from S3 behind CloudFront, until the Google Maps switch (ADR-026) |
 | Model | OpenAI API, GPT-6 Luna (ADR-025), development project | OpenAI API, India data-residency project with retention controls (ADR-025) |
 | Secrets | `.env` (git-ignored), with `.env.example` committed | AWS Secrets Manager |
 | Telemetry | OpenTelemetry collector → Jaeger, Prometheus, Loki, Grafana (ADR-030) | ADOT collector → X-Ray, CloudWatch (ADR-030) |

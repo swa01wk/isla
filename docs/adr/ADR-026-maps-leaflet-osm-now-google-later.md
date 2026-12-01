@@ -1,6 +1,6 @@
 # ADR-026: Map display with Leaflet and OpenStreetMap tiles now; a planned switch to Google Maps
 
-Status: Accepted    Date: 2026-12-01
+Status: Accepted; tile source set by [ADR-035](ADR-035-self-hosted-osm-basemap-pmtiles.md) (self-hosted PMTiles, never the public OSM server)    Date: 2026-12-01
 Owner: Tech lead · **Decided by the product owner on 2026-12-01** ("we can use Leaflet and OpenStreetMap as of now, but plan for Google Maps"). Amends ADR-007 by adding map display; ADR-007's catalogue, OSRM routing and stored route minutes are unchanged.
 
 **Context.** ADR-007 covers venue data, OSRM routing and outbound Google Maps links, but no map in the app. The pilot now wants a map of the plan's stops. Two sets of terms shape the choice.

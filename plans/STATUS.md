@@ -6,7 +6,7 @@ Current stage: Stage 2b done on `docs/stage-2b-design` (UI_DESIGN, TECH_STACK, S
 | Gate | Signed by | Status | Date |
 |---|---|---|---|
 | G1 Requirements baseline | Product owner, tech lead | **Passed** — signed by the product owner and tech lead (repo owner @swa01wk) by instruction in the Stage 1 thread | 2026-11-30 |
-| G2 Design review and screens | Tech lead (design), product owner (screens) | **In progress**: 2a parts pass with all gaps closed; 2b parts pass in design with gaps listed (below), threat model awaiting your review; 2c (screens) not started | |
+| G2 Design review and screens | Tech lead (design), product owner (screens) | **In progress**: 2a parts pass with all gaps closed; 2b parts pass; threat model reviewed and accepted risks confirmed 2026-12-01; remaining 2b items are owner actions (below); 2c (screens) not started | |
 | G3 Milestone scope and dates | Product owner | Not started | |
 | G4 Milestone exit | Product owner (UAT), tech lead (checklist) | Not started | |
 | G5 Go-live | Product owner, production operator | Not started | |
@@ -60,23 +60,23 @@ Design docs: [UI_DESIGN.md](../docs/product/UI_DESIGN.md), [TECH_STACK.md](../do
 |---|---|---|
 | Traceability is complete (2b part: requirements and journey steps → screens) | Pass | `check_ui_trace.py`: 47 screens; 122/122 pilot R-xx traced (118 to screens; R-106, R-114, R-115, R-117 have no screen, each with a reason); 68 steps across the 8 in-scope journeys each map to a screen; every screen has a purpose row, an R-xx and a state row. Travel R-123–R-136 have no screens (X-01) |
 | Every layer has a chosen tool (TECH_STACK) | Pass | Each layer linked to its ADR, split into Phase L, A and G; AG-UI SDKs `@ag-ui/core` 0.0.58 and `ag-ui-protocol` 0.1.18. Versions marked *(confirm)* get their exact patch in the M0 lockfiles (ADR-032) |
-| Threats have mitigations or accepted risks (SECURITY) | Pass in design; **needs your review** | 39 STRIDE threats (TH-01–TH-39), each mitigated or tied to an accepted risk; the five agent risks plus fabrication and cost abuse; AR-01–AR-08 with who accepted each |
+| Threats have mitigations or accepted risks; threat model reviewed (SECURITY) | Pass | 39 STRIDE threats (TH-01–TH-39), each mitigated or tied to an accepted risk; the five agent risks plus fabrication and cost abuse. Reviewed 2026-12-01 by the tech lead; the product owner delegated the open risk calls ("take the right call"): AR-02 closed by self-hosting the basemap (ADR-035), AR-06 and AR-07 confirmed |
 | Every key journey has an SLO (OBSERVABILITY) | Pass | SLIs for J-01–J-05, J-08 and the platform, including time to first event for agent runs; alerts generated from one table for both phases; every KPI-01–KPI-12 mapped to its events or records |
 | Contracts are versioned | Pass (0.1.x draft) | Additive in 2b: `openapi.yaml` 0.1.2 (`prompt_ref`, `POST /v1/client-telemetry`), `research-openapi.yaml` 0.1.1 (prompt links on interventions); `check_contracts.py` OK, 104 + 40 operations |
 | Nothing is designed that no requirement asks for | Pass | Every screen lists R-xx; 2b additions serve NFRs: client telemetry (NFR-01, NFR-04), the probe (NFR-15), the canary (NFR-08), 13-month access logs and the join switch (NFR-28) |
 | Screens approved; prototypes match | Not in 2b | Stage 2c |
 
-**Stage 2b gaps** (none blocks Stage 2c; items 1–3 need you):
+**Stage 2b gaps: decided 2026-12-01** on the product owner's delegation ("take the right call"):
 
-| # | Gap | Who | Proposed resolution |
-|---|---|---|---|
-| 1 | Threat model and accepted risks not yet reviewed | Tech lead and product owner | Review SECURITY.md; confirm AR-02, AR-06, AR-07 (accepted by the tech lead) and the rest |
-| 2 | Phase A runs at about $535 a month (≈ ₹48,000; production ≈ $360, staging ≈ $160); about $400 with the levers in TECH_STACK.md | Product owner | Accept the estimate or the levers before A1; GuardDuty (≈ $5) is recommended, not required |
-| 3 | DPDP: the Rules' one-year minimum retention (Rule 8(3)) may conflict with ADR-021's shorter periods and erasure on request; cross-border inference | Client legal (A6) | Added to the A6 brief in SECURITY.md; access logs now kept 13 months (ADR-021) |
-| 4 | About 20 tool versions marked *(confirm)*; AWS prices approximate | Tech lead | Exact pins in the M0 lockfiles; AWS Pricing Calculator at A1 |
-| 5 | Production map tiles: provider and cost undecided if Google billing is not approved | Product owner, tech lead | Decide at A7 (ADR-026) |
-| 6 | MinIO's community images are gone | — | Closed: SeaweedFS locally (ADR-031) |
-| 7 | Notice text and grievance contact for DPDP | Product owner | Before enrolment (Q-31, A6) |
+| # | Gap | Resolution |
+|---|---|---|
+| 1 | Threat model and accepted risks not reviewed | Reviewed. AR-02 (OSM tile server sees users' IPs) closed by ADR-035; AR-06 (unknown email not retried) confirmed, since the prompt is always in the in-product inbox; AR-07 (no edge protection locally) confirmed, bound to localhost with synthetic data |
+| 2 | Phase A budget (≈ $535 or ≈ $400) | ADR-034: Graviton, one WAF at CloudFront with the ALB locked to it, staging without NAT, GuardDuty on. ≈ $455 a month (≈ ₹41,000); ≈ $420 once a Savings Plan is bought after the first month. The Savings Plan waits because it is a one-year commitment |
+| 3 | DPDP Rule 8(3) one-year retention; cross-border inference | Proposed position for counsel in SECURITY.md: keep the processing record (access, security and audit logs) 13 months and content data on its purpose-limited periods; a sealed legal-hold store is the ready fallback if counsel disagrees. Owner action: RUNBOOK A6 |
+| 4 | About 20 versions to confirm; AWS prices approximate | Unchanged: exact pins in the M0 lockfiles; Pricing Calculator at A1 |
+| 5 | Production map tiles | ADR-035: self-hosted Protomaps PMTiles basemap on our own storage; no provider, no cost, no third party sees users. Replaces RUNBOOK A7's open choice |
+| 6 | MinIO images gone | Closed: SeaweedFS (ADR-031) |
+| 7 | Privacy notice and grievance contact | Draft notice, consent wording and questions for counsel in [PRIVACY_NOTICE.md](../docs/product/PRIVACY_NOTICE.md). Grievance officer: the product owner until named (Q-31), at the role mailbox `privacy@{domain}` (RUNBOOK A2). Owner action: fill the placeholders and name the officer at A6 |
 
 Owner actions still open (not design gaps): RUNBOOK Phase L (L1–L8), Phase A (A1–A8), Phase G (G1–G3).
 
@@ -113,13 +113,13 @@ Inventory, requirements and states per screen: [UI_DESIGN.md](../docs/product/UI
 - **Risk: cross-border model inference.** OpenAI's India data residency stores data at rest in India, but inference runs in the US or Europe (ADR-025). Needs the legal review (A6) and approved retention controls (L7) before participant data.
 - **Participant-data gate.** No real participant personal data until Phase A is live and ADR-025's controls are approved (ADR-024, RUNBOOK A8). Local work uses synthetic or team data only.
 - **Risk: DPDP minimum retention.** The DPDP Rules 2025 (in force 13 May 2027) ask for at least one year of personal data, traffic data and logs; several ADR-021 periods are shorter by design. Access logs are now 13 months; the rest is for the legal review (A6; SECURITY.md).
-- **Risk: OpenStreetMap tile policy.** The public tile server is for light use; production must move to Google Maps or another tile source (ADR-026, RUNBOOK A7).
 - **Risk: single signatory.** G1 was signed by the repo owner as product owner and tech lead. If a separate client product owner exists, add their confirmation here.
 - **Pre-enrollment task:** two reviewers calibrate on the partial-outing worked example (Q-25).
 - **Project setup.** The `main` ruleset (squash only, PR required, auto-delete head branches) is not verified from here.
 
 ## Recent decisions
 
+- 2026-12-01 · **Stage 2b review calls** (tech lead, on the product owner's delegation): threat model reviewed; AR-06, AR-07 confirmed; AR-02 closed. ADR-034 lean AWS shape (≈ $455 a month, ≈ $420 with a Savings Plan after month one). ADR-035 self-hosted OSM basemap (PMTiles), so the public tile server is never used. Draft privacy notice and consent wording for counsel (PRIVACY_NOTICE.md); proposed Rule 8(3) position with a legal-hold fallback (SECURITY.md).
 - 2026-12-01 · **Stage 2b done** (branch `docs/stage-2b-design`): UI_DESIGN.md (47 screens, flows, states, R-xx trace with `check_ui_trace.py`), TECH_STACK.md (pinned versions per layer and phase, monthly cost), SECURITY.md (STRIDE, roles, data classes, secrets, DPDP, agent risks), OBSERVABILITY.md (signals, SLIs, alerts, redaction, KPI events). Tech lead decided Q-15/Q-16 (ADR-027), Q-17 (ADR-028), Q-21 (ADR-029), and ADR-030 (telemetry), ADR-031 (SeaweedFS replaces MinIO, whose images are gone), ADR-032 (runtimes and pinning), ADR-033 (web client). ADR-021 adds 13-month access logs. Contracts: additive `prompt_ref` and client telemetry. Nothing expensive to reverse was decided.
 - 2026-12-01 · **Product owner accepted for now:** model inference outside India (still subject to the legal review, A6) and requesting OpenAI retention controls now (L7). Google Maps: the product owner will apply for the Google Cloud free trial for development; billing for production is still to be decided (RUNBOOK G1).
 - 2026-12-01 · **Stage 2a amendments merged (PR #4)** (product owner's decisions): build and run the MVP locally with Docker Compose, with AWS still the target before recruiting (ADR-024). Model provider changed to GPT-6 Luna through the OpenAI API (ADR-025; ADR-018 superseded in part; ADR-022 caps recomputed). Map display uses Leaflet and OpenStreetMap tiles now, with Google Maps planned (ADR-026). Contracts 0.1.1 add an optional `google_place_id`. RUNBOOK setup is replanned into Phase L, A and G.
