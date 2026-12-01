@@ -41,7 +41,7 @@ Three phases ([ADR-024](../adr/ADR-024-local-first-mvp-aws-target.md)). Tick eac
 
 | # | Action | Owner | Steps | Done |
 |---|---|---|---|---|
-| G1 | Google Cloud project | Tech lead | Enable the Maps JavaScript API, Places API and Routes API; a browser key restricted by HTTP referrer and a server key restricted to the API service; a billing budget with alerts | |
+| G1 | Google Cloud project | Product owner (account), tech lead (setup) | Sign up for the Google Cloud Free Trial ($300 for 90 days, card required; the account is closed if it is not upgraded by then). Use India pricing if eligible (larger free caps per SKU). Create only one billing account. Enable the Maps JavaScript API, Places API and Routes API; a browser key restricted by HTTP referrer and a server key restricted to the API service; a billing budget with alerts | |
 | G2 | Link venues | Pilot operator | Match each venue to its Google `place_id` in the ops console (`PlaceLinker`); operators confirm each match | |
 | G3 | Swap the map | Tech lead | Switch `MapView` to Google Maps; turn on `live_eta` on the day view, labelled live and never stored; add `query_place_id` to outbound links; follow Google's attribution rules (ADR-026) | |
 
