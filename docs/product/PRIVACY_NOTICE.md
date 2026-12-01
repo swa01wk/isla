@@ -3,7 +3,13 @@
 Status: **Draft, 2026-12-01**, written by the tech lead on the product owner's delegation, for the client legal review (RUNBOOK A6) before enrolment. Not in use until counsel and the product owner approve it. English only (NFR-26).
 Owner: product owner. Controls behind each statement: [SECURITY.md, Personal data](../architecture/SECURITY.md#personal-data-and-retention). Retention periods: [ADR-021](../adr/ADR-021-operational-security-retention-slos-dr.md); if either changes, change both.
 
-**Placeholders to fill before use:** `{Fiduciary}` (the legal entity operating Isla), `{domain}`, `{grievance officer name}`, `{postal address}`, `{date}`.
+**Placeholders to fill before use:** `{Fiduciary}`, `{postal address}`, `{domain}`, `{date}`. `{author}` in the consent wording is filled by the app at run time. `python3 -I docs/product/check_notice.py` fails while any placeholder remains, and RUNBOOK A8 (the participant-data gate) requires it to pass.
+
+**Decided 2026-12-01** (tech lead, on the product owner's delegation):
+- **Data Fiduciary:** the legal entity that runs the pilot. If no company exists by enrolment, the individual running the pilot is the Data Fiduciary (the Act's "person" includes an individual) and is named here; counsel confirms (question 5).
+- **Grievance officer:** a role, held by the product owner until someone else is appointed (Q-31), reached at the `privacy@{domain}` mailbox that the product owner monitors. The notice names the role and the mailbox; a personal name is added when someone is appointed.
+- **Domain:** the sending domain chosen at RUNBOOK A2; the mailbox is created at the same time.
+- **Date:** the date the notice is published to participants.
 
 ---
 
@@ -66,7 +72,7 @@ You can:
 - **nominate** someone to exercise these rights if you die or cannot act;
 - **complain** to our grievance officer, and if you are not satisfied, to the Data Protection Board of India.
 
-**Grievance officer:** {grievance officer name}, privacy@{domain}. We will acknowledge within 7 days and resolve within 30 days.
+**Grievance officer:** the Grievance Officer for Isla (currently Isla's product owner), privacy@{domain}. We will acknowledge within 7 days and resolve within 30 days.
 
 **Changes.** If we change how we use your data, we will tell you in the app before the change applies.
 
@@ -98,3 +104,4 @@ Each consent is a separate, unticked choice. Taking part never implies research.
 2. Rule 8(3) minimum retention: is keeping access and audit logs for 13 months enough, with shorter purpose-limited periods for content data and erasure on request? If not, SECURITY.md describes a ready fallback (a sealed legal-hold store).
 3. Is a self-declared 18+ confirmation adequate for an adults-only pilot?
 4. Is the 30-day grievance resolution commitment consistent with the Rules' timelines?
+5. If no company has been formed by enrolment, can the individual running the pilot act as the Data Fiduciary, and is a role-based grievance contact (role plus a monitored mailbox, no personal name) enough under Rule 9?
