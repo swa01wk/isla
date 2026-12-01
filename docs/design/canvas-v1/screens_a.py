@@ -60,16 +60,22 @@ def s02():
     return phone("Experience page", body, top, bar, h=1500)
 
 
-@reg("S-03", "Unavailable or invite no longer valid", 640)
+@reg("S-03", "Unavailable", 640)
 def s03():
     body = (f'<div style="display:flex;flex-direction:column;gap:12px;padding:48px 8px 0;align-items:flex-start">'
             + icon("alert", 32, T["muted"]) + h("This page isn't available", 1, 22)
             + p("It may have been removed or made private.", 16, T["muted"])
-            + divider() + h("This invite is no longer valid", 2, 18, 8)
-            + p("Ask the person who sent it for a new link.", 16, T["muted"])
-            + '<div style="height:8px"></div>' + btn("Explore guides", F("S-01"), "secondary") + "</div>"
-            + cap("Two variants of one neutral screen. Neither ever shows a title, author, photo, member or stop.", T["subtle"], 400))
+            + '<div style="height:8px"></div>' + btn("Explore guides", F("S-01"), "secondary") + "</div>")
     return phone("Unavailable", body, topbar("Isla"), h=640)
+
+
+@reg("S-03-invite", "Unavailable · invite no longer valid", 640)
+def s03invite():
+    body = (f'<div style="display:flex;flex-direction:column;gap:12px;padding:48px 8px 0;align-items:flex-start">'
+            + icon("alert", 32, T["muted"]) + h("This invite is no longer valid", 1, 22)
+            + p("Ask the person who sent it for a new link.", 16, T["muted"])
+            + '<div style="height:8px"></div>' + btn("Explore guides", F("S-01"), "secondary") + "</div>")
+    return phone("Invite no longer valid", body, topbar("Isla"), h=640)
 
 
 @reg("S-04", "Report this content", 900)
@@ -78,26 +84,44 @@ def s04():
             + radios("What's wrong?", [("It shows my personal details", "We hide it right away while we check"),
                                         ("It's abusive or harassing", ""), ("It's inaccurate", "A closed place, a wrong price, a wrong route"),
                                         ("Something else", "")], "reason", 0)
-            + textarea("Anything we should know? (optional)", "", "A short note is enough", "Don't include anyone's phone number or address.", "note", 3)
-            + card(row(icon("check", 20, T["agreed"]), small("<strong style='color:#0B5A4B'>Sent. Case R-2041.</strong> The guide is hidden while the operator checks. We won't tell the author who reported it."), align="flex-start"),
-                   bg=T["agreed_bg"], border=T["agreed_bg"], pad=12)
-            + cap("After Send, the confirmation above replaces the form."))
-    bar = actionbar(btn("Send report", F("S-03")))
+            + textarea("Anything we should know? (optional)", "", "A short note is enough", "Don't include anyone's phone number or address.", "note", 3))
+    bar = actionbar(btn("Send report", V("S-04-sent")))
     return phone("Report", body, topbar("Report", back=F("S-02")), bar, h=900)
 
 
-@reg("S-05", "Sign in", 860)
+@reg("S-04-sent", "Report this content · sent", 640)
+def s04sent():
+    body = (row(icon("check", 28, T["agreed"], 2.25), h("Report sent", 1, 22))
+            + card(p("<strong>Case R-2041</strong>") + small("The guide is hidden while the operator checks it. We won't tell the author who reported it."), gap=6)
+            + btn("Back to Explore", F("S-01"), "secondary"))
+    return phone("Report sent", body, topbar("Report"), h=640)
+
+
+@reg("S-05", "Sign in", 700)
 def s05():
     body = (h("Sign in to keep this plan", 1, 22)
             + small("No password. We email you a link that brings you back here, to the plan you were starting.")
-            + field("Email", "rohan.k@example.in", "", "We only use it to sign you in and for messages you choose.", "email", "email")
-            + btn("Email me a sign-in link", None)
-            + card(row(icon("mail", 20, T["info"]), col(p("<strong>Check your email</strong>", 16), small("We sent a link to rohan.k@example.in. It works once, for 15 minutes."),
-                                                        link("Open the plan", F("S-10"), 14), gap=4), align="flex-start"), bg=T["info_bg"], border=T["info_bg"])
-            + divider()
-            + h("Staff", 2, 16) + field("Authenticator code", "", "6 digits", "Staff accounts also need a code.", "totp")
-            + cap("After sending, the panel above shows “Check your email”. An expired link shows “Send a new link”."))
-    return phone("Sign in", body, topbar("Sign in", back=F("S-02")), h=860)
+            + field("Email", "rohan.k@example.in", "", "We only use it to sign you in and for messages you choose.", "email", "email"))
+    bar = actionbar(btn("Email me a sign-in link", V("S-05-sent")))
+    return phone("Sign in", body, topbar("Sign in", back=F("S-02")), bar, h=700)
+
+
+@reg("S-05-sent", "Sign in · check your email", 640)
+def s05sent():
+    body = (row(icon("mail", 28, T["info"]), h("Check your email", 1, 22))
+            + small("We sent a link to <strong style='color:#17211E'>rohan.k@example.in</strong>. It works once, for 15 minutes, and opens the plan you were starting.")
+            + btn("Open the plan (demo of the link)", F("S-10"), "primary")
+            + link("Send a new link", F("S-05"), 14)
+            + cap("An expired or used link lands here with “That link has expired. Send a new link”."))
+    return phone("Check your email", body, topbar("Sign in", back=F("S-05")), h=640)
+
+
+@reg("S-05-staff", "Sign in · staff code", 640)
+def s05staff():
+    body = (h("One more step", 1, 22) + small("Staff accounts also need the 6-digit code from your authenticator app.")
+            + field("Authenticator code", "", "6 digits", "", "totp", "text", "Wrong code. 4 tries left.")
+            + btn("Continue", F("S-34")))
+    return phone("Staff code", body, topbar("Sign in"), h=640)
 
 
 @reg("S-06", "My guides", 820)
@@ -134,15 +158,21 @@ def s07():
             + f'<ol style="margin:0;padding:0;display:flex;flex-direction:column;gap:8px">'
             + es(1, "Hoysala Tiffin Room", "From the catalogue · ₹180")
             + es(2, "12th Main murals to Defence Colony Park", "Free text · free")
-            + es(3, "Roastery Lane", "From the catalogue", "Spend per person is missing")
+            + f'<li style="list-style:none;display:flex;flex-direction:column;gap:10px;padding:12px;border:1px solid {T["danger"]};border-radius:10px;background:{T["surface"]}">'
+            + row(stepnum(3), col(p("<strong>Roastery Lane</strong>"), small("From the catalogue"), gap=0, extra="flex:1"),
+                  f'<div style="display:flex;flex-direction:column">{iconbtn("up", "Move stop 3 up")}{iconbtn("down", "Move stop 3 down")}</div>', align="flex-start")
+            + field("What you spent here, per person", "", "e.g. 650", "Shown as “what I spent on 23 Nov”, never as today's price.", "spend", "text", "Enter what you spent, or 0 if it was free", "₹")
+            + "</li>"
             + es(4, "Paper Kite Books", "From the catalogue · ₹220") + "</ol>"
             + btn("Add a stop", None, "secondary", True, "plus")
-            + field("Spend per person at Roastery Lane", "", "e.g. 650", "Shown as “what I spent on <date>”, never as today's price.", "spend", "text", "Enter what you spent, or 0 if it was free", "₹")
             + field("Visit date", "23/11/2026", "", "", "date")
             + field("Rough duration", "About 4 hours", "", "", "dur")
             + textarea("One tip for the next group", "Ask for the benne dosa before 9:30. It runs out.", "", "", "tip", 2)
             + radios("Who can see it", [("Anyone with the link", "Listed in Explore only after an editor checks it"), ("Only me", "")], "vis", 0)
-            + checkbox("I took these photos or have permission to share them", False, "Needed before a photo can be published."))
+            + card(cap("Photo (optional)") + row(f'<div aria-hidden="true" style="width:72px;height:72px;border-radius:10px;background:{T["primary_soft"]}"></div>',
+                                                 col(small("dosa-counter.jpg · 1.2 MB"), btn("Replace photo", None, "secondary", False, None, False), gap=6), align="flex-start")
+                   + field("Describe the photo for people who can't see it", "Benne dosa on a steel plate by the window counter", "", "Required with a photo.", "alt")
+                   + checkbox("I took this photo or have permission to share it", False, "Needed before the photo can be published."), gap=10))
     bar = actionbar(btn("Preview", F("S-08")), note="Autosaves as you type")
     return phone("Guide editor", body, topbar("Edit guide", back=F("S-06")), bar, h=1460)
 

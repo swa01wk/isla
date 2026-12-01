@@ -47,14 +47,25 @@ def s10():
         plan_stop(4, "Paper Kite Books", "11:45 am", "Browse · 40 min · Sunday hours: unknown", "₹0–250 per person",
                   tag=badge("hours unknown", "proposed", "tilde")),
     )
-    totals = card(row(small("<strong style='color:#17211E'>Per person, whole outing</strong>"), p("<span class='tn'><strong>₹980–1,260</strong></span>", 16), justify="space-between")
+    totals = card(row(small("<strong style='color:#17211E'>Per person, whole outing</strong>"), p("<span class='tn'><strong>₹780–1,200</strong></span>", 16), justify="space-between")
                   + cap("Ranges come from the venue catalogue. Unknowns are not counted as zero."), pad=12, gap=4)
     usage = notice("Companion: 3 of 4 proposals left for this plan.", "info", "route")
-    acts = row(btn("Share invite", F("S-11"), "secondary", False, "share", False), btn("Publish a correction", F("S-26"), "ghost", False, None, False), wrap=True)
+    acts = (row(btn("Share invite", F("S-11"), "secondary", False, "share", False), wrap=True)
+            + card(row(btn("Publish", None, "secondary", False, None, False).replace("<button", "<button disabled aria-describedby=\"pub-why\"").replace(f"color:{T['primary']}", f"color:{T['subtle']}"),
+                       f'<p id="pub-why" style="margin:0;font-size:14px;line-height:20px;color:{T["muted"]}">Opens after the outing: share what your group changed.</p>', align="center"), pad=12))
     owner = row(link("Outing constraints", F("S-12"), 14), link("Edit stops", F("S-20"), 14), link("Close the plan", F("S-21"), 14), gap=16, wrap=True)
     body = (hdr + prop + tabs2("route") + rt + cap(OSRM) + totals + usage + acts
             + card(cap("Organizer tools (shown only to Rohan)") + owner, pad=12, gap=6))
     return phone("Plan", body, ws_top(F("S-33")), tabbar("plan"), h=1560)
+
+
+@reg("S-10-map", "Plan · map tab", 1000)
+def s10map():
+    body = (card(row(badge("Revision 1 · not agreed yet", "neutral")) + h(PLAN_TITLE, 1, 22) + small(f"{PLAN_DATE} · 4 stops"), gap=6)
+            + tabs2("map") + map_panel()
+            + small("The text route has every fact the map shows. Tap a number to jump to that stop in the list.")
+            + cap("Loaded only when this tab opens. Tiles come from Isla's own server (ADR-035); offline it says “Map isn't available offline”."))
+    return phone("Plan map", body, ws_top(F("S-33")), tabbar("map"), h=1000)
 
 
 @reg("S-11", "Share invite", 980)
@@ -194,11 +205,11 @@ def option(letter, title, change, spend, travel, fitkind, notes_, fresh, href):
 @reg("S-16", "Proposal: compare the smallest change", 1440)
 def s16():
     a = option("A", "Swap to Kaapi Katte", "Replace stop 3 with filter coffee at Kaapi Katte, 12th Main, 10:30 am",
-               "₹120–160 at this stop · whole outing ₹500–720", "+ 0 min overall · walk 5 min instead of 8",
+               "₹120–160 at this stop · whole outing ₹300–660", "Walk 5 min instead of 8; auto 14 min instead of 12 · ends about 25 min earlier",
                "fits", ["Kaapi Katte fits your ₹400 limit.", "Hours checked 2 days ago from the venue's own page",
-                        "Bookshop reached 25 min earlier"], "Sources checked 2 days ago", F("S-17"))
+                        "A 30-minute stop instead of 60, so the bookshop is reached at 11:20 am"], "Sources checked 2 days ago", F("S-17"))
     b = option("B", "Keep Roastery Lane, one pour-over", "Same stop, a single pour-over instead of the tasting flight",
-               "₹350–450 at this stop · whole outing ₹730–1,010", "No change",
+               "₹350–450 at this stop · whole outing ₹530–950", "No change",
                "may", ["The range crosses your ₹400 limit, so it may go over.", "Provisional: price from the menu photo, 3 weeks old",
                        "Tasting flight not included"], "Menu 3 weeks old", F("S-17"))
     body = (h("Two smaller changes for Roastery Lane", 1, 22)
@@ -221,27 +232,52 @@ def s16blocked():
     return phone("Proposal blocked", body, topbar("Proposal", back=F("S-10")), h=900)
 
 
-@reg("S-17", "Respond and confirm", 1500)
-def s17():
+def s17_diff():
     diff = (f'<ul style="margin:0;padding:0;display:flex;flex-direction:column;gap:8px">'
             f'<li style="list-style:none;display:flex;gap:8px">{badge("Removed", "danger", "x")}<span style="font-size:14px;line-height:20px">Roastery Lane, 10:30 am · ₹600–700</span></li>'
             f'<li style="list-style:none;display:flex;gap:8px">{badge("Added", "agreed", "plus")}<span style="font-size:14px;line-height:20px">Kaapi Katte, 10:30 am · ₹120–160</span></li>'
             f'<li style="list-style:none;display:flex;gap:8px">{badge("Moved", "proposed")}<span style="font-size:14px;line-height:20px">Paper Kite Books 11:45 → 11:20 am</span></li></ul>')
-    body = (h("Option A: Swap to Kaapi Katte", 1, 22)
-            + card(cap("What changes in revision 2") + diff
-                   + f'<dl class="tn" style="margin:0;display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14px;line-height:20px">'
-                     f'<dt style="color:{T["muted"]}">Per person</dt><dd style="margin:0">₹980–1,260 → <strong>₹500–720</strong></dd>'
-                     f'<dt style="color:{T["muted"]}">Travel</dt><dd style="margin:0">32 min → 31 min</dd>'
-                     f'<dt style="color:{T["muted"]}">Finish</dt><dd style="margin:0">12:30 pm → 12:00 pm</dd></dl>'
-                   + small("Needs the organizer and at least one other person to accept this exact option."), gap=10)
-            + private_panel(row(fit("fits")) + small("Your condition on this stop is met. Accepting confirms it for revision 2."), "Your fit · only you see this")
-            + radios("Your answer", [("Accept revision 2", ""), ("Decline", "No reason needed"), ("Suggest a change", ""), ("I'd go if…", "Set a private condition instead")], "ans", 0)
-            + card(row(icon("check", 24, T["agreed"], 2.25), col(p("<strong>Agreed: revision 2</strong>", 16, T["agreed"]), small("Rohan and Meera accepted. Kabir, Divya and Arjun can still answer."), gap=2), align="flex-start"),
-                   bg=T["agreed_bg"], border=T["agreed_bg"])
-            + notice("The plan changed while you were looking. Here is revision 2 and a fresh comparison. Your answer is kept.", "proposed", "history", "Stale state")
-            + cap("Shown above in order: the choice, the agreed result after the second yes, and the stale state (409)."))
-    bar = actionbar(btn("Send answer", F("S-10"), aria="Send answer for revision 2"), note="Sending… → Saved, or “We're checking whether that went through…”")
-    return phone("Respond", body, topbar("Respond", back=F("S-16")), bar, h=1500)
+    return card(cap("What changes in revision 2") + diff
+                + f'<dl class="tn" style="margin:0;display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14px;line-height:20px">'
+                  f'<dt style="color:{T["muted"]}">Per person</dt><dd style="margin:0">₹780–1,200 → <strong>₹300–660</strong></dd>'
+                  f'<dt style="color:{T["muted"]}">Travel</dt><dd style="margin:0">26 min → 25 min</dd>'
+                  f'<dt style="color:{T["muted"]}">Finish</dt><dd style="margin:0">12:25 pm → 12:00 pm</dd></dl>'
+                + small("Needs the organizer and at least one other person to accept this exact option."), gap=10)
+
+
+def s17_fit():
+    return private_panel(row(fit("fits")) + small("Your condition on this stop is met. Accepting confirms it for revision 2."), "Your fit · only you see this")
+
+
+def s17_buttons():
+    return [btn("Accept revision 2", V("S-17-agreed"), aria="Accept revision 2"), btn("Decline", F("S-10"), "secondary"),
+            row(btn("Suggest a change", F("S-20"), "ghost", False, None, False), btn("I'd go if…", F("S-15"), "ghost", False, None, False), justify="center", wrap=True)]
+
+
+@reg("S-17", "Respond and confirm", 1100)
+def s17():
+    body = (h("Option A: Swap to Kaapi Katte", 1, 22) + s17_diff() + s17_fit()
+            + small("Decline needs no reason. Your answer counts only for revision 2."))
+    bar = actionbar(*s17_buttons(), note="Sending… → Saved, or “We're checking whether that went through…”")
+    return phone("Respond", body, topbar("Respond", back=F("S-16")), bar, h=1100)
+
+
+@reg("S-17-agreed", "Respond and confirm · agreed", 700)
+def s17agreed():
+    body = (card(row(icon("check", 28, T["agreed"], 2.25), col(h("Agreed: revision 2", 1, 22), small("Rohan and Meera accepted. Kabir, Divya and Arjun can still answer."), gap=2), align="flex-start"),
+                 bg=T["agreed_bg"], border=T["agreed_bg"])
+            + small("Kaapi Katte replaces Roastery Lane. Everyone in the plan gets one in-app notice.")
+            + btn("Back to the plan", F("S-10")))
+    return phone("Agreed", body, topbar("Respond", back=F("S-10")), h=700)
+
+
+@reg("S-17-stale", "Respond and confirm · plan changed", 900)
+def s17stale():
+    body = (notice("Someone else's answer was saved first. Here is revision 3 and a fresh comparison. Your answer is kept where it still applies.", "proposed", "history", "The plan changed while you were looking")
+            + card(cap("Now in revision 3") + small("Breakfast moved to 9:00 am. The coffee change is still open.")
+                   + btn("Compare again", F("S-16"), "primary", True, None, False), gap=8)
+            + cap("Shown after a 409 stale revision or an expired action grant. Nothing you entered is lost."))
+    return phone("Plan changed", body, topbar("Respond", back=F("S-16")), h=900)
 
 
 @reg("S-18", "Group: who answered", 1060)

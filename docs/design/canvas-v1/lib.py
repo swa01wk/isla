@@ -41,6 +41,9 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 @media (prefers-reduced-motion: reduce){{*{{transition:none!important;animation:none!important}} }}"""
 
 
+CAP = {}
+
+
 def esc(s):
     return html.escape(s, quote=True)
 
@@ -81,7 +84,7 @@ _P = {
     "coffee": '<path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V9z"/><path d="M17 10h1.5a2.5 2.5 0 0 1 0 5H17M8 3v3M12 3v3"/>',
     "shield": '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z"/>',
     "inbox": '<path d="M3 13h5l1.5 3h5L16 13h5"/><path d="M5 5h14l2 8v6H3v-6l2-8z"/>',
-    "settings": '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>',
+    "settings": '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
 }
 
 
@@ -308,6 +311,7 @@ def tabs2(active="route"):
 
 
 def topbar(title, back=None, right="", sub=None):
+    CAP["top"] = dict(title=title, back=back, sub=sub)
     b = (f'<a href="{back}" aria-label="Back" style="display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;'
          f'border-radius:10px;color:{T["ink"]}">{icon("back", 22)}</a>') if back else '<span style="width:8px"></span>'
     s = f'<span style="display:block;font-size:12px;line-height:16px;color:{T["subtle"]};font-weight:500">{sub}</span>' if sub else ""
@@ -329,7 +333,8 @@ WS = "S-10-plan.dc.html"
 
 
 def tabbar(active="plan"):
-    items = [("plan", "Plan", "list", WS), ("map", "Map", "map", WS), ("group", "Group", "users", "S-18-group.dc.html"),
+    CAP["tab"] = active
+    items = [("plan", "Plan", "list", WS), ("map", "Map", "map", "S-10-map.dc.html"), ("group", "Group", "users", "S-18-group.dc.html"),
              ("more", "More", "more", "S-19-history.dc.html")]
     out = []
     for k, lbl, ic, href in items:
@@ -343,15 +348,16 @@ def tabbar(active="plan"):
 
 
 def actionbar(*buttons, note=""):
+    CAP["actions"], CAP["note"] = list(buttons), note
     n = f'<p style="margin:0;font-size:12px;line-height:16px;color:{T["subtle"]};text-align:center">{note}</p>' if note else ""
     return (f'<div style="position:sticky;bottom:0;margin-top:auto;padding:12px 16px 16px;background:{T["surface"]};'
             f'box-shadow:{E2};display:flex;flex-direction:column;gap:8px">{n}' + "".join(buttons) + "</div>")
 
 
 def phone(title, body, top="", bottom="", h=760, bg=None):
-    """A 360 px phone screen. No fake status bar."""
-    h = int(round(h * 1.15 / 20.0)) * 20  # matches the frame height set in build.py
-    return (f'<div style="width:360px;min-height:{h}px;background:{bg or T["sunken"]};font-family:{BODY_FONT};color:{T["ink"]};'
+    """A 360 px phone screen of the web app. No fake status bar. Fills its frame (100vh)."""
+    CAP["body"] = body
+    return (f'<div style="width:360px;min-height:100vh;background:{bg or T["sunken"]};font-family:{BODY_FONT};color:{T["ink"]};'
             f'display:flex;flex-direction:column;font-size:16px;line-height:24px">{top}'
             f'<main style="padding:16px;display:flex;flex-direction:column;gap:16px">{body}</main>{bottom}</div>')
 
@@ -460,3 +466,26 @@ def md_plain(s):
 def md_html(s):
     s = esc(md_plain(s))
     return s
+
+
+# ---- map tab (ADR-026 Leaflet, ADR-035 self-hosted OSM basemap) ----
+def map_panel(w=328, h=300, stops=(("1", 60, 70), ("2", 150, 120), ("3", 205, 175), ("4", 270, 235)), label=""):
+    """Illustrative basemap with the route line and numbered markers matching the text route."""
+    sx, sy = w / 328.0, h / 300.0
+    pts = [(n, x * sx, y * sy) for n, x, y in stops]
+    line = " ".join(f"{x:.0f},{y:.0f}" for _, x, y in pts)
+    roads = "".join(f'<path d="{d}" stroke="#FFFFFF" stroke-width="{sw}" fill="none"/>' for d, sw in [
+        (f"M0 {95*sy:.0f} L{w} {60*sy:.0f}", 10), (f"M{40*sx:.0f} 0 L{120*sx:.0f} {h}", 8), (f"M0 {210*sy:.0f} L{w} {190*sy:.0f}", 8),
+        (f"M{230*sx:.0f} 0 L{300*sx:.0f} {h}", 6), (f"M0 {150*sy:.0f} L{w} {140*sy:.0f}", 4)])
+    park = f'<rect x="{130*sx:.0f}" y="{100*sy:.0f}" width="{60*sx:.0f}" height="{40*sy:.0f}" rx="6" fill="#CFE6D6"/>'
+    marks = "".join(
+        f'<circle cx="{x:.0f}" cy="{y:.0f}" r="13" fill="{T["ink"]}" stroke="#FFFFFF" stroke-width="2"/>'
+        f'<text x="{x:.0f}" y="{y + 4.5:.0f}" text-anchor="middle" font-family="Inter, sans-serif" font-size="13" font-weight="700" fill="#FFFFFF">{n}</text>'
+        for n, x, y in pts)
+    summary = label or "Map of the 4 stops in route order: 1 Hoysala Tiffin Room, 2 Defence Colony Park, 3 the coffee stop, 4 Paper Kite Books."
+    return (f'<figure style="margin:0;display:flex;flex-direction:column;gap:6px">'
+            f'<a href="#after-map" style="font-size:14px;color:{T["primary"]}">Skip the map</a>'
+            f'<svg role="img" aria-label="{esc(summary)}" width="100%" viewBox="0 0 {w} {h}" style="display:block;border-radius:12px;background:#E9ECE6;border:1px solid {T["border"]}">'
+            f'{roads}{park}<polyline points="{line}" fill="none" stroke="{T["primary"]}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>{marks}</svg>'
+            f'<figcaption style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12px;line-height:16px;color:{T["muted"]}">'
+            f'<span>{esc(summary)}</span><span>© OpenStreetMap contributors · Protomaps</span></figcaption><span id="after-map"></span></figure>')

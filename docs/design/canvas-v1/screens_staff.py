@@ -61,9 +61,9 @@ def tag(t):
 def table(head, rows, caption=""):
     th = "".join(f'<th scope="col" style="text-align:left;padding:8px 10px;border-bottom:2px solid {G["ink"]};font-size:12px;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap">'
                  f'<button type="button" style="all:unset;cursor:pointer">{x} ↕</button></th>' for x in head)
-    tr = "".join("<tr>" + "".join(f'<td style="padding:8px 10px;border-bottom:1px solid {G["line"]};vertical-align:top">{c}</td>' for c in r) + "</tr>" for r in rows)
+    tr = "".join("<tr>" + "".join(f'<td style="padding:8px 10px;border-bottom:1px solid {G["line"]};vertical-align:top;overflow-wrap:anywhere">{c}</td>' for c in r) + "</tr>" for r in rows)
     cap_ = f'<caption style="text-align:left;padding:0 0 8px;color:{G["mid"]}">{caption}</caption>' if caption else ""
-    return f'<div style="overflow-x:auto"><table style="border-collapse:collapse;width:100%;min-width:640px">{cap_}<thead><tr>{th}</tr></thead><tbody class="tn">{tr}</tbody></table></div>'
+    return f'<div style="overflow-x:auto"><table style="border-collapse:collapse;width:100%">{cap_}<thead><tr>{th}</tr></thead><tbody class="tn">{tr}</tbody></table></div>'
 
 
 def filters(*labels):
@@ -206,12 +206,12 @@ def s43():
                         "<li>7 Dec · attendance: 4 yes, 1 partly</li><li>8 Dec · organizer says all went · member says partly — <strong>disagreement</strong></li></ol>")
     ex = wb("Excerpts", table(["Offset", "Source", "Text"], [["412–488", "Interview", "“…the tasting was more than I could do this month…”"],
                                                              ["90–140", "Outcome form", "“Left before the bookshop.”"]]))
-    run = runbox("Coding the case (AS-05)", ["Reading excerpts — done", "Proposing codes — done", "Accepted: 2 candidate codes"])
+    run = runbox("Coding the case (AS-05)", ["Reading excerpts — done", "Proposing codes — done", "Finished: 2 candidate codes to review below"])
     codes = wb("Candidate codes", table(["Code", "Evidence span", "Competing explanation", "Unknowns", "Action"], [
         [tag("candidate") + " Cost ceiling at one stop", "412–488", "Time pressure", "Exact ceiling", '<div style="display:flex;gap:6px;flex-wrap:wrap">' + "".join(wbtn(x) for x in ["Accept", "Edit", "Reject"]) + "</div>"],
         [tag("candidate") + " Partial attendance", "90–140", "—", "Which stop", '<div style="display:flex;gap:6px;flex-wrap:wrap">' + "".join(wbtn(x) for x in ["Accept", "Split", "Merge"]) + "</div>"]])
         + wfield("Reason (required)") + f'<p style="margin:0;color:{G["mid"]}">Only a reviewer can approve; service identities cannot. Citations to withdrawn evidence block approval.</p>')
-    return console("S-43", "research", "CASE-0142", "G-03 · Q1 obstacle · both accounts kept", grid2(tl, ex) + run + codes, wbtn("Run coding") + wbtn("Request follow-up"))
+    return console("S-43", "research", "CASE-0142", "G-03 · Q1 obstacle · both accounts kept", tl + ex + run + codes, wbtn("Run coding") + wbtn("Request follow-up"))
 
 
 @reg("S-44", "Snapshot and metrics", 1060)

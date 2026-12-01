@@ -4,7 +4,7 @@ Stage 2c, 2026-12-01 · Owner of every shared visual value for Isla: colour, typ
 
 **Check.** `python3 -I docs/design/check_contrast.py` reads the two colour tables below and fails if any pair in *Contrast pairs* is under its minimum.
 
-**Mobile first.** Participant screens are drawn at 360 px and must reflow to 320 px and 200% zoom (ADR-027). Staff consoles are drawn at 1280 px and stay usable at 1024 px.
+**Responsive web app, mobile first.** Participant screens are drawn at 360 px (phone browser) and at 1280 px (desktop browser); they must reflow to 320 px and 200% zoom (ADR-027). Staff consoles are drawn at 1280 px and stay usable at 1024 px.
 
 ## Colour
 
@@ -121,7 +121,11 @@ Layout:
 | `bp-phone` | 360 px | Design width for participant screens |
 | `bp-split` | 600 px | Below this, side-by-side comparisons (S-16, S-17, S-27) become a list |
 | `bp-console` | 1024 px | Smallest console width; drawn at 1280 px |
-| `content-max` | 640 px | Max width of participant content on wide screens |
+| `bp-desktop` | 1024 px | From here participant screens use the desktop browser layout: site header, workspace sidebar, two columns where drawn |
+| `content-max` | 720 px | Max width of a single-column participant screen on desktop (forms, settings, outcome) |
+| `layout-max` | 1120 px | Max width of a two-column participant layout (S-02, S-07, S-10, S-16, S-17, S-27) |
+| `sidebar-width` | 248 px | Workspace sidebar on desktop (Plan, Map, Group, History, Share, organizer items); replaces the phone's bottom tabs |
+| `header-height` | 64 px | Site header on desktop (Explore, My plans, My guides, Inbox, Settings) |
 | `target-primary` | 44 px | Minimum target for Try this, I'd go if…, Accept, Decline, Did you go? (ADR-027) |
 | `target-min` | 24 px | Minimum target elsewhere (WCAG 2.5.8) |
 | `bar-height` | 56 px | Phone top bar and bottom tab bar |
