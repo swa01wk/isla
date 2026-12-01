@@ -1,12 +1,12 @@
 # STATUS: Isla        Updated: 2026-12-01
-Current stage: Stage 2b done on `docs/stage-2b-design` (UI_DESIGN, TECH_STACK, SECURITY, OBSERVABILITY, ADR-027–033), awaiting review; Stage 2a and its amendments merged (PR #3, PR #4); next Stage 2c — screens on the canvas | Current milestone: none (pre-M0) | Next gate: G2 Design review and screens on TBD
+Current stage: Stage 2c — screens canvas v1 in **client review** on `design/screens-v1` (Stage 2b merged: PR #5, PR #6) | Current milestone: none (pre-M0) | Next gate: G2 Design review and screens on TBD (after canvas approval and the HTML prototypes)
 
 ## Gates
 
 | Gate | Signed by | Status | Date |
 |---|---|---|---|
 | G1 Requirements baseline | Product owner, tech lead | **Passed** — signed by the product owner and tech lead (repo owner @swa01wk) by instruction in the Stage 1 thread | 2026-11-30 |
-| G2 Design review and screens | Tech lead (design), product owner (screens) | **In progress**: 2a parts pass with all gaps closed; 2b parts pass; threat model reviewed and accepted risks confirmed 2026-12-01; remaining 2b items are owner actions (below); 2c (screens) not started | |
+| G2 Design review and screens | Tech lead (design), product owner (screens) | **In progress**: 2a parts pass with all gaps closed; 2b parts pass; threat model reviewed and accepted risks confirmed 2026-12-01; remaining 2b items are owner actions (below); 2c: [screens canvas v1](https://claude.ai/artifact/7Mu1Cf8BnbxL64kMMUdrYw) and [tokens.md](../docs/design/tokens.md) done, screens in client review; HTML prototypes after approval | |
 | G3 Milestone scope and dates | Product owner | Not started | |
 | G4 Milestone exit | Product owner (UAT), tech lead (checklist) | Not started | |
 | G5 Go-live | Product owner, production operator | Not started | |
@@ -92,16 +92,22 @@ Feature milestones (M1–Mn) and hardening are defined in Stage 3 (plans/DELIVER
 |---|---|---|---|---|---|
 
 ## Screens
-Inventory, requirements and states per screen: [UI_DESIGN.md](../docs/product/UI_DESIGN.md#screen-inventory). Canvas link goes here in Stage 2c.
+Canvas: **[Isla screens v1](https://claude.ai/artifact/7Mu1Cf8BnbxL64kMMUdrYw)** (Claude Design; private to the owner until shared). Inventory, requirements and states per screen: [UI_DESIGN.md](../docs/product/UI_DESIGN.md#screen-inventory). Shared values: [tokens.md](../docs/design/tokens.md) (`check_contrast.py`: 24/24 pairs pass WCAG 2.2 AA).
 
-| Screen | Requirements | Specs | Status |
-|---|---|---|---|
-| S-01–S-09 Public and creator | UI_DESIGN.md | — | Inventory (2b); canvas not started |
-| S-10–S-21 Workspace and decision | UI_DESIGN.md | — | Inventory (2b); canvas not started |
-| S-22–S-29 Day of, outcome, corrections, next outing | UI_DESIGN.md | — | Inventory (2b); canvas not started |
-| S-30–S-33 Personal settings and home | UI_DESIGN.md | — | Inventory (2b); canvas not started |
-| S-34–S-37 Ops console | UI_DESIGN.md | — | Inventory (2b); canvas not started |
-| S-38–S-47 Research console | UI_DESIGN.md | — | Inventory (2b); canvas not started |
+Approval is journey by journey (G2). The canvas opens on **Start here**, then two sets of journey pages: **Mobile** (phone browser, 360 px) and **Desktop** (desktop browser, 1280 px; staff consoles are desktop only). Each page starts with a brief (problem, what Isla does, KPIs, moat and proof checkpoint, steps → screens), then the screens in step order, each with a note (steps, stories, gate, R-xx, problem, moat, states to come). The full journey map and "what it solves" tables are the last two pages, as reference.
+
+| Journey | Mobile page | Desktop page | Screens (state frames in brackets) | Status |
+|---|---|---|---|---|
+| J-01 Publish and try | Yes | Yes | S-06, S-07, S-08, S-09, S-01, S-02, S-05 (email sent) | Client review |
+| J-02 Fix the blocking stop | Yes | Yes | S-11, S-12, S-13, S-14, S-10 (map), S-15 (run), S-16 (run, blocked), S-17 (agreed, stale), S-18, S-19, S-20, S-21, S-30 | Client review |
+| J-03 On the day and after | Yes | Yes | S-22 (offline), S-23, S-31, S-24 | Client review |
+| J-04 A correction travels | Yes | Yes | S-25, S-26, S-27 | Client review |
+| J-05 Plan the next one | Yes | Yes | S-33, S-28, S-29 (run), S-32 | Client review |
+| J-09 Report and moderation | Yes (S-04, S-03) | Yes | S-04 (sent), S-03 (invite); desktop adds S-05 staff code and the ops console S-34–S-37 (wireframes) | Client review |
+| J-10 Study setup | — | Yes | S-38, S-39, S-40 (wireframes) | Client review |
+| J-08 Evidence to decision | — | Yes | S-41–S-47 (wireframes) | Client review |
+
+All 47 screens are on the canvas. S-06, S-30, S-32, S-36 and S-37 are on no journey step (`check_ui_trace.py`); they sit on the page of the journey they support.
 
 ## Open questions and risks
 
@@ -120,6 +126,9 @@ Inventory, requirements and states per screen: [UI_DESIGN.md](../docs/product/UI
 
 ## Recent decisions
 
+- 2026-12-01 · **Canvas regrouped for review** (product owner found it overwhelming): a Start here page; Mobile and Desktop journey pages, each opening with a what-it-solves brief; shorter notes; reference cards removed; full map and what-it-solves tables moved to two reference pages at the end. No screen content or requirement changed.
+- 2026-12-01 · **Canvas v1 revised after design review** (product owner asked to resolve all issues): Isla stays a responsive web app, mobile first (PRD *MVP decision*: "mobile web link"; NFR-27 desktop browsers), and every participant screen now also has a desktop-browser frame (site header, workspace sidebar instead of bottom tabs, two-column S-02, S-07, S-10, S-16, S-17, S-27). Fixed: frames fitted to measured content (9 were clipped, staff frames had empty space); stacked states split into their own frames (S-03, S-04, S-05, S-17); map tab drawn (S-10); S-16/S-17 numbers made consistent; Publish on S-10 waits until after the outing; S-07 spend inline on its stop and photo upload with alt text; S-17 answers are Accept/Decline buttons; S-43 wording and wrapping. tokens.md gains desktop layout tokens. UI_DESIGN.md unchanged.
+- 2026-12-01 · **Stage 2c canvas v1 ready for client review** (branch `design/screens-v1`): tokens.md with a contrast check; one Claude Design canvas with the journey map, a "what it solves" page and eight journey pages (47 screens, 5 state variants, notes under each). Tech lead decided, no ADR (reversible, recorded in tokens.md): Plus Jakarta Sans for headings and Inter for body, self-hosted in production; no dark mode in the pilot (not asked for). Synthetic data only (Indiranagar; invented venues and people). The existing Olympus design system was not used (other project).
 - 2026-12-01 · **Owner items decided on delegation:** grievance contact as a role (product owner) plus a monitored mailbox; Data Fiduciary is the entity running the pilot, or the individual if no company exists; counsel packet and cover email ready; `check_notice.py` added to the A8 gate so the notice cannot go live with placeholders.
 - 2026-12-01 · **Stage 2b review calls** (tech lead, on the product owner's delegation): threat model reviewed; AR-06, AR-07 confirmed; AR-02 closed. ADR-034 lean AWS shape (≈ $455 a month, ≈ $420 with a Savings Plan after month one). ADR-035 self-hosted OSM basemap (PMTiles), so the public tile server is never used. Draft privacy notice and consent wording for counsel (PRIVACY_NOTICE.md); proposed Rule 8(3) position with a legal-hold fallback (SECURITY.md).
 - 2026-12-01 · **Stage 2b done** (branch `docs/stage-2b-design`): UI_DESIGN.md (47 screens, flows, states, R-xx trace with `check_ui_trace.py`), TECH_STACK.md (pinned versions per layer and phase, monthly cost), SECURITY.md (STRIDE, roles, data classes, secrets, DPDP, agent risks), OBSERVABILITY.md (signals, SLIs, alerts, redaction, KPI events). Tech lead decided Q-15/Q-16 (ADR-027), Q-17 (ADR-028), Q-21 (ADR-029), and ADR-030 (telemetry), ADR-031 (SeaweedFS replaces MinIO, whose images are gone), ADR-032 (runtimes and pinning), ADR-033 (web client). ADR-021 adds 13-month access logs. Contracts: additive `prompt_ref` and client telemetry. Nothing expensive to reverse was decided.
