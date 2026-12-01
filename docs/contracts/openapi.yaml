@@ -1,8 +1,8 @@
 openapi: 3.1.0
 info:
   title: Isla API (consumer, control plane and pilot operations)
-  version: 0.1.1
-  summary: Served by the `api` container. Draft contract, Stage 2a.
+  version: 0.1.2
+  summary: Served by the `api` container. Draft contract, Stage 2a; 0.1.2 adds two optional, additive items from Stage 2b.
   description: |
     Contract for the web app and the ops console. Research endpoints are in `research-openapi.yaml`.
 
@@ -308,6 +308,20 @@ paths:
             schema: {$ref: '#/components/schemas/ClientEvent'}
       responses:
         '202': {description: 'Recorded or ignored (ineligible, excluded or duplicate); the response never says which'}
+  /v1/client-telemetry:
+    post:
+      tags: [public]
+      operationId: recordClientTelemetry
+      summary: 'First-party web vitals and client error summaries for SLOs (ADR-027, ADR-030). No identifiers, no free text from the page, no URLs with tokens: route templates only. Added in 0.1.2'
+      security: []
+      x-roles: [public, account, guest]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ClientTelemetry'}
+      responses:
+        '202': {description: Accepted or dropped (sampled or rate-limited); the response never says which}
 
   # ---------------------------------------------------------------- publishing
   /v1/experiences:
@@ -1915,6 +1929,7 @@ components:
         prior_workspace_id: {type: string, format: uuid, description: Required for plan_next; only an attribution reference carries over (R-78)}
         title: {type: string, maxLength: 120}
         channel: {type: string, enum: [creator_link, collection, correction_link, member_share, staff_introduction, direct, unknown]}
+        prompt_ref: {type: string, maxLength: 64, description: 'Opaque reference from an operator-issued prompt link (research-openapi logIntervention). Recorded as context; makes the initiation staff-prompted (R-78, R-95). Added in 0.1.2'}
     CreateWorkspaceResult:
       type: object
       required: [workspace_id, invite]
@@ -2270,6 +2285,27 @@ components:
         scope_workspace_id: {type: string, format: uuid}
         notice_version: {type: string}
         adult_confirmed: {type: boolean}
+    ClientTelemetry:
+      type: object
+      required: [items]
+      additionalProperties: false
+      properties:
+        build: {type: string, maxLength: 40, description: Web build ID}
+        traceparent: {type: string, maxLength: 55, description: 'W3C trace context of the page load, if any'}
+        items:
+          type: array
+          maxItems: 20
+          items:
+            type: object
+            required: [kind, route, value]
+            additionalProperties: false
+            properties:
+              kind: {type: string, enum: [lcp, inp, cls, ttfb, first_event_ms, client_error]}
+              route: {type: string, maxLength: 80, description: 'Route template such as /e/[experienceId] or /w/[workspaceId]/day; never a concrete URL'}
+              value: {type: number, description: 'Milliseconds, or the CLS score, or 1 for a client error'}
+              error_class: {type: string, maxLength: 60, description: 'For client_error only: the error class name, never its message'}
+              stream: {type: string, enum: [workspace, run], description: For first_event_ms only}
+              offline: {type: boolean}
     Usage:
       type: object
       required: [exhausted]

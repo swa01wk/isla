@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Isla research API (study operations, evidence, review, briefs, decisions)
-  version: 0.1.0
+  version: 0.1.1
   summary: Served by the `research-api` container under its own service identity (ADR-010). Draft contract, Stage 2a.
   description: |
     Staff only. Reads pseudonymised, consent-scoped data; never reads `core`, `private` or the identity map.
@@ -794,6 +794,8 @@ components:
         off_platform: {type: boolean}
         affected_refs: {type: array, items: {type: string}, description: Pseudonymous records}
         note: {type: string, maxLength: 1000}
+        issue_prompt_link: {type: boolean, writeOnly: true, description: 'For reason_code content_introduction or reminder about a next outing: also issue a prompt link whose prompt_ref is recorded on any workspace created through it (R-78, R-95). Added in 0.1.1'}
+        prompt_ref: {type: [string, 'null'], readOnly: true, maxLength: 64, description: Opaque reference for the prompt link; returned once}
     EvidenceSubmission:
       type: object
       required: [type, source, consent_scope_ref]
