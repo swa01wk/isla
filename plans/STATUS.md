@@ -1,12 +1,12 @@
 # STATUS: Isla        Updated: 2026-12-01
-Current stage: Stage 2b done on `docs/stage-2b-design` (UI_DESIGN, TECH_STACK, SECURITY, OBSERVABILITY, ADR-027–033), awaiting review; Stage 2a and its amendments merged (PR #3, PR #4); next Stage 2c — screens on the canvas | Current milestone: none (pre-M0) | Next gate: G2 Design review and screens on TBD
+Current stage: Stage 2c — screens canvas v1 in **client review** on `design/screens-v1` (Stage 2b merged: PR #5, PR #6) | Current milestone: none (pre-M0) | Next gate: G2 Design review and screens on TBD (after canvas approval and the HTML prototypes)
 
 ## Gates
 
 | Gate | Signed by | Status | Date |
 |---|---|---|---|
 | G1 Requirements baseline | Product owner, tech lead | **Passed** — signed by the product owner and tech lead (repo owner @swa01wk) by instruction in the Stage 1 thread | 2026-11-30 |
-| G2 Design review and screens | Tech lead (design), product owner (screens) | **In progress**: 2a parts pass with all gaps closed; 2b parts pass; threat model reviewed and accepted risks confirmed 2026-12-01; remaining 2b items are owner actions (below); 2c (screens) not started | |
+| G2 Design review and screens | Tech lead (design), product owner (screens) | **In progress**: 2a parts pass with all gaps closed; 2b parts pass; threat model reviewed and accepted risks confirmed 2026-12-01; remaining 2b items are owner actions (below); 2c: [screens canvas v1](https://claude.ai/artifact/7Mu1Cf8BnbxL64kMMUdrYw) and [tokens.md](../docs/design/tokens.md) done, screens in client review; HTML prototypes after approval | |
 | G3 Milestone scope and dates | Product owner | Not started | |
 | G4 Milestone exit | Product owner (UAT), tech lead (checklist) | Not started | |
 | G5 Go-live | Product owner, production operator | Not started | |
@@ -92,16 +92,24 @@ Feature milestones (M1–Mn) and hardening are defined in Stage 3 (plans/DELIVER
 |---|---|---|---|---|---|
 
 ## Screens
-Inventory, requirements and states per screen: [UI_DESIGN.md](../docs/product/UI_DESIGN.md#screen-inventory). Canvas link goes here in Stage 2c.
+Canvas: **[Isla screens v1](https://claude.ai/artifact/7Mu1Cf8BnbxL64kMMUdrYw)** (Claude Design; private to the owner until shared). Inventory, requirements and states per screen: [UI_DESIGN.md](../docs/product/UI_DESIGN.md#screen-inventory). Shared values: [tokens.md](../docs/design/tokens.md) (`check_contrast.py`: 24/24 pairs pass WCAG 2.2 AA).
 
-| Screen | Requirements | Specs | Status |
-|---|---|---|---|
-| S-01–S-09 Public and creator | UI_DESIGN.md | — | Inventory (2b); canvas not started |
-| S-10–S-21 Workspace and decision | UI_DESIGN.md | — | Inventory (2b); canvas not started |
-| S-22–S-29 Day of, outcome, corrections, next outing | UI_DESIGN.md | — | Inventory (2b); canvas not started |
-| S-30–S-33 Personal settings and home | UI_DESIGN.md | — | Inventory (2b); canvas not started |
-| S-34–S-37 Ops console | UI_DESIGN.md | — | Inventory (2b); canvas not started |
-| S-38–S-47 Research console | UI_DESIGN.md | — | Inventory (2b); canvas not started |
+Approval is journey by journey (G2). Each canvas page lists its screens in step order with a note under each (steps, stories, gate, R-xx, problem, moat, states to come). Run-panel states are drawn on S-15, S-16 and S-29; S-22 has its offline state.
+
+| Canvas page | Screens | Fidelity | Specs | Status |
+|---|---|---|---|---|
+| Journey map | Journeys → steps → stories → screens; out of scope (X-01 travel and others) | — | — | Client review |
+| What it solves | Problems → screens → KPI-xx; D-01–D-05 with proof checkpoints | — | — | Client review |
+| J-01 Publish and try | S-06, S-07, S-08, S-09, S-01, S-02, S-05 | Full, 360 px | — | Client review |
+| J-02 Fix the blocking stop | S-11, S-12, S-13, S-14, S-10, S-15 (+ run), S-16 (+ run, blocked), S-17, S-18, S-19, S-20, S-21, S-30 | Full, 360 px | — | Client review |
+| J-03 On the day and after | S-22 (+ offline), S-23, S-31, S-24 | Full, 360 px | — | Client review |
+| J-04 A correction travels | S-25, S-26, S-27 | Full, 360 px | — | Client review |
+| J-05 Plan the next one | S-33, S-28, S-29 (+ run), S-32 | Full, 360 px | — | Client review |
+| J-09 Report and moderation | S-04, S-03 (participant, full); S-34, S-35, S-36, S-37 (ops console) | Wireframe, desktop | — | Client review |
+| J-10 Study setup | S-38, S-39, S-40 | Wireframe, desktop | — | Client review |
+| J-08 Evidence to decision | S-41, S-42, S-43, S-44, S-45, S-46, S-47 | Wireframe, desktop | — | Client review |
+
+All 47 screens S-01–S-47 are on the canvas once; a screen used by several journeys is drawn on its home page and linked from the others by a reference card. S-06, S-30, S-32, S-36 and S-37 are on no journey step (as `check_ui_trace.py` reports); they sit on the page of the journey they support (J-01, J-02, J-05, J-09, J-09) and the map page lists them.
 
 ## Open questions and risks
 
@@ -120,6 +128,7 @@ Inventory, requirements and states per screen: [UI_DESIGN.md](../docs/product/UI
 
 ## Recent decisions
 
+- 2026-12-01 · **Stage 2c canvas v1 ready for client review** (branch `design/screens-v1`): tokens.md with a contrast check; one Claude Design canvas with the journey map, a "what it solves" page and eight journey pages (47 screens, 5 state variants, notes under each). Tech lead decided, no ADR (reversible, recorded in tokens.md): Plus Jakarta Sans for headings and Inter for body, self-hosted in production; no dark mode in the pilot (not asked for). Synthetic data only (Indiranagar; invented venues and people). The existing Olympus design system was not used (other project).
 - 2026-12-01 · **Owner items decided on delegation:** grievance contact as a role (product owner) plus a monitored mailbox; Data Fiduciary is the entity running the pilot, or the individual if no company exists; counsel packet and cover email ready; `check_notice.py` added to the A8 gate so the notice cannot go live with placeholders.
 - 2026-12-01 · **Stage 2b review calls** (tech lead, on the product owner's delegation): threat model reviewed; AR-06, AR-07 confirmed; AR-02 closed. ADR-034 lean AWS shape (≈ $455 a month, ≈ $420 with a Savings Plan after month one). ADR-035 self-hosted OSM basemap (PMTiles), so the public tile server is never used. Draft privacy notice and consent wording for counsel (PRIVACY_NOTICE.md); proposed Rule 8(3) position with a legal-hold fallback (SECURITY.md).
 - 2026-12-01 · **Stage 2b done** (branch `docs/stage-2b-design`): UI_DESIGN.md (47 screens, flows, states, R-xx trace with `check_ui_trace.py`), TECH_STACK.md (pinned versions per layer and phase, monthly cost), SECURITY.md (STRIDE, roles, data classes, secrets, DPDP, agent risks), OBSERVABILITY.md (signals, SLIs, alerts, redaction, KPI events). Tech lead decided Q-15/Q-16 (ADR-027), Q-17 (ADR-028), Q-21 (ADR-029), and ADR-030 (telemetry), ADR-031 (SeaweedFS replaces MinIO, whose images are gone), ADR-032 (runtimes and pinning), ADR-033 (web client). ADR-021 adds 13-month access logs. Contracts: additive `prompt_ref` and client telemetry. Nothing expensive to reverse was decided.
