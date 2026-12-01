@@ -1,8 +1,8 @@
 # AG-UI contract: Isla
 
-Version **0.1.0** (draft, Stage 2a) · Decision: [ADR-008](../../adr/ADR-008-sse-streams-agui-and-approval-binding.md) · Rules: [PROCESS.md, AG-UI](../../PROCESS.md#ag-ui-the-contract-between-agents-and-the-ui) · Agent side: [AGENT_ARCHITECTURE.md, AG-UI](../../architecture/AGENT_ARCHITECTURE.md#ag-ui)
+Version **0.2.0** (draft; 0.2.0 adds CR-01 chat, 2026-12-02) · Decisions: [ADR-008](../../adr/ADR-008-sse-streams-agui-and-approval-binding.md) (amended), [ADR-036](../../adr/ADR-036-messaging-on-our-stack.md) · Rules: [PROCESS.md, AG-UI](../../PROCESS.md#ag-ui-the-contract-between-agents-and-the-ui) · Agent side: [AGENT_ARCHITECTURE.md, AG-UI](../../architecture/AGENT_ARCHITECTURE.md#ag-ui)
 
-AG-UI is the vocabulary of Isla's two server-to-client streams. Canonical `ExecutionEvent`s and domain events are projected into AG-UI events **per viewer**; nothing flows the other way. Commands go to the REST API.
+AG-UI is the vocabulary of Isla's three server-to-client streams (run, workspace and, since CR-01, conversation). Canonical `ExecutionEvent`s and domain events are projected into AG-UI events **per viewer**; nothing flows the other way. Commands go to the REST API.
 
 | File | Contents |
 |---|---|
@@ -12,6 +12,7 @@ AG-UI is the vocabulary of Isla's two server-to-client streams. Canonical `Execu
 | [components.schema.json](components.schema.json) | Typed generative UI registry and server-issued actions (R-44) |
 | [examples/proposal-run.sse](examples/proposal-run.sse) | Recorded run stream for a café swap, replayed in tests |
 | [examples/workspace-stream.sse](examples/workspace-stream.sse) | Recorded workspace stream for the same agreement, as the organizer sees it |
+| [examples/group-chat-stream.sse](examples/group-chat-stream.sse) | Recorded group conversation stream: history, a Companion mention, the accepted reply and the proposal card (CR-01) |
 
 **Protocol version:** the AG-UI 1.x core event set, with field names verified against the AG-UI event reference on 2026-12-01 (ADR-008). SDK packages are pinned by the M0 lockfiles and upgraded only through a spec that re-runs the recorded streams.
 
@@ -21,6 +22,7 @@ AG-UI is the vocabulary of Isla's two server-to-client streams. Canonical `Execu
 |---|---|---|---|
 | Run | `GET /v1/runs/{runId}/events` (and `/research/v1/runs/{runId}/events`) | The requester; for workspace runs, current members of that workspace (private parts removed) | `STATE_SNAPSHOT` of `RunState` |
 | Workspace | `GET /v1/workspaces/{workspaceId}/stream` | Current members; each gets their own projection | `STATE_SNAPSHOT` of `WorkspaceState` |
+| Conversation (CR-01) | `GET /v1/conversations/{conversationId}/stream` | The group conversation: current members. A private Companion conversation: its member only | `MESSAGES_SNAPSHOT` with the latest 50 messages |
 
 **Transport.** Server-Sent Events (`text/event-stream`). Each message:
 
@@ -59,7 +61,13 @@ A comment heartbeat (`: hb`) every 15 s.
 | `SourceVersionSuperseded`, stale action, expiry | `CUSTOM isla.notice` | — |
 | `MemberLeft`, `MemberRemoved`, `InviteRevoked`, `UserBlocked` | `CUSTOM isla.access.ended` to the affected viewer, then close | — |
 
-`MESSAGES_SNAPSHOT` and `RAW` are not used: Isla has no chat transcript and never forwards raw provider events.
+| Conversation stream connect or cursor gap (CR-01) | `MESSAGES_SNAPSHOT`: AG-UI messages (`id`, `role` user/assistant/system, `content`, `name`) plus `metadata.isla_messages` with Isla's details per message (`ChatMessage`: seq, author, kind, card, state, mentions) | Deleted, removed and hidden messages have no text; private conversations only on their member's stream |
+| `MessagePosted` by a member or the system (CR-01) | `CUSTOM isla.chat.message_posted` (`ChatMessage`) | No private value ever (R-139, R-141) |
+| `MessageEdited`, `MessageDeleted`, moderation hide or restore, erasure (CR-01) | `CUSTOM isla.chat.message_updated` | Text only when edited or restored |
+| Companion reply accepted and posted (CR-01) | `TEXT_MESSAGE_START` (`role: assistant`), `TEXT_MESSAGE_CONTENT` with the whole accepted text, `TEXT_MESSAGE_END`, then `CUSTOM isla.chat.message_posted` for the same `message_id` **without text**, carrying seq, memory chips and any cards | Never tokens as generated; replies carry no actions of their own (R-44) |
+| Unread or mention changes (CR-01) | `CUSTOM isla.chat.unread` on the workspace stream | Counts and flags only |
+
+`RAW` is not used: Isla never forwards raw provider events. `MESSAGES_SNAPSHOT` is used only on conversation streams (CR-01).
 
 ## Errors
 
@@ -80,7 +88,7 @@ A comment heartbeat (`: hb`) every 15 s.
 
 ## Typed generative UI
 
-A Companion result can ask for components only from [components.schema.json](components.schema.json): `ChangePreview`, `OptionCard`, `FitCheck`, `DecisionProgress`, `BudgetSummary`, `RouteList`, `SourceDetails`, `ConfirmationCard`, `ExtractedStops`, `ExperienceCard`, `PublicationPreview`, `VersionHistory`, `Fallback`.
+A Companion result can ask for components only from [components.schema.json](components.schema.json): `ChangePreview`, `OptionCard`, `FitCheck`, `DecisionProgress`, `BudgetSummary`, `RouteList`, `SourceDetails`, `ConfirmationCard`, `ExtractedStops`, `ExperienceCard`, `PublicationPreview`, `VersionHistory`, `Fallback`, and since CR-01 `PlanCard`, `SuggestedCondition` and `MemorySuggestion` (own stream only) and `MemoryChips` (personal chips on their owner's stream only).
 
 - Props carry trusted IDs; the client fetches authorised detail through the API with the viewer's permissions.
 - Every action is a server-issued grant (`act_…`) bound to user, workspace, proposal, option content hash and base revision, with an expiry; `POST /v1/actions/{actionId}/execute` revalidates all of them (R-44).
@@ -93,4 +101,4 @@ Events carry summaries and references, never secrets, signed URLs, raw prompts, 
 
 ## Testing
 
-Recorded streams in `examples/` are replayed in Playwright against the UI (PROCESS.md, Agent evals). Contract tests validate every emitted event against these schemas and assert that no private value appears on a non-owner stream (NFR-08).
+Recorded streams in `examples/` are replayed in Playwright against the UI (PROCESS.md, Agent evals). Contract tests validate every emitted event against these schemas and assert that no private value appears on a non-owner stream (NFR-08). `check_contracts.py` also fails if a recorded workspace or group-chat stream contains a condition value, a suggested condition or a personal memory chip.

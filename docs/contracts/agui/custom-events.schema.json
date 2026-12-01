@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://schemas.isla.invalid/v0/agui/custom-events.schema.json",
-  "x-contract-version": "0.1.0",
+  "x-contract-version": "0.2.0",
   "title": "Isla CUSTOM events (isla.*)",
   "description": "Values carried by AG-UI CUSTOM events. Namespaced isla.<area>.<event>. Each is projected from a committed domain or execution event; none carries authority.",
   "type": "object",
@@ -129,6 +129,54 @@
           }
         }
       }
+    },
+    {
+      "if": {
+        "properties": {
+          "name": {
+            "const": "isla.chat.message_posted"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "value": {
+            "$ref": "#/$defs/ChatMessage"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "name": {
+            "const": "isla.chat.message_updated"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "value": {
+            "$ref": "#/$defs/ChatMessageUpdated"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "name": {
+            "const": "isla.chat.unread"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "value": {
+            "$ref": "#/$defs/ChatUnread"
+          }
+        }
+      }
     }
   ],
   "$defs": {
@@ -141,7 +189,10 @@
         "isla.fit.updated",
         "isla.access.ended",
         "isla.ui.render",
-        "isla.notice"
+        "isla.notice",
+        "isla.chat.message_posted",
+        "isla.chat.message_updated",
+        "isla.chat.unread"
       ]
     },
     "RevisionCommitted": {
@@ -263,6 +314,238 @@
             "blocked",
             "workspace_deleted"
           ]
+        }
+      }
+    },
+    "PlanCardRef": {
+      "type": "object",
+      "description": "A reference to this plan's own stop, revision or proposal; rendered from current state, never from client text (ADR-036).",
+      "required": [
+        "ref_kind"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "ref_kind": {
+          "type": "string",
+          "enum": [
+            "stop",
+            "revision",
+            "proposal"
+          ]
+        },
+        "item_id": {
+          "$ref": "../common.schema.json#/$defs/ItemId"
+        },
+        "revision_no": {
+          "$ref": "../common.schema.json#/$defs/RevisionNo"
+        },
+        "proposal_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        }
+      }
+    },
+    "ChatMessage": {
+      "type": "object",
+      "description": "A message as a viewer may see it. On a private conversation stream only its member receives it. Never carries a private value of anyone but the viewer (NFR-08).",
+      "required": [
+        "message_id",
+        "conversation_id",
+        "conversation_kind",
+        "seq",
+        "author",
+        "kind",
+        "state",
+        "created_at"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "message_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "conversation_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "conversation_kind": {
+          "$ref": "../common.schema.json#/$defs/ConversationKind"
+        },
+        "seq": {
+          "$ref": "../common.schema.json#/$defs/MessageSeq"
+        },
+        "author": {
+          "type": "object",
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "member",
+                "companion",
+                "system"
+              ]
+            },
+            "member_id": {
+              "$ref": "../common.schema.json#/$defs/Uuid"
+            },
+            "display_name": {
+              "type": "string",
+              "maxLength": 60
+            }
+          }
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "text",
+            "plan_card",
+            "system_event"
+          ]
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 2000,
+          "description": "Absent when the message is deleted, removed or hidden."
+        },
+        "card": {
+          "$ref": "#/$defs/PlanCardRef"
+        },
+        "system_event": {
+          "type": "string",
+          "enum": [
+            "member_joined",
+            "member_left",
+            "proposal_presented",
+            "proposal_blocked",
+            "revision_agreed",
+            "plan_closed",
+            "companion_limit_reached",
+            "companion_unavailable"
+          ]
+        },
+        "mentions": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "members": {
+              "type": "array",
+              "items": {
+                "$ref": "../common.schema.json#/$defs/Uuid"
+              }
+            },
+            "companion": {
+              "type": "boolean"
+            }
+          }
+        },
+        "memory_refs": {
+          "type": "array",
+          "maxItems": 5,
+          "items": {
+            "$ref": "../common.schema.json#/$defs/Uuid"
+          },
+          "description": "Companion replies only: entries the reply relied on, rendered as chips (R-154)."
+        },
+        "ui": {
+          "$ref": "components.schema.json#/$defs/UiPayload",
+          "description": "Companion replies only: typed cards with their own actions (R-44)."
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "active",
+            "edited",
+            "deleted",
+            "removed",
+            "hidden"
+          ]
+        },
+        "edited_at": {
+          "$ref": "../common.schema.json#/$defs/Timestamp"
+        },
+        "created_at": {
+          "$ref": "../common.schema.json#/$defs/Timestamp"
+        }
+      }
+    },
+    "ChatMessageUpdated": {
+      "type": "object",
+      "required": [
+        "message_id",
+        "conversation_id",
+        "seq",
+        "state"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "message_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "conversation_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "seq": {
+          "$ref": "../common.schema.json#/$defs/MessageSeq"
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "edited",
+            "deleted",
+            "removed",
+            "hidden",
+            "active"
+          ]
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 2000,
+          "description": "Only for edited, or active after a moderator restores it."
+        },
+        "edited_at": {
+          "$ref": "../common.schema.json#/$defs/Timestamp"
+        }
+      }
+    },
+    "ChatUnread": {
+      "type": "object",
+      "description": "On the workspace stream: counts and mention flags only, never text (R-145).",
+      "required": [
+        "conversations"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "conversations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "conversation_id",
+              "conversation_kind",
+              "unread",
+              "mentioned"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "conversation_id": {
+                "$ref": "../common.schema.json#/$defs/Uuid"
+              },
+              "conversation_kind": {
+                "$ref": "../common.schema.json#/$defs/ConversationKind"
+              },
+              "unread": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "mentioned": {
+                "type": "boolean"
+              },
+              "first_unread_seq": {
+                "$ref": "../common.schema.json#/$defs/MessageSeq"
+              }
+            }
+          }
         }
       }
     }

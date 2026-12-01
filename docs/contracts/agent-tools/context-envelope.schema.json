@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://schemas.isla.invalid/v0/agent-tools/context-envelope.schema.json",
-  "x-contract-version": "0.1.0",
+  "x-contract-version": "0.2.0",
   "title": "ContextEnvelope",
   "description": "The authorised, decision-specific snapshot given to the model for one inference (ADR-017). Assembled fresh for every inference. Never contains a private value except the requesting member's own note in companion.interpret_condition_note.",
   "type": "object",
@@ -22,7 +22,10 @@
   "additionalProperties": false,
   "properties": {
     "schema_version": {
-      "const": "0.1.0"
+      "enum": [
+        "0.1.0",
+        "0.2.0"
+      ]
     },
     "envelope_id": {
       "$ref": "../common.schema.json#/$defs/Uuid"
@@ -74,6 +77,18 @@
         },
         "codebook_version": {
           "type": "string"
+        },
+        "last_message_seq": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Chat runs: last seq read; a newer member message does not make the reply stale, a membership change does."
+        },
+        "memory_set_digest": {
+          "$ref": "../common.schema.json#/$defs/ContentHash",
+          "description": "Digest of the memory entries in context; a deleted or edited entry makes the result stale (ADR-037)."
+        },
+        "planning_group_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
         }
       }
     },
@@ -91,6 +106,12 @@
         },
         {
           "$ref": "#/$defs/ResearchState"
+        },
+        {
+          "$ref": "#/$defs/ConversationState"
+        },
+        {
+          "$ref": "#/$defs/SuggestMemoryState"
         }
       ]
     },
@@ -139,7 +160,10 @@
               "fetched_page",
               "pasted_text",
               "research_excerpt",
-              "interview_note"
+              "interview_note",
+              "group_message",
+              "private_message",
+              "memory_entry"
             ]
           },
           "ref": {
@@ -626,6 +650,272 @@
           "type": "array",
           "items": {
             "$ref": "tools.schema.json#/$defs/MetricResult"
+          }
+        }
+      }
+    },
+    "MemoryEntryView": {
+      "type": "object",
+      "description": "A confirmed entry in scope (ADR-037). Its text is in `untrusted` under ref mem:<entry_id>.",
+      "required": [
+        "entry_id",
+        "scope",
+        "kind",
+        "source",
+        "saved_at"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "entry_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "scope": {
+          "$ref": "../common.schema.json#/$defs/MemoryScope"
+        },
+        "kind": {
+          "$ref": "../common.schema.json#/$defs/MemoryEntryKind"
+        },
+        "source": {
+          "type": "string",
+          "enum": [
+            "chat",
+            "outcome",
+            "preference_form"
+          ]
+        },
+        "saved_at": {
+          "$ref": "../common.schema.json#/$defs/Timestamp"
+        },
+        "author_ref": {
+          "$ref": "../common.schema.json#/$defs/MemberRef"
+        }
+      }
+    },
+    "ConversationState": {
+      "type": "object",
+      "description": "companion.reply_group, companion.reply_private. Group scope never holds own_conditions or personal memory (ADR-017 as amended, ADR-037).",
+      "required": [
+        "kind",
+        "conversation_kind",
+        "plan_items",
+        "messages",
+        "group_memory"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "conversation"
+        },
+        "conversation_kind": {
+          "$ref": "../common.schema.json#/$defs/ConversationKind"
+        },
+        "agreed_revision_no": {
+          "$ref": "../common.schema.json#/$defs/RevisionNo"
+        },
+        "open_proposal_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "plan_items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PlanItem"
+          }
+        },
+        "member_refs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "ref",
+              "role"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "ref": {
+                "$ref": "../common.schema.json#/$defs/MemberRef"
+              },
+              "role": {
+                "type": "string",
+                "enum": [
+                  "owner",
+                  "member",
+                  "requester"
+                ]
+              }
+            }
+          }
+        },
+        "messages": {
+          "type": "array",
+          "maxItems": 30,
+          "description": "Order and authorship only; text is in `untrusted` under ref msg:<seq>.",
+          "items": {
+            "type": "object",
+            "required": [
+              "seq",
+              "author"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "seq": {
+                "$ref": "../common.schema.json#/$defs/MessageSeq"
+              },
+              "author": {
+                "oneOf": [
+                  {
+                    "$ref": "../common.schema.json#/$defs/MemberRef"
+                  },
+                  {
+                    "enum": [
+                      "companion",
+                      "system"
+                    ]
+                  }
+                ]
+              },
+              "at": {
+                "$ref": "../common.schema.json#/$defs/Timestamp"
+              }
+            }
+          }
+        },
+        "condition_counts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "item_id",
+              "outstanding"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "item_id": {
+                "$ref": "../common.schema.json#/$defs/ItemId"
+              },
+              "outstanding": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        },
+        "group_memory": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MemoryEntryView"
+          }
+        },
+        "personal_memory": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MemoryEntryView"
+          }
+        },
+        "own_conditions": {
+          "type": "array",
+          "description": "The requesting member's own conditions with values (C3).",
+          "items": {
+            "type": "object",
+            "required": [
+              "condition_id",
+              "item_id",
+              "condition_kind",
+              "hard"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "condition_id": {
+                "$ref": "../common.schema.json#/$defs/Uuid"
+              },
+              "item_id": {
+                "$ref": "../common.schema.json#/$defs/ItemId"
+              },
+              "condition_kind": {
+                "type": "string",
+                "enum": [
+                  "spend_ceiling",
+                  "time",
+                  "need"
+                ]
+              },
+              "hard": {
+                "type": "boolean"
+              },
+              "spend_ceiling": {
+                "$ref": "../common.schema.json#/$defs/Money"
+              }
+            }
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "conversation_kind": {
+                "const": "group"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "personal_memory": false,
+              "own_conditions": false,
+              "messages": {
+                "maxItems": 30
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "conversation_kind": {
+                "const": "companion_private"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "messages": {
+                "maxItems": 20
+              }
+            }
+          }
+        }
+      ]
+    },
+    "SuggestMemoryState": {
+      "type": "object",
+      "description": "companion.suggest_memory: the member's own source text (in `untrusted`) and existing entries, so it does not suggest a duplicate.",
+      "required": [
+        "kind",
+        "source_kind",
+        "allowed_scopes",
+        "existing_entries"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "suggest_memory"
+        },
+        "source_kind": {
+          "type": "string",
+          "enum": [
+            "outcome_answer",
+            "private_chat"
+          ]
+        },
+        "allowed_scopes": {
+          "type": "array",
+          "items": {
+            "$ref": "../common.schema.json#/$defs/MemoryScope"
+          }
+        },
+        "existing_entries": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MemoryEntryView"
           }
         }
       }

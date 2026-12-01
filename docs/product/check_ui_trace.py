@@ -9,7 +9,7 @@ Checks:
   1. Every pilot R-xx in REQUIREMENTS.md maps to at least one screen, or is listed as having no screen with a reason.
   2. Every screen in the inventory has a purpose row with at least one R-xx, a valid prototype file name and a
      designed-state row; no unknown screen IDs are referenced anywhere.
-  3. Every in-scope journey (J-01..J-05, J-08..J-10) has steps, and every step maps to known screens.
+  3. Every in-scope journey (J-01..J-05, J-08..J-11) has steps, and every step maps to known screens.
   4. The generated R-xx -> screen table matches the screen purpose tables.
 Standard library only.
 """
@@ -20,7 +20,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 REQ = ROOT / "docs/product/REQUIREMENTS.md"
 UI = ROOT / "docs/product/UI_DESIGN.md"
-IN_SCOPE_JOURNEYS = ["J-01", "J-02", "J-03", "J-04", "J-05", "J-08", "J-09", "J-10"]
+IN_SCOPE_JOURNEYS = ["J-01", "J-02", "J-03", "J-04", "J-05", "J-08", "J-09", "J-10", "J-11"]  # J-11: CR-01
 START, END = "<!-- trace:start -->", "<!-- trace:end -->"
 
 

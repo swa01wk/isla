@@ -1,0 +1,24 @@
+{
+  "event_id": "0193a6e1-7c2b-7070-8070-000000000070",
+  "schema_version": "0.2.0",
+  "name": "message_posted",
+  "occurred_at": "2026-12-06T04:10:00Z",
+  "received_at": "2026-12-06T04:10:00Z",
+  "actor_type": "human",
+  "actor_key": "pk_7d1e",
+  "workspace_key": "wk_51aa",
+  "group_key": "gk_g03",
+  "experiment_arm": "assisted",
+  "study_revision": 1,
+  "source": "server",
+  "local_date": "2026-12-06",
+  "timezone": "Asia/Kolkata",
+  "excluded": null,
+  "props": {
+    "conversation_kind": "group",
+    "author_kind": "member",
+    "has_mention": true,
+    "mentions_companion": true,
+    "has_plan_card": false
+  }
+}

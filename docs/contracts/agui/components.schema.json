@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://schemas.isla.invalid/v0/agui/components.schema.json",
-  "x-contract-version": "0.1.0",
+  "x-contract-version": "0.2.0",
   "title": "Typed generative UI registry",
   "description": "The only components a Companion result may ask the client to render (R-44; PRD Generative UI contract). Props reference trusted entity IDs; the client fetches authorised detail itself. Actions are server-issued grants (ADR-008). No HTML or script is ever sent. An unsupported component or invalid props renders Fallback and no actions.",
   "$defs": {
@@ -15,7 +15,10 @@
       "additionalProperties": false,
       "properties": {
         "schema_version": {
-          "const": "0.1.0"
+          "enum": [
+            "0.1.0",
+            "0.2.0"
+          ]
         },
         "message": {
           "type": "string",
@@ -73,7 +76,12 @@
             "CONFIRM_EXTRACTED_STOPS",
             "CHOOSE_PLACE",
             "ENTER_STOPS_MANUALLY",
-            "OPEN_WORKSPACE_VIEW"
+            "OPEN_WORKSPACE_VIEW",
+            "SAVE_SUGGESTED_CONDITION",
+            "SAVE_MEMORY_ENTRY",
+            "DISMISS_SUGGESTION",
+            "OPEN_CHAT",
+            "OPEN_MEMORY"
           ]
         },
         "label": {
@@ -115,7 +123,11 @@
             "ExperienceCard",
             "PublicationPreview",
             "VersionHistory",
-            "Fallback"
+            "Fallback",
+            "PlanCard",
+            "SuggestedCondition",
+            "MemorySuggestion",
+            "MemoryChips"
           ]
         },
         "version": {
@@ -306,6 +318,70 @@
               }
             }
           }
+        },
+        {
+          "if": {
+            "properties": {
+              "component": {
+                "const": "PlanCard"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "props": {
+                "$ref": "#/$defs/PlanCardProps"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "component": {
+                "const": "SuggestedCondition"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "props": {
+                "$ref": "#/$defs/SuggestedConditionProps"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "component": {
+                "const": "MemorySuggestion"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "props": {
+                "$ref": "#/$defs/MemorySuggestionProps"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "component": {
+                "const": "MemoryChips"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "props": {
+                "$ref": "#/$defs/MemoryChipsProps"
+              }
+            }
+          }
         }
       ]
     },
@@ -487,6 +563,141 @@
             "day",
             "history"
           ]
+        }
+      }
+    },
+    "PlanCardProps": {
+      "type": "object",
+      "required": [
+        "workspace_id",
+        "ref_kind"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "workspace_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "ref_kind": {
+          "type": "string",
+          "enum": [
+            "stop",
+            "revision",
+            "proposal"
+          ]
+        },
+        "item_id": {
+          "$ref": "../common.schema.json#/$defs/ItemId"
+        },
+        "revision_no": {
+          "$ref": "../common.schema.json#/$defs/RevisionNo"
+        },
+        "proposal_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        }
+      }
+    },
+    "SuggestedConditionProps": {
+      "type": "object",
+      "description": "Private Companion chat only, on the member's own stream (R-140). Nothing is saved until SAVE_SUGGESTED_CONDITION is executed.",
+      "required": [
+        "artifact_hash",
+        "item_id",
+        "condition_kind",
+        "hard"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "artifact_hash": {
+          "$ref": "../common.schema.json#/$defs/ContentHash"
+        },
+        "item_id": {
+          "$ref": "../common.schema.json#/$defs/ItemId"
+        },
+        "condition_kind": {
+          "type": "string",
+          "enum": [
+            "spend_ceiling",
+            "time",
+            "need"
+          ]
+        },
+        "hard": {
+          "type": "boolean"
+        },
+        "spend_ceiling": {
+          "$ref": "../common.schema.json#/$defs/Money"
+        },
+        "time": {
+          "$ref": "../agent-tools/agent-result.schema.json#/$defs/ConditionValue/properties/time"
+        },
+        "need": {
+          "$ref": "../agent-tools/agent-result.schema.json#/$defs/ConditionValue/properties/need"
+        }
+      }
+    },
+    "MemorySuggestionProps": {
+      "type": "object",
+      "description": "Shown only to the person it came from; saved only by SAVE_MEMORY_ENTRY (R-152). A group suggestion shows that everyone in the group will see it.",
+      "required": [
+        "artifact_hash",
+        "scope",
+        "entry_kind",
+        "text"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "artifact_hash": {
+          "$ref": "../common.schema.json#/$defs/ContentHash"
+        },
+        "scope": {
+          "$ref": "../common.schema.json#/$defs/MemoryScope"
+        },
+        "entry_kind": {
+          "$ref": "../common.schema.json#/$defs/MemoryEntryKind"
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "needs_consent": {
+          "type": "boolean",
+          "description": "True the first time: saving asks for the memory consent first (Q-49)."
+        }
+      }
+    },
+    "MemoryChipsProps": {
+      "type": "object",
+      "description": "Entries a reply or option relied on (R-154). Personal entries appear only on their owner's stream.",
+      "required": [
+        "entries"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "entries": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 5,
+          "items": {
+            "type": "object",
+            "required": [
+              "entry_id",
+              "scope",
+              "label"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "entry_id": {
+                "$ref": "../common.schema.json#/$defs/Uuid"
+              },
+              "scope": {
+                "$ref": "../common.schema.json#/$defs/MemoryScope"
+              },
+              "label": {
+                "type": "string",
+                "maxLength": 60
+              }
+            }
+          }
         }
       }
     }

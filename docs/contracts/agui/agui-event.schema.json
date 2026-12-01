@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://schemas.isla.invalid/v0/agui/agui-event.schema.json",
-  "x-contract-version": "0.1.0",
+  "x-contract-version": "0.2.0",
   "title": "AG-UI events emitted by Isla",
   "description": "The subset of AG-UI core events Isla emits on run and workspace streams, with Isla's constraints on their content. Field names follow the AG-UI 1.x event set (camelCase), verified against docs.ag-ui.com on 2026-12-01 (ADR-008). The per-stream sequence travels as the SSE `id`, not in the body. Reasoning, subagent and draft meta events are not emitted.",
   "type": "object",
@@ -28,9 +28,10 @@
         "STATE_DELTA",
         "ACTIVITY_SNAPSHOT",
         "ACTIVITY_DELTA",
-        "CUSTOM"
+        "CUSTOM",
+        "MESSAGES_SNAPSHOT"
       ],
-      "description": "MESSAGES_SNAPSHOT, RAW, REASONING_*, SUBAGENT_* and chunk events are not emitted: Isla has no chat transcript, forwards no raw provider events, streams no model reasoning and has no sub-agents (ADR-014)."
+      "description": "RAW, REASONING_*, SUBAGENT_* and chunk events are not emitted: Isla forwards no raw provider events, streams no model reasoning and has no sub-agents (ADR-014). MESSAGES_SNAPSHOT is emitted on conversation streams only, for chat history (CR-01, ADR-008 as amended)."
     },
     "timestamp": {
       "type": "integer",
@@ -41,7 +42,7 @@
     },
     "metadata": {
       "type": "object",
-      "description": "Optional AG-UI base field; Isla puts only `isla_schema_version` here."
+      "description": "Optional AG-UI base field. Isla puts `isla_schema_version` here, and on MESSAGES_SNAPSHOT also `isla_conversation_id` and `isla_messages` (Isla's per-message details, keyed by message id)."
     }
   },
   "allOf": [
@@ -199,7 +200,7 @@
           },
           "delta": {
             "type": "string",
-            "description": "Accepted explanation text only; emitted after TaskAccepted, never model tokens before validation (ADR-008)."
+            "description": "Accepted text only: an accepted explanation, or since CR-01 an accepted Companion chat reply. Emitted after TaskAccepted, never model tokens before validation (ADR-008)."
           }
         }
       }
@@ -482,6 +483,81 @@
           },
           "value": {
             "type": "object"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "MESSAGES_SNAPSHOT"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "messages",
+          "metadata"
+        ],
+        "properties": {
+          "messages": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "role"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "role": {
+                  "type": "string",
+                  "enum": [
+                    "user",
+                    "assistant",
+                    "system"
+                  ],
+                  "description": "user = a member, assistant = the Companion, system = a plan event."
+                },
+                "content": {
+                  "type": "string",
+                  "maxLength": 2000
+                },
+                "name": {
+                  "type": "string",
+                  "maxLength": 60,
+                  "description": "Member's display name, as the viewer may see it."
+                }
+              }
+            }
+          },
+          "metadata": {
+            "type": "object",
+            "required": [
+              "isla_schema_version",
+              "isla_conversation_id",
+              "isla_messages"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "isla_schema_version": {
+                "type": "string"
+              },
+              "isla_conversation_id": {
+                "$ref": "../common.schema.json#/$defs/Uuid"
+              },
+              "isla_messages": {
+                "type": "object",
+                "additionalProperties": {
+                  "$ref": "custom-events.schema.json#/$defs/ChatMessage"
+                }
+              }
+            }
           }
         }
       }

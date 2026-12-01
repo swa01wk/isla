@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://schemas.isla.invalid/v0/events/domain-event.schema.json",
-  "x-contract-version": "0.1.0",
+  "x-contract-version": "0.2.0",
   "title": "DomainEvent",
   "description": "Every state change's event, written to ops.outbox in the same transaction (ADR-013) and delivered at least once; consumers deduplicate by event_id (NFR-07). Payloads never contain private condition values, notes, budgets of named people, message bodies or addresses (NFR-08). Catalogue: events/README.md.",
   "type": "object",
@@ -22,7 +22,10 @@
       "$ref": "../common.schema.json#/$defs/Uuid"
     },
     "schema_version": {
-      "const": "0.1.0"
+      "enum": [
+        "0.1.0",
+        "0.2.0"
+      ]
     },
     "type": {
       "type": "string",
@@ -30,10 +33,12 @@
         "AttendanceReported",
         "BriefStatusChanged",
         "CaseUpdated",
+        "CompanionReplied",
         "ConditionSet",
         "ConditionWithdrawn",
         "ConsentChanged",
         "ContentReported",
+        "ConversationCreated",
         "DecisionRecorded",
         "EvidenceIngested",
         "EvidenceQuarantined",
@@ -43,6 +48,8 @@
         "ExperienceVersionPublished",
         "GroupAssigned",
         "GroupConstraintsUpdated",
+        "GroupMemberJoined",
+        "GroupMemberLeft",
         "InterventionLogged",
         "InviteCreated",
         "InviteRevoked",
@@ -51,6 +58,16 @@
         "MemberJoined",
         "MemberLeft",
         "MemberRemoved",
+        "MemoryEntryDeleted",
+        "MemoryEntrySaved",
+        "MemoryEntryUpdated",
+        "MemorySettingChanged",
+        "MessageDeleted",
+        "MessageEdited",
+        "MessagePosted",
+        "MessageReported",
+        "MessagesErased",
+        "MessagesRead",
         "ModerationDecided",
         "NotificationOutcomeUnknown",
         "NotificationQueued",
@@ -59,6 +76,7 @@
         "OfferExposed",
         "OutcomePromptIssued",
         "OutcomeReconciled",
+        "PlanningGroupCreated",
         "ProposalBlocked",
         "ProposalClosed",
         "ProposalPresented",
@@ -106,7 +124,9 @@
             "usage",
             "user",
             "venue",
-            "workspace"
+            "workspace",
+            "conversation",
+            "planning_group"
           ]
         },
         "id": {
@@ -933,6 +953,246 @@
           }
         }
       }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "ConversationCreated"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/ConversationCreated"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "MessagePosted"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/MessagePosted"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "MessageEdited"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/MessageEdited"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "MessageDeleted"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/MessageDeleted"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "MessageReported"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/MessageReported"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "MessagesErased"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/MessagesErased"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "MessagesRead"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/MessagesRead"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "CompanionReplied"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/CompanionReplied"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "PlanningGroupCreated"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/PlanningGroupCreated"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "GroupMemberJoined"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/GroupMemberJoined"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "GroupMemberLeft"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/GroupMemberLeft"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "MemoryEntrySaved"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/MemoryEntrySaved"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "MemoryEntryUpdated"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/MemoryEntryUpdated"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "MemoryEntryDeleted"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/MemoryEntryDeleted"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "MemorySettingChanged"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/MemorySettingChanged"
+          }
+        }
+      }
     }
   ],
   "$defs": {
@@ -954,7 +1214,8 @@
             "participation",
             "research",
             "recording",
-            "public_attribution"
+            "public_attribution",
+            "memory"
           ]
         },
         "status": {
@@ -1124,7 +1385,9 @@
           "enum": [
             "try_this",
             "plan_next",
-            "blank"
+            "blank",
+            "solo",
+            "group_next"
           ]
         },
         "source_version_id": {
@@ -1158,6 +1421,9 @@
             "collection",
             "unknown"
           ]
+        },
+        "planning_group_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
         }
       }
     },
@@ -1401,7 +1667,9 @@
           "enum": [
             "condition",
             "owner_request",
-            "venue_unavailable"
+            "venue_unavailable",
+            "chat_mention",
+            "private_chat"
           ]
         },
         "flagged_item_id": {
@@ -1780,7 +2048,8 @@
           "enum": [
             "experience_version",
             "correction",
-            "media"
+            "media",
+            "message"
           ]
         },
         "target_id": {
@@ -1852,7 +2121,9 @@
             "agent_task",
             "tool",
             "public_link",
-            "job_kind"
+            "job_kind",
+            "chat_posting",
+            "memory"
           ]
         },
         "target": {
@@ -1889,7 +2160,8 @@
             "material_change",
             "outcome_request",
             "research_reminder",
-            "system"
+            "system",
+            "chat_digest"
           ]
         },
         "channel": {
@@ -2270,6 +2542,423 @@
         },
         "cost": {
           "$ref": "../common.schema.json#/$defs/Money"
+        }
+      }
+    },
+    "ConversationCreated": {
+      "type": "object",
+      "required": [
+        "conversation_id",
+        "workspace_id",
+        "conversation_kind"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "conversation_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "workspace_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "conversation_kind": {
+          "$ref": "../common.schema.json#/$defs/ConversationKind"
+        },
+        "member_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        }
+      }
+    },
+    "MessagePosted": {
+      "type": "object",
+      "required": [
+        "conversation_id",
+        "workspace_id",
+        "conversation_kind",
+        "message_id",
+        "seq",
+        "author_kind"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "conversation_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "workspace_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "conversation_kind": {
+          "$ref": "../common.schema.json#/$defs/ConversationKind"
+        },
+        "message_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "seq": {
+          "$ref": "../common.schema.json#/$defs/MessageSeq"
+        },
+        "author_kind": {
+          "type": "string",
+          "enum": [
+            "member",
+            "companion",
+            "system"
+          ]
+        },
+        "author_member_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "text",
+            "plan_card",
+            "system_event"
+          ]
+        },
+        "mentioned_member_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "../common.schema.json#/$defs/Uuid"
+          }
+        },
+        "mentions_companion": {
+          "type": "boolean"
+        },
+        "run_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        }
+      },
+      "description": "No message text (NFR-08, R-148). Wakes streams via NOTIFY separately (ADR-036); this event drives notifications, analytics and Companion admission."
+    },
+    "MessageEdited": {
+      "type": "object",
+      "required": [
+        "conversation_id",
+        "message_id",
+        "seq"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "conversation_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "message_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "seq": {
+          "$ref": "../common.schema.json#/$defs/MessageSeq"
+        }
+      }
+    },
+    "MessageDeleted": {
+      "type": "object",
+      "required": [
+        "conversation_id",
+        "message_id",
+        "seq",
+        "reason"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "conversation_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "message_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "seq": {
+          "$ref": "../common.schema.json#/$defs/MessageSeq"
+        },
+        "reason": {
+          "type": "string",
+          "enum": [
+            "author",
+            "moderation_hide",
+            "retention"
+          ]
+        }
+      }
+    },
+    "MessageReported": {
+      "type": "object",
+      "required": [
+        "case_id",
+        "conversation_id",
+        "message_id",
+        "exposes_personal"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "case_id": {
+          "type": "string"
+        },
+        "conversation_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "message_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "exposes_personal": {
+          "type": "boolean"
+        }
+      }
+    },
+    "MessagesErased": {
+      "type": "object",
+      "required": [
+        "user_id",
+        "count"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "user_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "MessagesRead": {
+      "type": "object",
+      "required": [
+        "conversation_id",
+        "member_id",
+        "last_read_seq"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "conversation_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "member_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "last_read_seq": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "CompanionReplied": {
+      "type": "object",
+      "required": [
+        "conversation_id",
+        "workspace_id",
+        "conversation_kind",
+        "message_id",
+        "run_id",
+        "outcome"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "conversation_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "workspace_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "conversation_kind": {
+          "$ref": "../common.schema.json#/$defs/ConversationKind"
+        },
+        "message_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "run_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "outcome": {
+          "type": "string",
+          "enum": [
+            "replied",
+            "requested_options",
+            "limit_reached",
+            "unavailable",
+            "rejected"
+          ]
+        },
+        "memory_ref_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "proposal_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        }
+      }
+    },
+    "PlanningGroupCreated": {
+      "type": "object",
+      "required": [
+        "group_id",
+        "owner_id",
+        "workspace_id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "group_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "owner_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "workspace_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        }
+      }
+    },
+    "GroupMemberJoined": {
+      "type": "object",
+      "required": [
+        "group_id",
+        "user_id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "group_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "user_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "via_workspace_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        }
+      }
+    },
+    "GroupMemberLeft": {
+      "type": "object",
+      "required": [
+        "group_id",
+        "user_id",
+        "reason",
+        "entries_removed"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "group_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "user_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "reason": {
+          "type": "string",
+          "enum": [
+            "left",
+            "removed",
+            "erasure"
+          ]
+        },
+        "entries_removed": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "MemoryEntrySaved": {
+      "type": "object",
+      "required": [
+        "entry_id",
+        "scope",
+        "source",
+        "consent_event_id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "entry_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "scope": {
+          "$ref": "../common.schema.json#/$defs/MemoryScope"
+        },
+        "user_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "group_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "kind": {
+          "$ref": "../common.schema.json#/$defs/MemoryEntryKind"
+        },
+        "source": {
+          "type": "string",
+          "enum": [
+            "chat",
+            "outcome",
+            "preference_form",
+            "typed"
+          ]
+        },
+        "from_suggestion": {
+          "type": "boolean"
+        },
+        "consent_event_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        }
+      }
+    },
+    "MemoryEntryUpdated": {
+      "type": "object",
+      "required": [
+        "entry_id",
+        "scope"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "entry_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "scope": {
+          "$ref": "../common.schema.json#/$defs/MemoryScope"
+        }
+      }
+    },
+    "MemoryEntryDeleted": {
+      "type": "object",
+      "required": [
+        "entry_id",
+        "scope",
+        "reason"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "entry_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "scope": {
+          "$ref": "../common.schema.json#/$defs/MemoryScope"
+        },
+        "reason": {
+          "type": "string",
+          "enum": [
+            "person",
+            "group_owner",
+            "left_group",
+            "consent_withdrawn",
+            "erasure",
+            "retention"
+          ]
+        }
+      }
+    },
+    "MemorySettingChanged": {
+      "type": "object",
+      "required": [
+        "user_id",
+        "status"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "user_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "on",
+            "paused",
+            "off"
+          ]
         }
       }
     }

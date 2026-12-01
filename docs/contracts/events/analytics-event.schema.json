@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://schemas.isla.invalid/v0/events/analytics-event.schema.json",
-  "x-contract-version": "0.1.0",
+  "x-contract-version": "0.2.0",
   "title": "AnalyticsEvent",
   "description": "Pilot product analytics (R-114–R-117, ADR-011). Emitted only at authoritative triggers; retries reuse event_id; no raw voice, interview text, addresses, budgets of named people, message bodies or private conditions. Travel event families are out of scope (X-01).",
   "type": "object",
@@ -24,7 +24,10 @@
       "$ref": "../common.schema.json#/$defs/Uuid"
     },
     "schema_version": {
-      "const": "0.1.0"
+      "enum": [
+        "0.1.0",
+        "0.2.0"
+      ]
     },
     "name": {
       "type": "string",
@@ -45,7 +48,13 @@
         "corrected_step_reported",
         "operator_intervened",
         "consent_changed",
-        "claim_reviewed"
+        "claim_reviewed",
+        "message_posted",
+        "companion_replied",
+        "memory_entry_saved",
+        "memory_entry_used",
+        "memory_entry_deleted",
+        "memory_setting_changed"
       ]
     },
     "occurred_at": {
@@ -409,6 +418,102 @@
           }
         }
       }
+    },
+    {
+      "if": {
+        "properties": {
+          "name": {
+            "const": "message_posted"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "props": {
+            "$ref": "#/$defs/message_posted"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "name": {
+            "const": "companion_replied"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "props": {
+            "$ref": "#/$defs/companion_replied"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "name": {
+            "const": "memory_entry_saved"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "props": {
+            "$ref": "#/$defs/memory_entry_saved"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "name": {
+            "const": "memory_entry_used"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "props": {
+            "$ref": "#/$defs/memory_entry_used"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "name": {
+            "const": "memory_entry_deleted"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "props": {
+            "$ref": "#/$defs/memory_entry_deleted"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "name": {
+            "const": "memory_setting_changed"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "props": {
+            "$ref": "#/$defs/memory_setting_changed"
+          }
+        }
+      }
     }
   ],
   "$defs": {
@@ -530,6 +635,17 @@
         },
         "degraded": {
           "type": "boolean"
+        },
+        "trigger": {
+          "type": "string",
+          "enum": [
+            "condition",
+            "owner_request",
+            "venue_unavailable",
+            "chat_mention",
+            "private_chat"
+          ],
+          "description": "Added 0.2.0 (CR-01): share of proposals started from chat (KPI-15)."
         }
       }
     },
@@ -853,7 +969,8 @@
             "participation",
             "research",
             "recording",
-            "public_attribution"
+            "public_attribution",
+            "memory"
           ]
         },
         "previous": {
@@ -902,6 +1019,170 @@
         },
         "new_status": {
           "type": "string"
+        }
+      }
+    },
+    "message_posted": {
+      "type": "object",
+      "description": "Content-free (R-148): no text, no values, no member identities beyond the envelope's pseudonymous keys.",
+      "required": [
+        "conversation_kind",
+        "author_kind"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "conversation_kind": {
+          "$ref": "../common.schema.json#/$defs/ConversationKind"
+        },
+        "author_kind": {
+          "type": "string",
+          "enum": [
+            "member",
+            "companion",
+            "system"
+          ]
+        },
+        "has_mention": {
+          "type": "boolean"
+        },
+        "mentions_companion": {
+          "type": "boolean"
+        },
+        "has_plan_card": {
+          "type": "boolean"
+        }
+      }
+    },
+    "companion_replied": {
+      "type": "object",
+      "description": "Content-free (R-148): no text, no values, no member identities beyond the envelope's pseudonymous keys.",
+      "required": [
+        "conversation_kind",
+        "outcome"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "conversation_kind": {
+          "$ref": "../common.schema.json#/$defs/ConversationKind"
+        },
+        "outcome": {
+          "type": "string",
+          "enum": [
+            "replied",
+            "requested_options",
+            "limit_reached",
+            "unavailable",
+            "rejected"
+          ]
+        },
+        "memory_ref_count": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "memory_entry_saved": {
+      "type": "object",
+      "description": "Content-free (R-148): no text, no values, no member identities beyond the envelope's pseudonymous keys.",
+      "required": [
+        "scope",
+        "source"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "scope": {
+          "$ref": "../common.schema.json#/$defs/MemoryScope"
+        },
+        "source": {
+          "type": "string",
+          "enum": [
+            "chat",
+            "outcome",
+            "preference_form",
+            "typed"
+          ]
+        },
+        "from_suggestion": {
+          "type": "boolean"
+        }
+      }
+    },
+    "memory_entry_used": {
+      "type": "object",
+      "description": "Content-free (R-148): no text, no values, no member identities beyond the envelope's pseudonymous keys. One event per run that had entries in context.",
+      "required": [
+        "task_type",
+        "personal_count",
+        "group_count"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "task_type": {
+          "type": "string"
+        },
+        "personal_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "group_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cited_count": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "memory_entry_deleted": {
+      "type": "object",
+      "description": "Content-free (R-148): no text, no values, no member identities beyond the envelope's pseudonymous keys.",
+      "required": [
+        "scope",
+        "reason"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "scope": {
+          "$ref": "../common.schema.json#/$defs/MemoryScope"
+        },
+        "reason": {
+          "type": "string",
+          "enum": [
+            "person",
+            "group_owner",
+            "left_group",
+            "consent_withdrawn",
+            "erasure",
+            "retention"
+          ]
+        }
+      }
+    },
+    "memory_setting_changed": {
+      "type": "object",
+      "description": "Content-free (R-148): no text, no values, no member identities beyond the envelope's pseudonymous keys.",
+      "required": [
+        "previous",
+        "new"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "previous": {
+          "type": "string",
+          "enum": [
+            "off",
+            "on",
+            "paused"
+          ]
+        },
+        "new": {
+          "type": "string",
+          "enum": [
+            "off",
+            "on",
+            "paused"
+          ]
         }
       }
     }

@@ -11,11 +11,12 @@ OpenAI's data terms:
 - India is available for data residency at rest, but in-region GPU inference is offered only in the US or Europe. So inference runs outside India.
 
 **Decision.**
-- **Provider and model:** the OpenAI API (Responses API), model `gpt-6-luna`, for all six task types. One model; the capability sets the reasoning effort:
+- **Provider and model:** the OpenAI API (Responses API), model `gpt-6-luna`, for all task types (six at first; nine since CR-01, 2026-12-02). One model; the capability sets the reasoning effort:
 
 | Capability | Task types | Reasoning effort |
 |---|---|---|
-| `extraction` | `companion.extract_stops`, `companion.interpret_condition_note` | `low` |
+| `extraction` | `companion.extract_stops`, `companion.interpret_condition_note`, `companion.suggest_memory` (CR-01) | `low` |
+| `conversation` (CR-01, ADR-018 as amended) | `companion.reply_group`, `companion.reply_private` | `low` |
 | `judgment_structured` | `companion.propose_change`, `research.link_cases`, `research.code_case` | `medium` |
 | `synthesis_long_context` | `research.draft_brief` | `high` |
 

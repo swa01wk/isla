@@ -1,9 +1,9 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://schemas.isla.invalid/v0/common.schema.json",
-  "x-contract-version": "0.1.0",
+  "x-contract-version": "0.2.0",
   "title": "Isla shared types",
-  "description": "Primitive shapes shared by the OpenAPI files, events, agent contracts and AG-UI contract. Conventions: ADR-012 (money, time, identifiers), ADR-015 (versioning).",
+  "description": "Primitive shapes shared by the OpenAPI files, events, agent contracts and AG-UI contract. Conventions: ADR-012 (money, time, identifiers), ADR-015 (versioning). 0.2.0 (2026-12-02, CR-01): conversation, message and memory types.",
   "$defs": {
     "Uuid": {
       "type": "string",
@@ -336,6 +336,46 @@
         "operational"
       ],
       "description": "Classification of an artifact or payload (ADR-019)."
+    },
+    "ConversationKind": {
+      "type": "string",
+      "enum": [
+        "group",
+        "companion_private"
+      ],
+      "description": "One group conversation per workspace; one private Companion conversation per member per workspace (ADR-036)."
+    },
+    "MessageSeq": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Per-conversation order; assigned in the posting transaction (ADR-036)."
+    },
+    "MemoryScope": {
+      "type": "string",
+      "enum": [
+        "personal",
+        "group"
+      ],
+      "description": "Personal memory is private to one person; group memory is visible to the group's current members (ADR-037)."
+    },
+    "MemoryEntryKind": {
+      "type": "string",
+      "enum": [
+        "preference",
+        "need",
+        "comfort_range",
+        "habit",
+        "place",
+        "liked",
+        "avoid",
+        "note"
+      ],
+      "description": "preference, need and comfort_range are personal only; habit, place, liked and avoid are group kinds; note is either (ADR-037)."
+    },
+    "MemberRef": {
+      "type": "string",
+      "pattern": "^m[0-9]{1,3}$",
+      "description": "Per-envelope pseudonymous member reference (m1, m2…); never a name, email or member ID in model input."
     }
   }
 }

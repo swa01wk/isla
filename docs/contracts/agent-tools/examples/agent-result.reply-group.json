@@ -1,0 +1,41 @@
+{
+  "schema_version": "0.2.0",
+  "result_id": "0193a6e1-7c2b-706a-806a-00000000006a",
+  "contract_id": "0193a6e1-7c2b-7067-8067-000000000067",
+  "contract_version": "companion.reply_group@0.2.0",
+  "run_id": "0193a6e1-7c2b-7063-8063-000000000063",
+  "attempt_id": "0193a6e1-7c2b-7069-8069-000000000069",
+  "status": "proposed",
+  "output": {
+    "kind": "chat_reply",
+    "status": "proposed",
+    "conversation_kind": "group",
+    "text": "Café Monsoon is {{cost:itm_cafe0001}} per person. I'll look for a cheaper café near the bookstore that still fits a Sunday afternoon, and post up to two options here for everyone to compare.",
+    "memory_refs": [
+      "0193a6e1-7c2b-7065-8065-000000000065"
+    ],
+    "request_options": {
+      "item_id": "itm_cafe0001",
+      "intent": "cheaper"
+    }
+  },
+  "read_versions": {
+    "workspace_row_version": 18,
+    "head_revision_no": 3,
+    "last_message_seq": 42,
+    "memory_set_digest": "sha256:5c7f0f5f2a8e1b6d3c9e4a7b0d1f2e3c4b5a69788796a5b4c3d2e1f0a9b8c7d6"
+  },
+  "budget_consumed": {
+    "steps": 3,
+    "model_calls": 1,
+    "tool_calls": 4,
+    "input_tokens": 3900,
+    "output_tokens": 620,
+    "wall_time_s": 4.1,
+    "cost": {
+      "amount": "0.07",
+      "currency": "INR"
+    }
+  },
+  "produced_at": "2026-12-06T04:10:06Z"
+}

@@ -4,7 +4,7 @@ Stage 1 intake · Source: [PRD v2.4](../sources/PRD-v2.4.md) · Requirements: [R
 
 Every gap or ambiguity in the PRD is a `Q-xx`; `A-xx` (same number) is the assumption the baseline builds on if nobody answers.
 
-**Status 2026-12-01: all 37 questions resolved; no open questions.** Stage 2b confirmed Q-15, Q-16, Q-17 and Q-21 (below). 20 were answered from the PRD. The other 17 were answered by the product owner accepting the assumption, with the deferral the PRD names kept as a checkpoint. G1 passed on 2026-11-30 ([STATUS.md](../../plans/STATUS.md)).
+**Status 2026-12-02: all 51 questions resolved; no open questions.** CR-01 added Q-38–Q-51, all decided by the product owner on 2026-12-02 ([below](#cr-01-decisions-2026-12-02)). Before CR-01: all 37 resolved, 2026-12-01. Stage 2b confirmed Q-15, Q-16, Q-17 and Q-21 (below). 20 were answered from the PRD. The other 17 were answered by the product owner accepting the assumption, with the deferral the PRD names kept as a checkpoint. G1 passed on 2026-11-30 ([STATUS.md](../../plans/STATUS.md)).
 
 Where an accepted answer leaves a vendor or mechanism to Stage 2 (Q-08, Q-32, Q-33, Q-35), the answer fixes the requirement and the specific choice is made in a Stage 2 ADR, with the product owner's approval for the expensive-to-reverse ones.
 
@@ -29,6 +29,27 @@ Where an accepted answer leaves a vendor or mechanism to Stage 2 (Q-08, Q-32, Q-
 | Q-21 Creator-facing suppression threshold | **A-21 confirmed and made specific:** count distinct corroborated groups; 1–2 shows "Tried by at least one group", 3 or more shows the number; weekly refresh; no breakdowns under 3; internal KPI breakdowns suppress cells under 3 groups with complementary suppression | [ADR-029](../adr/ADR-029-creator-evidence-and-small-cohort-suppression.md) | SECURITY.md, OBSERVABILITY.md |
 
 A-28's open retention periods are set in ADR-021.
+
+## CR-01 decisions (2026-12-02)
+
+Raised by [CR-01](../sources/CR-01-chat-and-companion.md) in its [impact analysis](../../plans/changes/CR-01-impact.md). The product owner accepted A-38–A-45 as decisions on 2026-12-02 at 02:46 (addendum 1) and approved Q-46 and A-47–A-51 with the CR's scope at 02:50 (addendum 2). Requirements changed by each answer are listed; where an ADR owns the mechanism, it is named.
+
+| ID | Question | Decision (A-xx accepted) | Decided by | Changed |
+|---|---|---|---|---|
+| Q-38 | 1:1 messages between the host and one guest? | **A-38:** no; group chat only | Product owner, 02:46 | R-137 |
+| Q-39 | Which message types? | **A-39:** text, emoji, links and Isla's plan cards; no photos, files or voice (X-07 already excludes voice) | Product owner, 02:46 | R-137 |
+| Q-40 | How much of the group chat does the Companion read when mentioned? | **A-40:** the messages since its last reply, at most the last 30, and only when mentioned | Product owner, 02:46 | R-143; [ADR-016](../adr/ADR-016-tool-gateway-and-isolation.md), [ADR-017](../adr/ADR-017-context-freshness-retrieval-memory.md) |
+| Q-41 | How long are messages kept? | **A-41:** while the plan is open and 90 days after it closes; erasure at any time | Product owner, 02:46 | R-147; [ADR-021](../adr/ADR-021-operational-security-retention-slos-dr.md) |
+| Q-42 | Chat notifications outside the app? | **A-42:** in product by default; an opt-in email digest at most once a day, outside quiet hours | Product owner, 02:46 | R-83, R-84, R-145; [ADR-009](../adr/ADR-009-notifications-email-channel.md) |
+| Q-43 | Caps on Companion replies? | **A-43:** 30 per plan per day and 15 per person per day, within ADR-022's ₹50 per workspace owner | Product owner, 02:46 | R-149; [ADR-022](../adr/ADR-022-initial-budget-caps.md) |
+| Q-44 | Persona for solo planning? | **A-44:** P-03 planning alone; no new persona | Product owner, 02:46 | J-11, US-24 |
+| Q-45 | Does time in Isla's chat count as organizer time in the study? | **A-45:** yes, with the same wording in both arms | Product owner, 02:46 | KPI-05 note; R-93 wording at study freeze |
+| Q-46 | Build chat on our stack, or use a hosted chat vendor? | **A-46:** build on PostgreSQL and the existing SSE streams: data stays in our store and region (DPDP), no new vendor, smaller pilot cost; revisit if scale needs it | Product owner, 02:50 | [ADR-036](../adr/ADR-036-messaging-on-our-stack.md) |
+| Q-47 | Does a group persist across plans, so group memory has somewhere to live? | **A-47:** yes. A group is the set of people who planned together. Any member can start a new plan for this group; anyone can leave it. **Plan the next one** still lets a former guest start a new group instead (R-77) | Product owner, 02:50 | R-78, R-151; [ADR-037](../adr/ADR-037-companion-memory-map.md) |
+| Q-48 | What may go into memory? | **A-48:** only facts a person stated or confirmed. The Companion may suggest an entry; nothing is stored until confirmed. Never inferred; never sensitive categories (health, religion, caste, politics, sexuality); a money comfort range only in personal memory | Product owner, 02:50 | R-150, R-152, R-155 |
+| Q-49 | Consent for memory? | **A-49:** a separate, optional consent (R-87), asked the first time an entry would be saved; off until given; can be paused or withdrawn at any time | Product owner, 02:50 | R-87, R-153 |
+| Q-50 | What happens to a leaver's entries in group memory? | **A-50:** removed when they leave the group; their personal memory is never in group memory | Product owner, 02:50 | R-151 |
+| Q-51 | How long is memory kept? | **A-51:** until deleted, or 12 months without use (personal) or without group activity (group), then deleted | Product owner, 02:50 | R-155; [ADR-021](../adr/ADR-021-operational-security-retention-slos-dr.md) |
 
 ## Open
 

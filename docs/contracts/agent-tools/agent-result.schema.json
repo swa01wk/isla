@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://schemas.isla.invalid/v0/agent-tools/agent-result.schema.json",
-  "x-contract-version": "0.1.0",
+  "x-contract-version": "0.2.0",
   "title": "AgentResult",
   "description": "What a run proposes. Produced by the agent, verified by schema, policy and freshness, and acceptance checks, and accepted by the control plane or a person (ADR-013). Never changes canonical state by itself. Outputs contain no counts, costs or minutes written by the model: those are computed in code and inserted at acceptance.",
   "type": "object",
@@ -20,7 +20,10 @@
   "additionalProperties": false,
   "properties": {
     "schema_version": {
-      "const": "0.1.0"
+      "enum": [
+        "0.1.0",
+        "0.2.0"
+      ]
     },
     "result_id": {
       "$ref": "../common.schema.json#/$defs/Uuid"
@@ -66,6 +69,12 @@
         },
         {
           "$ref": "#/$defs/BriefDraft"
+        },
+        {
+          "$ref": "#/$defs/ChatReply"
+        },
+        {
+          "$ref": "#/$defs/MemorySuggestion"
         }
       ]
     },
@@ -870,6 +879,205 @@
           }
         ]
       }
+    },
+    "MemorySuggestion": {
+      "type": "object",
+      "description": "companion.suggest_memory, or inside a private chat reply (AS-12). A candidate only: shown to the requesting member, saved only on their explicit yes; refused at acceptance and at save if the category is sensitive, or if a group suggestion holds money or names a member (ADR-037, R-152, R-155).",
+      "required": [
+        "kind",
+        "status"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "memory_suggestion"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "proposed",
+            "abstained"
+          ]
+        },
+        "scope": {
+          "$ref": "../common.schema.json#/$defs/MemoryScope"
+        },
+        "entry_kind": {
+          "$ref": "../common.schema.json#/$defs/MemoryEntryKind"
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "In the person's own words."
+        },
+        "comfort_range": {
+          "$ref": "../common.schema.json#/$defs/MoneyRange",
+          "description": "Personal scope only."
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "general",
+            "food",
+            "accessibility",
+            "pace",
+            "budget",
+            "place",
+            "timing",
+            "sensitive"
+          ],
+          "description": "The model's label; acceptance refuses `sensitive`, and the save check runs its own term list regardless."
+        },
+        "abstain_reason": {
+          "type": "string",
+          "maxLength": 200
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "proposed"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "scope",
+              "entry_kind",
+              "text",
+              "category"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "scope": {
+                "const": "group"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "comfort_range": false,
+              "entry_kind": {
+                "enum": [
+                  "habit",
+                  "place",
+                  "liked",
+                  "avoid",
+                  "note"
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    "ChatReply": {
+      "type": "object",
+      "description": "companion.reply_group and companion.reply_private. Information only: no action fields exist (R-44). Posted by the control plane after acceptance (ADR-036). A group reply may cite only group memory and may not carry a suggested condition or memory suggestion.",
+      "required": [
+        "kind",
+        "status",
+        "conversation_kind"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "chat_reply"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "proposed",
+            "abstained"
+          ]
+        },
+        "conversation_kind": {
+          "$ref": "../common.schema.json#/$defs/ConversationKind"
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 1200,
+          "description": "Plain text. Members are referred to only by MemberRef placeholders like {{m2}}, which the server renders; costs and minutes only as `{{cost:<item_id>}}` and `{{minutes:<item_id>}}` placeholders filled from computed values."
+        },
+        "memory_refs": {
+          "type": "array",
+          "maxItems": 5,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "../common.schema.json#/$defs/Uuid"
+          },
+          "description": "Entries the reply relied on; each must be in the run's envelope (R-154)."
+        },
+        "request_options": {
+          "type": "object",
+          "description": "Asks the control plane to start a proposal (AS-01) after acceptance.",
+          "required": [
+            "item_id"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "item_id": {
+              "$ref": "../common.schema.json#/$defs/ItemId"
+            },
+            "intent": {
+              "type": "string",
+              "enum": [
+                "cheaper",
+                "different_time",
+                "closer",
+                "quieter",
+                "other"
+              ]
+            }
+          }
+        },
+        "suggested_condition": {
+          "$ref": "#/$defs/ConditionValue"
+        },
+        "memory_suggestion": {
+          "$ref": "#/$defs/MemorySuggestion"
+        },
+        "abstain_reason": {
+          "type": "string",
+          "maxLength": 200
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "proposed"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "text"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "conversation_kind": {
+                "const": "group"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "suggested_condition": false,
+              "memory_suggestion": false
+            }
+          }
+        }
+      ]
     }
   }
 }
