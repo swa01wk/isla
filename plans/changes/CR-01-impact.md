@@ -1,6 +1,6 @@
 # CR-01 impact analysis: chat space and Companion conversation
 
-2026-12-02 · Tech lead · Status: **approved by the product owner 2026-12-02 02:50; applied to the Stage 1–2 docs and contracts in PR #9 (in review)** (scope incl. memory map, +8–12 engineer-weeks, Q-46 build on our stack, A-38–A-51) (PROCESS.md, *Change control* step 3). No baselined doc (REQUIREMENTS, ARCHITECTURE, AGENT_ARCHITECTURE, UI_DESIGN) changes until it is approved. Source: [CR-01](../../docs/sources/CR-01-chat-and-companion.md).
+2026-12-02 · Tech lead · Status: **approved by the product owner 2026-12-02 02:50; applied to the Stage 1–2 docs and contracts in PR #9, approved 2026-12-02 03:34** (scope incl. memory map, +8–12 engineer-weeks, Q-46 build on our stack, A-38–A-51) (PROCESS.md, *Change control* step 3). No baselined doc (REQUIREMENTS, ARCHITECTURE, AGENT_ARCHITECTURE, UI_DESIGN) changes until it is approved. Source: [CR-01](../../docs/sources/CR-01-chat-and-companion.md).
 
 ## Summary
 
@@ -318,6 +318,6 @@ CR-01 is tracked in [STATUS.md](../STATUS.md#change-requests) until every item i
 | Impact analysis | Done |
 | Defaults A-38–A-45 | Decided |
 | Scope, estimate, Q-46, A-47–A-51 | Approved 2026-12-02 02:50 |
-| Stage 1–2 docs, ADR-036, ADR-037, contracts | **Done 2026-12-02, in review (PR #9):** REQUIREMENTS v1.1, QUESTIONS (Q-38–Q-51), ARCHITECTURE, AGENT_ARCHITECTURE, SECURITY (TH-40–TH-49), OBSERVABILITY, PRIVACY_NOTICE, UI_DESIGN (S-48–S-52, J-11); ADR-036, ADR-037, ten ADRs amended; contracts 0.2.0. All checks pass ([STATUS.md](../STATUS.md#g2-check-cr-01-doc-update-2026-12-02-pr-9)). Two deviations from this analysis, recorded in ADR-036 and ADR-037: the private chat and personal memory live in the `private` schema, not `core` |
+| Stage 1–2 docs, ADR-036, ADR-037, contracts | **Done and approved 2026-12-02 (PR #9):** REQUIREMENTS v1.1, QUESTIONS (Q-38–Q-51), ARCHITECTURE, AGENT_ARCHITECTURE, SECURITY (TH-40–TH-49), OBSERVABILITY, PRIVACY_NOTICE, UI_DESIGN (S-48–S-52, J-11); ADR-036, ADR-037, ten ADRs amended; contracts 0.2.0. All checks pass ([STATUS.md](../STATUS.md#g2-check-cr-01-doc-update-2026-12-02-pr-9)). Two deviations from this analysis, recorded in ADR-036 and ADR-037: the private chat and personal memory live in the `private` schema, not `core` |
 | Screens S-48–S-52 and revisions; client review | Specified in UI_DESIGN.md; drawing not started |
 | Specs, build, evals (leak, injection, sensitive memory) | Stage 3 onward |

@@ -1,12 +1,12 @@
 # STATUS: Isla        Updated: 2026-12-02
-Current stage: Stage 2c screens in client review (PR #7); **CR-01 applied to the Stage 1–2 docs and contracts (PR #9, in review)** — next: on approval, draw S-48–S-52 and the 12 revised screens, then return J-02, J-03, J-05, J-09 and the new J-11 to client review | Current milestone: none (pre-M0) | Next gate: G2 Design review and screens on TBD
+Current stage: Stage 2c screens in client review (PR #7); **CR-01 applied to the Stage 1–2 docs and contracts (PR #9, approved 2026-12-02)** — next: draw S-48–S-52 and the 12 revised screens, then return J-02, J-03, J-05, J-09 and the new J-11 to client review | Current milestone: none (pre-M0) | Next gate: G2 Design review and screens on TBD
 
 ## Gates
 
 | Gate | Signed by | Status | Date |
 |---|---|---|---|
 | G1 Requirements baseline | Product owner, tech lead | **Passed** — signed by the product owner and tech lead (repo owner @swa01wk) by instruction in the Stage 1 thread | 2026-11-30 |
-| G2 Design review and screens | Tech lead (design), product owner (screens) | **In progress**: 2a parts pass with all gaps closed; 2b parts pass; threat model reviewed and accepted risks confirmed 2026-12-01; remaining 2b items are owner actions (below); 2c: [screens canvas v1](https://claude.ai/artifact/7Mu1Cf8BnbxL64kMMUdrYw) and [tokens.md](../docs/design/tokens.md) done, screens in client review; HTML prototypes after approval. **CR-01 doc update (PR #9):** checks pass (below); TH-40–TH-49 and ADR-036/037 need your review; S-48–S-52 not drawn yet | |
+| G2 Design review and screens | Tech lead (design), product owner (screens) | **In progress**: 2a parts pass with all gaps closed; 2b parts pass; threat model reviewed and accepted risks confirmed 2026-12-01; remaining 2b items are owner actions (below); 2c: [screens canvas v1](https://claude.ai/artifact/7Mu1Cf8BnbxL64kMMUdrYw) and [tokens.md](../docs/design/tokens.md) done, screens in client review; HTML prototypes after approval. **CR-01 doc update (PR #9): approved by the product owner 2026-12-02** (checks below; ADR-036/037 decisions and TH-40–TH-49 accepted); S-48–S-52 not drawn yet | |
 | G3 Milestone scope and dates | Product owner | Not started | |
 | G4 Milestone exit | Product owner (UAT), tech lead (checklist) | Not started | |
 | G5 Go-live | Product owner, production operator | Not started | |
@@ -128,7 +128,7 @@ Approval is journey by journey (G2). The canvas opens on **Start here**, then tw
 
 | CR | Request | Impact | Status |
 |---|---|---|---|
-| [CR-01](../docs/sources/CR-01-chat-and-companion.md) | Group chat per plan, private Companion chat, Companion in the group chat on @mention, solo local planning, **Companion memory map** (personal and group) | [Impact analysis](changes/CR-01-impact.md): 12 requirements changed, 19 new, J-11, AS-09–AS-12, D-06, S-48–S-52, ADR-036, ADR-037 + 10 amended, about +8–12 engineer-weeks; [implementation tracking](changes/CR-01-impact.md#implementation-tracking) | **Approved** 2026-12-02. **Stage 1–2 docs, ADR-036, ADR-037 and contracts 0.2.0 applied (PR #9, in review).** Next: screens S-48–S-52 and the revisions |
+| [CR-01](../docs/sources/CR-01-chat-and-companion.md) | Group chat per plan, private Companion chat, Companion in the group chat on @mention, solo local planning, **Companion memory map** (personal and group) | [Impact analysis](changes/CR-01-impact.md): 12 requirements changed, 19 new, J-11, AS-09–AS-12, D-06, S-48–S-52, ADR-036, ADR-037 + 10 amended, about +8–12 engineer-weeks; [implementation tracking](changes/CR-01-impact.md#implementation-tracking) | **Approved** 2026-12-02. **Stage 1–2 docs, ADR-036, ADR-037 and contracts 0.2.0 applied and approved (PR #9, 2026-12-02).** Next: screens S-48–S-52 and the revisions |
 
 ## Open questions and risks
 
@@ -147,7 +147,9 @@ Approval is journey by journey (G2). The canvas opens on **Start here**, then tw
 
 ## Recent decisions
 
-- 2026-12-02 · **CR-01 applied to the Stage 1–2 docs and contracts** (branch `cr/01-apply-docs`, PR #9, for review). Tech-lead calls made while applying it, each recorded in an ADR (review them):
+- 2026-12-02 · **CR-01 doc update approved by the product owner** ("approved", 03:34): the docs and contracts in PR #9, the tech-lead calls listed below (including the two deviations: private chat and personal memory in the `private` schema), and threats TH-40–TH-49. Next stage: draw S-48–S-52 and the 12 revised screens.
+
+- 2026-12-02 · **CR-01 applied to the Stage 1–2 docs and contracts** (branch `cr/01-apply-docs`, PR #9). Tech-lead calls made while applying it, each recorded in an ADR (approved 03:34):
   - **Private chat and personal memory in the `private` schema**, not `core` as the impact analysis said: both hold C3 data, so they follow ADR-017's function-only rule (ADR-036, ADR-037). Group chat and group memory are in `core` with row-level security, as proposed.
   - **Chat delivery:** PostgreSQL LISTEN/NOTIFY wakes the conversation streams; the outbox alone (10 s relay target) could not meet NFR-31's 2 s (ADR-036). A third stream kind, the conversation stream (ADR-008 amended).
   - **Companion replies never post themselves:** a reply is a candidate the acceptance step posts, carries no actions, and is streamed only after acceptance. Group-scope runs never receive private values, private chats or personal memory; ADR-017's "member's own" exception now covers that member's own private chat, conditions and personal memory in their own runs (ADR-017 amended).
