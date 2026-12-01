@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://schemas.isla.invalid/v0/events/execution-event.schema.json",
-  "x-contract-version": "0.1.0",
+  "x-contract-version": "0.2.0",
   "title": "ExecutionEvent",
   "description": "Canonical agent-run event, written through the transactional outbox and projected into AG-UI (ADR-008). Payloads are redacted summaries or artifact references; never secrets, private values, raw prompts or untrusted page text.",
   "type": "object",
@@ -149,7 +149,11 @@
             "coding",
             "querying_metrics",
             "drafting",
-            "writing_result"
+            "writing_result",
+            "reading_conversation",
+            "reading_memory",
+            "writing_reply",
+            "suggesting_memory"
           ]
         },
         "worker_id": {

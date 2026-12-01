@@ -1,6 +1,6 @@
 # ADR-022: Initial cost caps, allocations and review capacity for agent runs (Q-34)
 
-Status: Accepted (revised 2026-12-01 for GPT-6 Luna, ADR-025)    Date: 2026-12-01
+Status: Accepted (revised 2026-12-01 for GPT-6 Luna, ADR-025); amended 2026-12-02 by CR-01 (Companion reply caps)    Date: 2026-12-01
 Owner: Tech lead · Set by the tech lead on the product owner's instruction of 2026-12-01 to close the G2 2a gaps (Q-34 owners: product lead and engineering lead, the same person in this project)
 
 **Context.** Usage is metered per run, workspace owner, task type, provider and study (R-120). Optional model work stops at the study spend cap or review-capacity limit while counts continue (R-121), and usage is shown before expensive work (R-122). A-34: values are configurable and nothing automated runs until they are set. Admission reserves each run's budget and refuses runs while a cap is unset (ADR-018). Pilot scale: eight groups of four to six adults, crossover assignment (*Discovery and field pilot*).
@@ -41,3 +41,16 @@ At a cap, optional model work stops; deterministic options, manual entry, counts
 **Verification.** Two runs competing for the last allowance: the second is refused at admission. A run that reaches its cap stops with `budget_exhausted` and an unblock hint (C11). The usage preview matches metered usage.
 
 **Rollback.** Configuration change in `ops.budget_policy`, recorded in the audit log.
+
+**Amendment, 2026-12-02 (CR-01, applied with [ADR-036](ADR-036-messaging-on-our-stack.md) and [ADR-037](ADR-037-companion-memory-map.md)).**
+Per-run caps for the new task types, computed the same way (full token budget at GPT-6 Luna prices, rounded up with headroom):
+
+| Task type | Full token budget (output includes reasoning) | Cost at that budget | **Cap per run** |
+|---|---|---|---|
+| `companion.reply_group` | 12k in, 3k out | ₹0.24 | **₹0.50** |
+| `companion.reply_private` | 10k in, 3k out | ₹0.23 | **₹0.50** |
+| `companion.suggest_memory` | 4k in, 1k out | ₹0.08 | **₹0.25** |
+
+Reply counts (Q-43), checked at admission in addition to money: **30 Companion replies per plan per day** and **15 per person per day**, counting both chats; a solo plan's person is bound by the 15. All replies are charged to the plan owner's allocation (R-120) and stay **within the ₹50 per owner per study**; the study cap (₹2,000) is unchanged.
+
+Arithmetic: a plan at its daily maximum of 30 replies at the full cap costs ₹15 a day, so the ₹50 allocation could stop Companion replies after about three such days; at the expected use of a few replies a day it does not bind. At either cap the Companion says so and human chat continues (R-149). The first retro reviews reply counts against these limits.

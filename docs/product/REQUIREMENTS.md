@@ -1,7 +1,16 @@
 # Requirements: Isla
 
-Baseline: **v1.0, baselined at G1 on 2026-11-30**; changes only through change control (docs/PROCESS.md) · Source: [PRD v2.4](../sources/PRD-v2.4.md) (30 Nov 2026) · Stage 1, 2026-11-30
+Baseline: **v1.1, CR-01 applied 2026-12-02** (v1.0 baselined at G1 on 2026-11-30); changes only through change control (docs/PROCESS.md) · Sources: [PRD v2.4](../sources/PRD-v2.4.md) (30 Nov 2026), [CR-01](../sources/CR-01-chat-and-companion.md) · Stage 1, 2026-11-30
 Answered questions and accepted assumptions: [QUESTIONS.md](QUESTIONS.md). Status and gate sign-off: [plans/STATUS.md](../../plans/STATUS.md).
+
+## Revision history
+
+| Version | Date | Change | Approved |
+|---|---|---|---|
+| 1.0 | 2026-11-30 | Baseline at G1 | Product owner, tech lead |
+| 1.1 | 2026-12-02 | **CR-01**, chat space, Companion conversation and memory map ([impact analysis](../../plans/changes/CR-01-impact.md)). Changed: X-02, X-09, X-13, NFR-08, NFR-12, R-30, R-44, R-78, R-83, R-84, R-87, US-03; journeys J-02, J-03, J-05 (optional chat steps) and J-09 (message reports, R-146); KPI-05 note. New: R-137–R-155, NFR-31, NFR-32, J-11, US-21–US-27, AS-09–AS-12, D-06, KPI-15, F-23–F-25. Decisions Q-38–Q-51 ([QUESTIONS.md](QUESTIONS.md#cr-01-decisions-2026-12-02)) | Product owner, 2026-12-02 02:50 |
+
+Totals at v1.1: 155 R-xx (128 Must, 10 Should, 3 Could, 14 Won't), 32 NFR-xx, 25 features, 15 KPIs, 51 questions.
 
 ## How to read this document
 
@@ -11,7 +20,7 @@ Answered questions and accepted assumptions: [QUESTIONS.md](QUESTIONS.md). Statu
 
 **ID conventions.** IDs follow docs/PROCESS.md. The PRD has its own capability IDs that clash with ours (`P01` capabilities vs `P-xx` personas, `R01` research vs `R-xx` requirements, `Q1` hypotheses vs `Q-xx` questions). In this repo the PRD's IDs are always written with a `PRD·` prefix: `PRD·P05`, `PRD·T07`, `PRD·R03`, `PRD·Q2`. A bare `R-12` is always ours. Stage 1 adds four labels that PROCESS.md does not name: `AS-xx` agent step, `V-xx` value hypothesis, `D-xx` defensibility (moat) hypothesis, `X-xx` out-of-scope item.
 
-**PRD section references** use the PRD's heading text, e.g. *§Publishing and group participation*.
+**PRD section references** use the PRD's heading text, e.g. *§Publishing and group participation*. Requirements added by a change request also name it (`Source: CR-01`) and trace to the PRD sections it brings forward.
 
 ## Product framing
 
@@ -38,25 +47,26 @@ Personas are not roles: workspace roles (owner, member, viewer…) are in R-23 a
 | ID | Journey | Trigger | Steps | Branches | Outcome | Release | PRD source |
 |---|---|---|---|---|---|---|---|
 | J-01 | Creator publishes; reader decides whether to try | Creator wants to share a route they walked | Draft stops in order → add visit date, actual spend, tip → preview → publish → reader opens link, inspects → **Try this** → shares private invite | Missing detail returns to the field with draft saved; reader leaves after reading | Published guide (creator-owned) and, optionally, a private outing (reader-owned) | Pilot | *Bengaluru pilot journeys* §1 |
-| J-02 | Organizer and guest fix the stop that blocks agreement | Organizer shares the outing with the group | Guest opens invite → **I'd go if…** on a stop → private limit → Companion proposes smallest change → side-by-side preview → guest checks own fit → organizer and guest accept the same revision | Estimate straddles the limit → uncertainty shown, decision stays open; no feasible option → plan stays open; guest declines or revises own limit; group closes the plan | One agreed revision, or an open/closed plan with a recorded reason | Pilot | *Bengaluru pilot journeys* §2; *Journeys that end without an outing* |
-| J-03 | Participant uses the plan on the day and reports what happened | Outing day | Reopen invite → check approved revision, meeting time, next stop → (offline: cached read-only plan with last refresh) → after scheduled end, report attendance privately | Partial attendance; skip the question; decline research | Individual attendance reports; corroborated, partial, disputed or unknown outcome | Pilot | *Bengaluru pilot journeys* §3 |
+| J-02 | Organizer and guest fix the stop that blocks agreement | Organizer shares the outing with the group | Guest opens invite → **I'd go if…** on a stop → private limit → Companion proposes smallest change → side-by-side preview → guest checks own fit → organizer and guest accept the same revision. Optional chat steps (CR-01): the group discusses in the plan's chat; a guest asks the Companion privately and states a limit in their own words, confirmed as a private condition; a member @mentions the Companion in the group chat to start a proposal | Estimate straddles the limit → uncertainty shown, decision stays open; no feasible option → plan stays open; guest declines or revises own limit; group closes the plan; Companion at its reply cap or unavailable → human chat continues (R-149, NFR-32) | One agreed revision, or an open/closed plan with a recorded reason | Pilot | *Bengaluru pilot journeys* §2; *Journeys that end without an outing* |
+| J-03 | Participant uses the plan on the day and reports what happened | Outing day | Reopen invite → check approved revision, meeting time, next stop → (offline: cached read-only plan with last refresh) → optionally coordinate in the plan's chat (CR-01; offline: cached messages, read-only) → after scheduled end, report attendance privately | Partial attendance; skip the question; decline research | Individual attendance reports; corroborated, partial, disputed or unknown outcome | Pilot | *Bengaluru pilot journeys* §3 |
 | J-04 | A correction reaches another group | Participant tried a changed stop | Select the changed stop → write what worked, date tried → preview (original creator, adapting author, date) → publish → second organizer compares both routes → chooses one → own plan → reports outing and whether they tried the changed stop | Keep the outing private; second group chooses the original; chooses the correction but skips the stop | Published correction; second group's choice, attendance, changed-stop report | Pilot | *Bengaluru pilot journeys* §4 |
-| J-05 | A former guest starts the next outing | Guest has their own idea | Reopen prior outing → **Plan the next one** → paste idea → new workspace they own → invite whom they choose | Closes the draft before a workspace exists (no initiation); operator prompted (context kept) | New workspace → deliberate response from another invitee → corroborated attendance | Pilot | *Bengaluru pilot journeys* §5 |
+| J-05 | A former guest starts the next outing | Guest has their own idea | Reopen prior outing → **Plan the next one** → paste idea, or describe it to the Companion in conversation (CR-01) → new workspace they own → invite whom they choose | Closes the draft before a workspace exists (no initiation); operator prompted (context kept); a member starts a new plan *for the same group* instead, which carries the group and its memory (R-78, Q-47) | New workspace → deliberate response from another invitee → corroborated attendance | Pilot | *Bengaluru pilot journeys* §5 |
 | J-06 | Solo traveler builds a first itinerary from a blank idea | **Plan a trip** | Intake → compare areas with sourced cards → save places → draft → resolve a timing conflict → approve → reopen and change later | Missing opening hours → provisional stop | One approved, revisable itinerary | Travel | *Travel planning journeys* §1 |
 | J-07 | Four travelers revise a shared trip while protecting a commitment | Co-planner proposes a change | Members contribute preferences → lock a dinner → proposal checked against lock, route, budget → impact preview → vote on current revision → approve → one revision everywhere → viewer reads meeting details | Stale proposal shows current revision first; decision rule not met → approved itinerary stays | One approved revision with an approval record | Travel | *Travel planning journeys* §2 |
 | J-08 | Operator and product lead decide what the pilot supports | Weekly brief cycle, or a new or conflicting account | Link accounts to one case → mark disputed → agent drafts brief from frozen cohort → reviewer inspects sources, records corrections → product lead compares arms, records decision | Source withdrawn → dependent findings flagged, recomputed or retired | Decision record traceable to a frozen cohort and contrary cases | Discovery, Pilot | *Research review journey* |
-| J-09 | Report and moderation **(added)** | Someone reports a public guide or correction | Report → content hidden if it exposes personal details → operator triage with case ID → decision recorded → content restored, edited or withdrawn | Author unpublishes first; abusive user blocked | Moderation decision with history | Pilot | *§Publishing* PRD·P12; *Publication states*; *Risks and owners* |
+| J-09 | Report and moderation **(added)** | Someone reports a public guide or correction, or a member reports a chat message (CR-01, R-146) | Report → content hidden if it exposes personal details → operator triage with case ID → decision recorded → content restored, edited or withdrawn | Author unpublishes first; abusive user blocked; for a message, the operator sees only that message, its author and time | Moderation decision with history | Pilot | *§Publishing* PRD·P12; *Publication states*; *Risks and owners* |
 | J-10 | Study setup and enrolment **(added)** | Discovery gate passed | Research lead defines question, eligibility, assignment, windows, decision rules → freeze study revision → enroll groups → assign order → log offers and interventions | Amendment with rationale; late entrant with immature window | Frozen study revision and assignment log | Pilot | *Discovery and field pilot*; PRD·R01; *Pilot setup before recruiting* |
+| J-11 | Solo planner builds a local outing with the Companion **(CR-01)** | **Plan an outing** from Explore or My plans (P-03 planning alone, Q-44) | Describe the idea in the Companion chat → Companion drafts stops (AS-11) → person confirms or edits them → plan revision 1 they own → optionally invite people, which turns it into a group plan (J-02) | A stop that does not resolve → manual entry; the person stops before confirming → a draft with no revision, resumable from My plans; the Companion is unavailable → manual stop entry (NFR-32) | A plan the person owns | Pilot | CR-01; *Screens…* (Companion conversation); PRD·T03 (pilot links) |
 
 ### User stories
 
-Stories US-01 to US-16 are the PRD's own table, in its order. US-17 to US-20 are added from PRD requirements (Q-02).
+Stories US-01 to US-16 are the PRD's own table, in its order. US-17 to US-20 are added from PRD requirements (Q-02). US-21 to US-27 come from CR-01.
 
 | ID | Persona | Story | Journey | Release | Acceptance (how the person can tell it worked) | Requirements |
 |---|---|---|---|---|---|---|
 | US-01 | P-01 | As a local creator, I want to publish the stops, what I spent and one tip while the visit is fresh, so that friends stop asking and can repeat it | J-01 | Pilot | Preview the public route, correct a stop, choose an audience, share one link; an adaptation credits my version | R-01–R-10, R-17, R-18, R-86 |
 | US-02 | P-02 | As a first-time reader, I want to know duration, when the author went and whether the cost is realistic before involving friends | J-01 | Pilot | Inspect before sign-up; **Try this** starts a private plan pinned to the version; reading alone creates no plan | R-11–R-16, R-19 |
-| US-03 | P-03 | As an organizer, I want at most two workable choices so we can settle the one blocking stop in our chat | J-02 | Pilot | See what each choice changes, who answered, what remains; agreement = organizer + one other explicit yes to the same revision | R-20, R-23, R-25, R-26, R-31–R-36, R-38, R-39, R-41, R-44–R-59, R-122 |
+| US-03 | P-03 | As an organizer, I want at most two workable choices so we can settle the one blocking stop in the plan's chat or our own group chat | J-02 | Pilot | See what each choice changes, who answered, what remains; agreement = organizer + one other explicit yes to the same revision | R-20, R-23, R-25, R-26, R-31–R-36, R-38, R-39, R-41, R-44–R-59, R-122 |
 | US-04 | P-04 | As an invited guest, I want Isla to consider my spending ceiling without my explaining my finances to the group | J-02 | Pilot | Private condition on the café; see whether the revision fits; accept or decline myself; group sees proposed stop and public estimates | R-21, R-27–R-29, R-35, R-37, R-40, R-44–R-47, R-50 |
 | US-05 | P-04 | As a guest using a keyboard, I want to compare stops and answer without a map or dragging | J-02, J-03 | Pilot | Ordered text route, reachable controls, active revision identified, decision submitted by keyboard | R-43, NFR-13 |
 | US-06 | P-04 | As a day-of attendee, I want to check which version we agreed and afterwards say which part I joined | J-03 | Pilot | Find next stop and last refresh; report partial attendance privately | R-22, R-60–R-67, R-69 |
@@ -73,11 +83,18 @@ Stories US-01 to US-16 are the PRD's own table, in its order. US-17 to US-20 are
 | US-17 | P-04 | **Added.** As a participant, I want to report a guide or correction that exposes me or is abusive, so that it is hidden quickly | J-09 | Pilot | Report from the page; content exposing personal details is hidden pending triage | R-79, R-80 |
 | US-18 | P-09 | **Added.** As the pilot operator, I want to triage reports and block abusive users with a recorded decision | J-09 | Pilot | Case ID, decision history, unpublish/revoke/block, kill switch for affected links and jobs | R-76, R-81, R-82 |
 | US-19 | P-07 | **Added.** As the research lead, I want to freeze the study, assignment and decision rules before the first exposure | J-10 | Pilot | Frozen study revision; amendments timestamped with author and rationale; arms and offers logged | R-91–R-93, R-95, R-96 |
-| US-20 | P-04 | **Added.** As a participant, I want only the notifications I opted into, with a clear reason | J-02, J-03 | Pilot | In-product first; external channel only after opt-in; quiet hours and opt-out respected; no pressure to explain a decline | R-83–R-86 |
+| US-20 | P-04 | **Added.** As a participant, I want only the notifications I opted into, with a clear reason | J-02, J-03 | Pilot | In-product first; external channel only after opt-in; quiet hours and opt-out respected; no pressure to explain a decline | R-83–R-86, R-145 |
+| US-21 | P-03, P-04 | **CR-01.** As a member, I want to talk about the plan with everyone in one place next to the stops, so we don't lose decisions in a long group chat | J-02, J-03 | Pilot | Post and read in the plan's chat with author and time; plan events appear as links; a removed member loses access at once; unread counts shown in product | R-137–R-139, R-145, R-147 |
+| US-22 | P-04 | **CR-01.** As a guest, I want to ask the Companion privately and say my limit in my own words, without the group seeing it | J-02 | Pilot | "Only you see this" chat; a limit is saved only after I confirm it; nothing from it reaches the group | R-140, R-141 |
+| US-23 | P-03 | **CR-01.** As an organizer, I want to @mention the Companion in the group chat to get options everyone can see | J-02 | Pilot | The reply links a proposal card; the plan changes only under the agreement rule; at the reply cap, the Companion says so and chat continues | R-142, R-143, R-149 |
+| US-24 | P-03 | **CR-01.** As someone planning alone, I want to build an outing by talking it through with the Companion | J-11 | Pilot | Draft stops from the conversation; I confirm them; I own the plan and can invite people later | R-144 |
+| US-25 | P-04, P-09 | **CR-01.** As a member, I want to report a message that exposes or abuses me, so it is hidden quickly | J-09 | Pilot | Report from the message; a message exposing personal details is hidden pending triage; the operator sees only that message | R-146 |
+| US-26 | P-04 | **CR-01.** As a member, I want Isla to remember what I told it, so I don't repeat myself, and to see and delete what it knows | J-02, J-11 | Pilot | Nothing saved without my yes; I see, edit, pause, export or delete every entry; memory is off until I consent | R-30, R-87, R-150, R-152, R-153, R-155 |
+| US-27 | P-03 | **CR-01.** As an organizer, I want Isla to know what our group usually likes, so the first proposal is already close | J-02, J-05 | Pilot | A new plan for the group carries its memory; the Companion names the entry it used; my personal memory never shows to the group | R-78, R-151, R-154 |
 
 ### Agent steps
 
-The PRD names the agents (*Companion and specialist responsibilities*) but gives no maturity levels, verifiers or escalation owners. Target levels apply PROCESS.md's maturity definitions to the behaviour the PRD requires of each step; verifiers, approvers and escalation owners are the ones the PRD names (Q-04, resolved). Per PROCESS.md, fixed rules stay in ordinary code: feasibility validation (PRD·T07), budget arithmetic (PRD·T09), agreement-rule evaluation (PRD·P06), attendance reconciliation and metric queries (PRD·R06) are **deterministic services, not agent steps**.
+The PRD names the agents (*Companion and specialist responsibilities*) but gives no maturity levels, verifiers or escalation owners. Target levels apply PROCESS.md's maturity definitions to the behaviour the PRD requires of each step; verifiers, approvers and escalation owners are the ones the PRD names (Q-04, resolved). Per PROCESS.md, fixed rules stay in ordinary code: feasibility validation (PRD·T07), budget arithmetic (PRD·T09), agreement-rule evaluation (PRD·P06), attendance reconciliation and metric queries (PRD·R06) are **deterministic services, not agent steps**. AS-09 to AS-12 come from CR-01; they reuse AS-01 and AS-03 for anything that changes a plan, so their verifiers stay the deterministic validator and the member.
 
 | ID | Journey step | Agent (PRD name) | Prepares | Human decision it feeds | Judgment the agent contributes | Target level | Allowed effects | Excluded | Acceptance evidence · Verifier | Approver | Escalation owner (unresolved result) | Req. |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -89,6 +106,10 @@ The PRD names the agents (*Companion and specialist responsibilities*) but gives
 | AS-06 | J-08: draft weekly brief | Internal research agent | Draft brief from a frozen snapshot: one claim per question, strongest counterexample, confounders, next experiment | Reviewer approves; product lead decides | Synthesis and alternative explanations over deterministic counts | L4 (target; claimed only from tested behaviour) | Write a draft brief; call approved aggregate queries; request human review; draft follow-up wording | Changing counts; contacting participants; publishing; altering allocation | Every material clause links to evidence or is labelled interpretation; counts reproduce from the snapshot · Verifier: independent reviewer + deterministic count check | Reviewer (brief); product lead (decision) | Research lead | R-107–R-110 |
 | AS-07 | J-06/J-07 travel steps | Concierge, Scout, Architect, Budget Buddy, Group Coordinator | Intake, grounded candidates, day plans, savings, compromises | Owner or group approval | As PRD | L3 (deferred) | As PRD *Companion and specialist responsibilities* | As PRD | Deferred with travel (Q-01) | Owner / group policy | Trip owner | R-123–R-133 |
 | AS-08 | J-07 travel monitoring | Trip Watcher | Deduplicated alerts tied to an item | Member dismisses, snoozes or requests alternatives | Severity and relevance | L5 for alerts only (deferred) | Raise and close alerts within a configured budget | Changing the itinerary | Deferred with travel (Q-01) | Member | Trip owner | R-134 |
+| AS-09 | J-02: private Companion chat (CR-01) | Isla Companion | Answers about the plan; a suggested private condition from the member's own words; a proposal start for this member | The member confirms the condition, or starts a proposal | Turning a limit stated in plain words into a structured condition the member can check | L3 | Read the plan, the venue catalogue and this member's own private conditions and personal memory; suggest a condition for the member to confirm; start AS-01 for this member | Posting to the group; reading other members' conditions, private chats or personal memory; saving anything unconfirmed | Nothing is saved until the member confirms; the context envelope holds no other member's data · Verifier: the member (own confirmation); the deterministic validator for any proposal | The member | The member (manual entry through **I'd go if…**) | R-140, R-141, R-150 |
+| AS-10 | J-02, J-03: Companion @mentioned in the group chat (CR-01) | Isla Companion | A reply in the group chat; a proposal card when asked for options | Members read it; the agreement rule decides any proposal | Answering questions about the plan; explaining trade-offs in plain words | L3 | Read the plan, group memory and the bounded recent group messages (Q-40); reply in the group; start AS-01 or AS-02 | Any private condition or personal memory (only "a condition on this stop"); commits; answering for a member | No private value or hint in any reply (leak eval, release-blocking, KPI-11); any options pass AS-01's validation · Verifier: deterministic validator and the release-blocking leak eval | Agreement rule on any revision (R-48) | Organizer | R-142, R-143, R-149, R-154 |
+| AS-11 | J-11: solo planning conversation; also J-05 when the idea is described in conversation (CR-01) | Isla Companion (Trip Concierge + Travel Scout, pilot links only) | Draft stops from the conversation, each resolved to a catalogue entity or marked unresolved | The person confirms or edits the draft stops | Extracting places and order from conversation; disambiguating similar names | L3 | Draft stops from the conversation into the person's new plan | Same exclusions as AS-03 | Every stop resolves to one entity or is shown unresolved for manual entry · Verifier: the person | The person | The person (manual entry path) | R-144 |
+| AS-12 | J-02, J-11: memory suggestions (CR-01) | Isla Companion | A suggested memory entry from the person's chat or an outcome ("Remember that you prefer quiet places?") | The person (personal) or the entry's author (group) says yes, or ignores it | Noticing a stated preference worth keeping, in the person's own words | L2 | Suggest entries; nothing else | Saving anything unconfirmed; inferring facts; sensitive categories (A-48); reading other groups; scoring people | An ignored suggestion stores nothing; sensitive-category suggestions are refused (memory eval) · Verifier: the person | The person, or the group entry's author | The person | R-152, R-155 |
 
 ### Value and defensibility
 
@@ -107,6 +128,7 @@ These are hypotheses, not claims, until their proof checkpoint is met. Threshold
 | D-03 | **Firsthand corrections travel between groups** (network effect) | 1 complete example (second group sees both, chooses the correction, corroborated outing, tried the changed stop); then 2 organic chains from different creators and receiving groups before funding social discovery (KPI-09) | *Decision rules* §3; *Investment decision* |
 | D-04 | **Creator supply sustains itself** | Repeat creators / creators with a full window (KPI-10); no threshold in PRD (Q-03) | *Acquisition…* (Supply and cost) |
 | D-05 | **Organizers or creators pay** | Real paid commitment and retained payment from a separate cohort after repeat use; not tested in this baseline | *Commercial hypothesis* |
+| D-06 | **Group memory makes Isla better for a returning group than a fresh chat** (CR-01) | Tracked only, no threshold: in groups' second and later plans, proposals are accepted with fewer rounds than in first plans, and repeat groups keep their memory on (KPI-15) | CR-01 (addendum 1); *Value…* (Returning group) |
 
 The travel hypothesis (a person reaches a feasible, approved, revisable itinerary) is deferred with the travel MVP (Q-01).
 
@@ -284,9 +306,10 @@ PRD: PRD·P04; PRD·P05; *Trip state…* (Workspace and revision) · Priority: M
 - Given the organizer attempts to edit another member's limit, when the request reaches the server, then the server rejects it.
 
 #### R-30 Reusable preferences kept separate from workspace values
-A person's reusable preferences are stored separately from workspace overrides and member constraints; they choose which carry into a workspace and what is disclosed.
-PRD: PRD·T02; *Trip state…* (Reusable profile) · Priority: Could · Release: Pilot · Story: US-10 · Journey: J-05
+A person's reusable preferences are their personal memory (R-150, CR-01). They are stored separately from workspace overrides and member constraints; the person chooses which carry into a workspace and what is disclosed.
+PRD: PRD·T02; *Trip state…* (Reusable profile) · Source: CR-01 (changed) · Priority: Could · Release: Pilot · Story: US-10, US-26 · Journey: J-05
 - Given a stored preference for a relaxed pace, when a member chooses a busy plan in one workspace, then their reusable preference is unchanged.
+- Given a personal memory entry the person has chosen not to carry into this workspace, when the Companion builds its context for that workspace, then the entry is absent.
 
 ### F-05 Companion proposals and feasibility
 
@@ -365,10 +388,11 @@ PRD: PRD·T08 (pilot map links); PRD·P12 · Priority: Must · Release: Pilot ·
 - Given a failed route lookup, when the route is shown, then the segment is shown as unverified and the last approved revision is preserved.
 
 #### R-44 Typed Companion output and bound actions
-Companion output uses versioned components from an approved registry with schema-validated props and trusted entity IDs. Actions are short-lived server-issued IDs bound to user, workspace, proposal and base revision, revalidated at execution. An unsupported component falls back to readable facts and a link to the workspace view.
-PRD: *Generative UI contract* · Priority: Must · Release: Pilot · Story: US-03 · Journey: J-02
+Companion output uses versioned components from an approved registry with schema-validated props and trusted entity IDs. Actions are short-lived server-issued IDs bound to user, workspace, proposal and base revision, revalidated at execution. An unsupported component falls back to readable facts and a link to the workspace view. Companion text replies, in either chat, are information only: every action stays a typed card with a bound, confirmed action (CR-01).
+PRD: *Generative UI contract* · Source: CR-01 (changed) · Priority: Must · Release: Pilot · Story: US-03 · Journey: J-02
 - Given a component payload that fails schema validation, when the client renders it, then the client shows the fallback and no action.
 - Given an action ID issued for revision 4, when it is executed after revision 5 is committed, then the server rejects it as stale.
+- Given a Companion text reply in the group chat that says "let's switch to Kaapi Katte", when it is rendered, then it carries no action; the change is possible only from a proposal card.
 
 ### F-06 Group decision
 
@@ -556,10 +580,11 @@ PRD: PRD·P11; *Bengaluru pilot journeys* §5 · Priority: Must · Release: Pilo
 - Given they close the draft before the workspace exists, when initiations are counted, then no initiation is recorded.
 
 #### R-78 Nothing carries over except an attribution reference
-Prior rosters, votes, private limits and research consent do not transfer. The new workspace records an optional prior-outing reference and whether an operator prompted it.
-PRD: PRD·P11; *Workspace records…* (Workspace and revision); J-05 · Priority: Must · Release: Pilot · Story: US-10 · Journey: J-05
+For **Plan the next one** (a new group), prior rosters, votes, private limits and research consent do not transfer. The new workspace records an optional prior-outing reference and whether an operator prompted it. A new plan *for the same group* carries the group and its group memory (R-151, Q-47); private limits, votes and research consent still never carry over (CR-01).
+PRD: PRD·P11; *Workspace records…* (Workspace and revision); J-05 · Source: CR-01 (changed) · Priority: Must · Release: Pilot · Story: US-10 · Journey: J-05
 - Given the new workspace, when it is created, then it has no members except the owner, no responses and no private limits from the prior outing.
 - Given an operator prompted the guest, when the workspace is created, then the prompt is recorded as context.
+- Given a member starts a new plan for the same group, when it is created, then it belongs to that group and sees its group memory, and it has no responses, private limits or research consent from the earlier plan.
 
 ### F-12 Trust and safety
 
@@ -585,17 +610,19 @@ PRD: *Risks and owners* · Priority: Should · Release: Pilot · Story: US-18 ·
 ### F-13 Notifications
 
 #### R-83 In-product first; external only with opt-in and a reason
-Updates appear in the product first. External notifications require opt-in to the channel and one of three reasons: personal invitation, material change or outcome request. Channels: Q-11.
-PRD: *Notification policy* · Priority: Must · Release: Pilot · Story: US-20 · Journey: J-02
+Updates appear in the product first. External notifications require opt-in to the channel and one of three reasons: personal invitation, material change or outcome request. Channels: Q-11. Chat unread counts and mentions are shown in product; the only external chat notification is the opt-in daily digest (R-145, Q-42, CR-01).
+PRD: *Notification policy* · Source: CR-01 (changed) · Priority: Must · Release: Pilot · Story: US-20 · Journey: J-02
 - Given a member who has not opted in to a channel, when an update occurs, then no external notification is sent on it.
 - Given an opted-in member, when an update occurs, then an external notification is sent only for one of the three reasons.
+- Given a member who has not opted in to the chat digest, when chat messages arrive, then they see unread counts in product and receive no external notification about them.
 
 #### R-84 Notification hygiene
-Duplicates are suppressed; quiet hours and opt-outs are respected; human invitations are distinguishable from researcher reminders; there are no streaks, no pressure to explain a decline and no automatic social posting.
-PRD: *Notification policy*; PRD·T18 · Priority: Must · Release: Pilot · Story: US-20 · Journey: J-03
+Duplicates are suppressed; quiet hours and opt-outs are respected; human invitations are distinguishable from researcher reminders; there are no streaks, no pressure to explain a decline and no automatic social posting. The chat digest is sent at most once a day and never during quiet hours (Q-42, CR-01).
+PRD: *Notification policy*; PRD·T18 · Source: CR-01 (changed) · Priority: Must · Release: Pilot · Story: US-20 · Journey: J-03
 - Given two triggers for the same material change, when notifications are dispatched, then one notification is sent.
 - Given quiet hours, when a notification is triggered, then a non-urgent notification is deferred to their end.
 - Given a researcher reminder, when it is delivered, then it is labelled as from the research team.
+- Given an opted-in member with unread messages at 22:00, when the digest is due, then it waits until quiet hours end and at most one digest is sent that day.
 
 #### R-85 Creators cannot see who tried their post
 A creator can never retrieve the names of private groups or members that tried a post.
@@ -610,9 +637,10 @@ PRD: *Why people come back*; *Value…* (Creator) · Priority: Should · Release
 ### F-14 Consent and privacy controls
 
 #### R-87 Separate consents
-Participation, research use of notes, optional recording and public attribution are consented separately. Participating in an outing never implies research consent.
-PRD: *Quality, privacy and acceptance tests* (operating defaults); PRD·R02; *Screens…* (Outcome and publication) · Priority: Must · Release: Pilot · Story: US-07 · Journey: J-03
+Participation, research use of notes, optional recording, public attribution and Companion memory (CR-01, Q-49) are consented separately. Participating in an outing never implies research consent; memory is off until its own optional consent is given.
+PRD: *Quality, privacy and acceptance tests* (operating defaults); PRD·R02; *Screens…* (Outcome and publication) · Source: CR-01 (changed) · Priority: Must · Release: Pilot · Story: US-07 · Journey: J-03
 - Given a member who joined an outing, when research intake runs, then their research consent is "not given" until they explicitly give it.
+- Given a member who has not given memory consent, when the Companion would save an entry, then it asks for that consent first and saves nothing if it is declined; every planning feature still works.
 
 #### R-88 Declining research keeps the full social experience
 PRD: *Quality…* (release scenario: person declines research but joins) · Priority: Must · Release: Pilot · Story: US-07 · Journey: J-03
@@ -884,9 +912,133 @@ Tenant, subscription, entitlement and usage records; Free / Plus / Pro tiers as 
 PRD: *Access entitlements and pricing hypotheses*; *Canonical travel entities* (Identity and subscriptions) · Priority: Won't · Release: Travel · Story: US-12 · Journey: J-07
 - Given an exhausted quota, when the owner opens the trip, then the approved itinerary is readable and drafts are kept.
 
+### F-23 Chat (CR-01)
+
+Added by CR-01 (approved 2026-12-02). The PRD's Trip Workspace lists a Chat tab (*Screens…*, Trip Workspace on mobile) and models Conversation and Message (*Canonical travel entities*, Collaboration and conversation); CR-01 brings them into the pilot. Delivery and storage: ADR-036.
+
+#### R-137 Group chat per plan
+Each plan has one conversation for its current members. Messages appear in order with author and time. Message types are text, emoji, links and Isla's plan cards (Q-39). A member can edit or delete their own message, which is then shown as edited or deleted. There are no 1:1 messages between two members (Q-38).
+PRD: *Screens…* (Trip Workspace on mobile: Chat tab); *Canonical travel entities* (Collaboration and conversation) · Source: CR-01 · Priority: Must · Release: Pilot · Story: US-21 · Journey: J-02, J-03
+- Given 3 members, when one posts, then the others see the message with author and time, in order.
+- Given a member edits their own message, when others view it, then it shows the new text labelled "edited"; given they delete it, then it shows "Message deleted".
+- Given a member tries to attach a photo or file, when they post, then the attachment is refused (Q-39).
+
+#### R-138 Chat access follows membership
+Only current members read or post. A removed or leaving member loses access at once, including on open screens. A revoked invite grants no chat access.
+PRD: *Canonical travel entities* ("scope conversation retrieval to its authorized context"); PRD·T13 · Source: CR-01 · Priority: Must · Release: Pilot · Story: US-21 · Journey: J-02
+- Given a removed member's open chat, when they post, then the server rejects it and their stream closes.
+- Given a revoked invite, when it is opened, then no message, author or count from the chat is shown.
+
+#### R-139 Plan events in the chat
+Joins, proposals, agreed revisions and closing appear in the chat as system messages linking to the plan. Private conditions never appear.
+PRD: *Screens…* (Trip Workspace on desktop: "Chat and direct edits reference the same…"); PRD·P06 · Source: CR-01 · Priority: Must · Release: Pilot · Story: US-21 · Journey: J-02
+- Given revision 2 is agreed, when members open the chat, then it shows "Agreed: revision 2" with a link to it.
+- Given a guest sets a condition on the café, when the chat is viewed, then no system message mentions it.
+
+#### R-145 Unread and notifications
+Unread counts show on the plan and in the inbox. Mentions of a member are flagged in product. External notification of chat is opt-in only: a digest at most once a day, outside quiet hours (Q-42).
+PRD: *Notification policy* · Source: CR-01 · Priority: Should · Release: Pilot · Story: US-20, US-21 · Journey: J-02, J-03
+- Given 12 unread messages and email opt-in, when the day passes, then at most one digest is sent that day, outside quiet hours.
+- Given a member is @mentioned, when they open Isla, then the mention is flagged on the plan and in the inbox.
+
+#### R-146 Report a message
+Any member can report a message. The operator sees the reported message, its author and time, and nothing else from the chat. A message reported as exposing personal details is hidden pending triage.
+PRD: PRD·P12; *Publication states*; *Risks and owners* · Source: CR-01 · Priority: Must · Release: Pilot · Story: US-25 · Journey: J-09
+- Given a reported message, when the operator opens the case, then no other message of that chat is visible.
+- Given a report flagged as exposing personal details, when it is submitted, then the message is hidden from members until triage decides.
+
+#### R-147 Message retention and erasure
+Messages are kept while the plan is open and for 90 days after it closes (Q-41), then deleted. Account erasure removes a person's messages, which are then shown as "Message removed".
+PRD: *Quality…* (operating defaults: retention) · Source: CR-01 · Priority: Must · Release: Pilot · Story: US-21 · Journey: J-02
+- Given a plan closed 90 days ago, when the retention job runs, then its messages are deleted and the deletion is recorded.
+- Given erasure of a member, when any member views the chat, then that member's messages read "Message removed".
+
+#### R-148 Messages are not research data
+Message content, private Companion chats and memory content never enter the research pipeline, analytics, model training or reviewer views. Only content-free counts (messages per plan, mentions, private-chat use, memory on or off) are measured.
+PRD: *Quality…* (operating defaults: no secondary training); *Separation of duties*; *Event contract* · Source: CR-01 · Priority: Must · Release: Pilot · Story: US-07, US-21 · Journey: J-03
+- Given the consent filter and analytics, when snapshots and events from a test run are searched, then no event or snapshot holds message text, private chat text or a memory entry.
+
+### F-24 Companion conversation (CR-01)
+
+The PRD's desktop workspace has a "Companion conversation" beside the itinerary, and PRD·T11 accepts chat instructions (*Screens…*; PRD·T11). CR-01 brings both into the pilot. Companion outputs that change a plan stay typed cards (R-44).
+
+#### R-140 Private Companion chat
+Each member has a private conversation with the Companion in each plan, visible only to that member. The member can ask about the plan and state limits in their own words; a limit becomes a private condition only after the member confirms it (R-28).
+PRD: *Screens…* (Companion conversation); PRD·T11 (chat instructions); PRD·P04 · Source: CR-01 · Priority: Must · Release: Pilot · Story: US-22 · Journey: J-02
+- Given a guest types "under 400 for coffee", when the Companion suggests a ₹400 limit on the café, then nothing is saved until the guest confirms.
+- Given another member, when they request the guest's private chat through any screen or API, then it is not found.
+
+#### R-141 Private stays private
+Nothing from a private Companion chat reaches the group chat, other members, notifications, analytics or venue and routing provider queries, except a confirmed condition, which the group sees only as "a condition on this stop" (R-46). The chat itself goes to the model provider only in that member's own Companion runs, as a member's own note does (R-28; ADR-017 as amended).
+PRD: PRD·P04; PRD·P05; *Trip state…* · Source: CR-01 · Priority: Must · Release: Pilot · Story: US-22 · Journey: J-02
+- Given a seeded ₹620 ceiling stated in a private chat, when group views, API responses for other members, notifications, logs and analytics events from a test run are searched, then the value is absent.
+
+#### R-142 Companion in the group chat
+When @mentioned, the Companion replies in the group chat. It can explain the plan, answer questions and start a proposal (AS-01), whose result appears as a proposal card. It never reveals or hints at anyone's private condition, never commits a revision and never answers for a member.
+PRD: *Screens…* (Companion conversation); R-44, R-48, R-49 · Source: CR-01 · Priority: Must · Release: Pilot · Story: US-23 · Journey: J-02
+- Given "@Isla can we do something cheaper than Roastery Lane?", when the Companion replies, then the reply links a proposal card and the plan is unchanged until the agreement rule is met.
+- Given "@Isla is Meera okay with this?", when the Companion replies, then it does not answer for Meera and reveals no condition.
+
+#### R-143 What the Companion reads
+In the group chat, the Companion reads the plan and the messages since its last reply, at most the last 30, only when mentioned (Q-40). It never reads another member's private chat.
+PRD: *Canonical travel entities* ("scope conversation retrieval to its authorized context") · Source: CR-01 · Priority: Must · Release: Pilot · Story: US-23 · Journey: J-02
+- Given a mention after 50 messages, when the context is built, then the envelope holds the plan and at most the last 30 group messages since the Companion's last reply, and no private chat.
+- Given no mention, when messages are posted, then no Companion run starts.
+
+#### R-144 Solo planning
+A signed-in person can start a plan alone by describing it to the Companion. The Companion drafts stops from the conversation (AS-11); the person confirms them; the plan is theirs and can be shared later with an invite. Solo planning is local only (X-01).
+PRD: PRD·T03 (pilot links); PRD·P11; *Screens…* (Companion conversation) · Source: CR-01 · Priority: Must · Release: Pilot · Story: US-24 · Journey: J-11
+- Given a solo conversation, when the person confirms the draft stops, then a plan they own exists with revision 1 and no other members.
+- Given a stop that does not resolve, when the draft is shown, then it is marked unresolved with manual entry offered.
+
+#### R-149 Conversation usage caps
+Companion replies count against usage and cost caps: 30 per plan per day and 15 per person per day, within ADR-022's per-owner cap (Q-43). At the cap the Companion says so, and human chat continues.
+PRD: *Access entitlements…* (metering); *Quality…* (Service objectives) · Source: CR-01 · Priority: Must · Release: Pilot · Story: US-23 · Journey: J-02
+- Given a person has had 15 Companion replies today, when they mention it again, then the Companion says it has reached today's limit and members can still post.
+- Given a retried mention, when usage is recorded, then it is metered once.
+
+### F-25 Memory map (CR-01)
+
+Added by CR-01 addendum 1. The PRD keeps a reusable profile separate from trip values (PRD·T02; *Trip state…*, Reusable profile); CR-01 extends it to a personal memory and adds a group memory. Store and scope: ADR-037.
+
+#### R-150 Personal memory
+Each person has a private memory of stated or confirmed preferences, needs and comfort ranges. The Companion uses it in that person's private chat, in their fit checks and in proposals as private constraints. A money comfort range is kept only in personal memory (A-48).
+PRD: PRD·T02 (reusable profile); *Trip state…* (Reusable profile) · Source: CR-01 · Priority: Must · Release: Pilot · Story: US-26 · Journey: J-02, J-11
+- Given Meera saved "vegetarian", when she starts a new plan, then her private chat and proposals respect it without her repeating it.
+- Given Meera's comfort range of ₹600, when the organizer views a proposal, then neither the value nor a hint of it appears.
+
+#### R-151 Groups and group memory
+A group is the set of people who planned together and spans their plans (Q-47). Any member can add an entry to group memory; it is visible to all current members and labelled with author, date and source. Only the author or the group's owner can edit or remove it. A member who leaves the group has their entries removed (Q-50).
+PRD: *Value…* (Returning group) · Source: CR-01 (addendum 1) · Priority: Must · Release: Pilot · Story: US-27 · Journey: J-02, J-05
+- Given the group's third plan with "usually Sunday mornings" in group memory, when the Companion makes its first proposal, then it reflects the entry and says so.
+- Given a member leaves the group, when group memory is viewed, then their entries are gone.
+
+#### R-152 Confirm before remembering
+The Companion can suggest an entry ("Remember that you prefer quiet places?"); it is saved only on an explicit yes. Outcomes can suggest group entries ("The group liked Kaapi Katte"), also saved only on confirmation (AS-12).
+PRD: PRD·T04 (moods translated into constraints the user can correct) · Source: CR-01 (addendum 1) · Priority: Must · Release: Pilot · Story: US-26 · Journey: J-02
+- Given the Companion suggests an entry, when the person ignores it, then nothing is stored.
+
+#### R-153 What Isla remembers
+A screen shows personal and group memory with source and date, and lets the person edit, delete, pause or export it.
+PRD: *Quality…* (operating defaults: access, correction, erasure) · Source: CR-01 (addendum 1) · Priority: Must · Release: Pilot · Story: US-26 · Journey: J-02
+- Given any entry, when the person deletes it, then it takes two taps and is absent from the next Companion context.
+- Given memory is paused, when the Companion builds a context, then no memory entry is included and no suggestion is made.
+
+#### R-154 Memory in context
+Memory enters the Companion's context as data with source and date, only within its scope: personal memory only in that person's private context, group memory only in that group's plans. Replies name the entry they relied on.
+PRD: *Canonical travel entities* ("scope conversation retrieval to its authorized context") · Source: CR-01 (addendum 1) · Priority: Must · Release: Pilot · Story: US-27 · Journey: J-02
+- Given a group-chat mention, when the context is built, then it holds group memory and no member's personal memory.
+- Given a proposal that used "usually Sunday mornings", when it is shown, then it names that entry.
+
+#### R-155 Memory boundaries
+No inferred or sensitive entries (health, religion, caste, politics, sexuality), no scoring, no sharing across groups, no use for research or training. Memory is kept until deleted, or deleted after 12 months without use (personal) or without group activity (group) (Q-51). Erasure removes a person's entries everywhere.
+PRD: *Quality…* (operating defaults: no individual scoring, no secondary training) · Source: CR-01 (addendum 1) · Priority: Must · Release: Pilot · Story: US-26 · Journey: J-02
+- Given a message saying "I'm fasting this week", when the Companion considers it, then no entry is created unless the person confirms one, and a health-related entry is refused.
+- Given an entry unused for 12 months, when the retention job runs, then it is deleted and the deletion is recorded.
+
 ## Non-functional requirements
 
-Each NFR: statement, PRD section, priority, acceptance. Values marked (A-xx) are assumptions pending answers in QUESTIONS.md.
+Each NFR: statement, PRD section, priority, acceptance. Values marked (A-xx) are assumptions pending answers in QUESTIONS.md. NFR-18 (injection) also covers chat messages and memory entries as untrusted input (CR-01).
 
 | ID | Category | Requirement | PRD section | Priority | Acceptance (Given / When / Then) |
 |---|---|---|---|---|---|
@@ -897,11 +1049,11 @@ Each NFR: statement, PRD section, priority, acceptance. Values marked (A-xx) are
 | NFR-05 | Security | Writes require authentication; guest links are scoped, expire and can be revoked; revocation is immediate, including on open old screens | *Quality…* (Service objectives); PRD·P03; PRD·T13 | Must | Given a revoked link, when an already-open page submits an action, then the server rejects it. |
 | NFR-06 | Security | Every read and mutation, including event streams, is authorised server-side for actor, workspace, role and resource; public projections are separate from member reads | *Service architecture* (Identity…); PRD·T13 | Must | Given each of owner, member, removed member and external reader, when they call every pilot endpoint, then only the role matrix's allowed calls succeed (NFR-29). |
 | NFR-07 | Reliability | Commands, jobs and notifications are idempotent; a replayed event has no second effect; a delayed job revalidates membership; deduplication is by operation and revision | *Failures and concurrency*; *Planning…* step 6 | Must | Given a worker event delivered twice, then one effect and one notification result. Given a member removed before a delayed job runs, then the job does not act for them. |
-| NFR-08 | Privacy | Private conditions and individual limits never appear in group views, other members' API responses, analytics, general logs or external provider queries (providers receive only coarse queries) | PRD·P04; *Separation of duties*; *Event contract* | Must | Given a seeded ₹620 ceiling, when all group views, API responses for other members, analytics events, logs and outbound provider requests from a test run are searched, then the value is absent. |
+| NFR-08 | Privacy | Private conditions, individual limits and personal memory never appear in group views, the group chat, Companion replies in the group chat, message notifications and digests, other members' API responses, analytics, general logs or external provider queries (providers receive only coarse queries) (group chat, replies, notifications and personal memory added by CR-01) | PRD·P04; *Separation of duties*; *Event contract*; CR-01 | Must | Given a seeded ₹620 ceiling, stated in a private chat and saved as a condition, when all group views, group chat messages and Companion replies, notifications, API responses for other members, analytics events, logs and outbound provider requests from a test run are searched, then the value is absent. |
 | NFR-09 | Privacy | Logs, traces and analytics redact PII and private inputs | *Service architecture* (Observability and billing); *Event contract* | Must | Given a test run with synthetic PII, then a scan of logs and traces finds none in clear text. |
 | NFR-10 | Privacy | Consent enforcement fails closed: if it cannot be evaluated, new research collection is disabled | *Quality…* (operating defaults) | Must | Given the consent service is unavailable, when research intake runs, then nothing is ingested and an alert fires. |
 | NFR-11 | Privacy / retention | Raw research files are deleted 30 days after verified extraction; pseudonymous case evidence is kept at most 90 days after study close unless withdrawn sooner; the approved schedule is published at intake (A-28) | *Quality…* (operating defaults) | Must | Given a raw file extracted 30 days ago, then the retention job has deleted it and recorded the deletion. |
-| NFR-12 | Privacy | No individual scoring, covert tracking, GPS proof, fingerprinting, contact upload, reading of group chats or secondary model training on participant data | *Quality…* (operating defaults); PRD·P03; PRD·P09; *Discovery and field pilot* | Must | Given the shipped client and server, when reviewed, then no such collection exists and the model provider is configured not to train on submitted data (Q-33). |
+| NFR-12 | Privacy | No individual scoring, covert tracking, GPS proof, fingerprinting, contact upload, reading of external group chats (WhatsApp etc.), inferred or sensitive memory entries, or secondary model training on participant data. In-app messages are read only by the plan's members, by the Companion when addressed (R-142, R-143) and by an operator for a reported message (R-146); never for scoring, research or training (R-148) (CR-01) | *Quality…* (operating defaults); PRD·P03; PRD·P09; *Discovery and field pilot*; CR-01 | Must | Given the shipped client and server, when reviewed, then no such collection exists, no code path reads in-app messages outside those three readers, and the model provider is configured not to train on submitted data (Q-33). |
 | NFR-13 | Accessibility | Keyboard-accessible forms, visible focus, labelled errors, text alternatives for maps and images, usable narrow-screen layout; no gesture-only or visual-only cue is required; target WCAG 2.2 AA for pilot screens (A-15) | PRD·P12; *Quality…* (release scenario: keyboard-only guest) | Must | Given a keyboard-only or 320 px-wide guest following an invite, then they can read prices and sources, respond privately, review the agreed revision and leave; automated and manual AA checks pass. |
 | NFR-14 | Availability / degradation | A provider outage degrades to creator content and manual choices; an unavailable research service never blocks an outing; a source outage shows the last safe, labelled state | *Quality…* (Service objectives); *Separation of duties*; *Screens…* (Day view) | Must | Given the model provider is down, then members can still view the guide, respond, and agree a manually chosen revision. |
 | NFR-15 | Availability | Pilot availability target 99.0% monthly for the experience page and workspace (A-17) | — (gap) | Should | Given a pilot month, then measured availability is ≥ 99.0%. |
@@ -920,6 +1072,8 @@ Each NFR: statement, PRD section, priority, acceptance. Values marked (A-xx) are
 | NFR-28 | Compliance | Personal data handling complies with India's Digital Personal Data Protection Act 2023 and its rules (A-37) | — (gap; *Quality…* operating defaults) | Must | Given the privacy review in Stage 2, then each DPDP obligation identified in A-37 maps to a control. |
 | NFR-29 | Security testing | The same workspace is tested as owner, member, removed member, external reader (and editor and viewer when introduced); operational release checks cover simultaneous edits, stale voting links, revocation during a worker run, invalid component payloads, map-provider failure, ambiguous import, deleted public content and unavailable research service | *Operational release check* | Must | Given the release checklist, then QA records fixture, expected, actual, owner and corrective action for each item. |
 | NFR-30 | Content rights | Provider terms and venue data rights are enforced; creator permission to reproduce guides is recorded; unavailable data is labelled | *Service architecture* (Travel data adapters); *Pilot setup before recruiting* | Must | Given a data source without confirmed rights, then it is not used in production. |
+| NFR-31 | Performance (chat) | A message reaches the other online members within 2 s at p95 on the A-16 profile; a lost connection shows "Reconnecting…" and catches up in order with no duplicates | CR-01; *Service architecture* (Conversation and orchestration: stream messages) | Must | Given two members online, then delivery p95 ≤ 2 s; after a reconnect, no message is lost or doubled and order is kept. |
+| NFR-32 | Availability / degradation (chat) | When the model or the Companion is unavailable or switched off, the group chat, private notes and manual planning still work; the Companion shows "Isla can't reply right now" | CR-01; *Quality…* (Service objectives: degrade to manual choices) | Must | Given the model provider is down, then members can still post and read, and a mention shows "Isla can't reply right now". |
 
 ## Features
 
@@ -949,6 +1103,9 @@ Features become specs in Stage 3. Musts per feature are what the pilot needs end
 | F-20 | Travel intake and grounded discovery | Travel (deferred) | R-123–R-127 | 0 | J-06 |
 | F-21 | Travel itinerary, map and budget | Travel (deferred) | R-128–R-131 | 0 | J-06, J-07 |
 | F-22 | Travel group coordination and day of travel | Travel (deferred) | R-132–R-136 | 0 | J-07 |
+| F-23 | Chat (CR-01) | Pilot | R-137–R-139, R-145–R-148 | 6 of 7 | J-02, J-03, J-09 |
+| F-24 | Companion conversation (CR-01) | Pilot | R-140–R-144, R-149 | 6 of 6 | J-02, J-11 |
+| F-25 | Memory map (CR-01) | Pilot | R-150–R-155 | 6 of 6 | J-02, J-05, J-11 |
 
 ## KPIs
 
@@ -970,24 +1127,27 @@ Targets are the PRD's pilot decision thresholds where it sets one; otherwise the
 | KPI-12 | Weekly corroborated attendees | Distinct eligible people confirming their own attendance in a corroborated group outing, per Monday-start IST week | None set (track); group counts drive decisions | `attendance_reported`, `outcome_reconciled` (R-118) | *Acquisition…* (Social outcome) |
 | KPI-13 | Travel: first approved itinerary | Created travel workspaces reaching a first approved itinerary within a frozen window ÷ created workspaces | Deferred (Q-01; window Q-36) | `trip_created`, `itinerary_patch_committed` | *Travel success metrics* |
 | KPI-14 | Travel diagnostics | Trust, followability, collaboration, in-trip value, agent reliability, cost proportionality | Deferred (Q-01) | Travel event families | *Travel success metrics* |
+| KPI-15 | Conversation and memory engagement (diagnostic, CR-01) | Share of active plans where at least 2 human members post; Companion conversations per active plan; share of proposals started from chat; private Companion chat use; share of people and groups with memory on; memory entries used per proposal; memory deletion and pause rates. Content-free events only (R-148) | None (diagnostic); retention is still judged by KPI-06–KPI-08, not message volume. Feeds D-06 | `message_posted` (conversation kind gives private-chat use), `companion_replied`, `proposal_presented` (`trigger`), `memory_entry_saved`, `memory_entry_used`, `memory_entry_deleted`, `memory_setting_changed` | CR-01 |
+
+**KPI-05 note (CR-01).** The definition is unchanged. The Isla arm now includes Isla's in-app chat; the comparison is still Isla against the group's ordinary chat, and time spent in Isla's chat counts as organizer time with the same wording in both arms (Q-45, R-93).
 
 ## Out of scope
 
 | ID | Item | Why | PRD section |
 |---|---|---|---|
 | X-01 | All travel-only capabilities (R-123–R-136), the Bali proof of concept, travel KPIs | Deferred to a separate travel baseline (Q-01); PRD schedules the Bali POC separately from pilot delivery | *Release scope*; *Investment decision*; *Travel delivery reference* |
-| X-02 | Follows, saved collections, browsable group history, personalised recommendations, social feed, richer discovery | Contingent on demonstrated repeat use | PRD·P11; *Discovery at pilot scale*; *Release scope* (Expansion) |
+| X-02 | Follows, saved collections, feeds, personalised recommendations outside a plan, social feed, richer discovery. **Narrowed by CR-01:** a group's memory and its list of plans are in scope (R-151, R-153) | Contingent on demonstrated repeat use | PRD·P11; *Discovery at pilot scale*; *Release scope* (Expansion); CR-01 |
 | X-03 | Booking, availability guarantees, payment collection, refunds, cancellations, supplier messaging, affiliate-biased recommendations | Excluded from the pilot; need a dedicated action service later | PRD·P08; *Action classes*; *Commercial hypothesis*; *Expansion…* (Booking Bot) |
 | X-04 | Dedicated safety agent, emergency information, concierge escalation | Deferred | *Expansion…* (Safety Sentinel) |
 | X-05 | Private journal, generated travel stories, cost summaries (Memory Curator) | Deferred | *Expansion…* (Memory Curator) |
 | X-06 | Expense splitting, receipt OCR, settlements, bank feeds | Need consent, accounting and payment capabilities | *Expansion…* (Group Guru) |
 | X-07 | AR/VR previews, voice, language assistance, full offline mode and sync | Need coverage and reliable synchronisation | *Expansion…* (Travel Companion; Travel Scout) |
 | X-08 | Paid tiers, subscriptions, price experiments | Pilot access is free; tested only after repeat use | *Commercial hypothesis*; *Access entitlements…* |
-| X-09 | Integrations with WhatsApp, calendars or contacts | The group's chat stays the distribution channel; sharing is a link (Q-20) | *MVP decision*; PRD·P03 |
+| X-09 | Integrations with WhatsApp, calendars or contacts | Integrations stay out. WhatsApp and other chats carry the invite link; **the plan's conversation happens in Isla** (R-137, CR-01); sharing is a link (Q-20) | *MVP decision*; PRD·P03; CR-01 |
 | X-10 | Broad paid acquisition | Not before voluntary repeat use | *Acquisition experiment* |
 | X-11 | Substitute products (Weekend, WhatsApp Events, Stippl, Mindtrip, Goyondo, others) | Context and baseline only | *Product hypotheses and alternatives* |
 | X-12 | Non-software research operations: recruitment, interview script and interviews, incentives, gate reviews, weekly operations | Owned by the research lead and product lead; Isla only provides the tooling in F-15–F-17 | *Discovery and field pilot*; *Delivery roadmap* |
-| X-13 | Individual scoring, covert tracking, GPS proof, fingerprinting, contact upload, reading chats, training on participant data, streaks, automatic social posting | Prohibited; enforced by NFR-12 and R-84 | *Quality…*; *Notification policy* |
+| X-13 | Individual scoring, covert tracking, GPS proof, fingerprinting, contact upload, reading **external** chats (WhatsApp etc.), training on participant data, streaks, automatic social posting | Prohibited; enforced by NFR-12 and R-84. In-app messages are read only as NFR-12 allows (CR-01) | *Quality…*; *Notification policy*; CR-01 |
 | X-14 | Travel delivery phases and estimates | Planning input for Stage 3, not requirements | *Travel delivery reference* |
 | X-15 | The PRD's proposed stack, service boundaries and entity model | Design input for Stage 2 (ADRs), not requirements | *Service architecture*; *Canonical travel entities*; *Workspace records…* |
 | X-16 | Source-traceability notes to earlier documents | Reference only; those documents are not in the repo (Q-18) | *Where the original requirements landed* |
@@ -1014,14 +1174,14 @@ Every PRD heading maps to at least one requirement, framing item, KPI or out-of-
 | Participant journeys and screens | J-01–J-07 |
 | Bengaluru pilot journeys | J-01–J-05 |
 | Travel planning journeys | J-06, J-07 (deferred) |
-| Screens shared across journeys | R-11, R-12, R-33, R-50, R-51, R-60, R-61, R-64, R-87 (screen list is Stage 2 input) |
+| Screens shared across journeys | R-11, R-12, R-33, R-50, R-51, R-60, R-61, R-64, R-87; Chat tab and Companion conversation R-137, R-140, R-142, R-144 (CR-01) (screen list is Stage 2 input) |
 | Generative UI contract | R-44; travel components X-01 |
 | Workspace records and engineering design | R-07, R-48, R-56, R-71; X-15 |
-| Trip state and public lineage | R-07, R-29, R-30, R-71, R-76, R-103; NFR-08, NFR-22 |
-| Canonical travel entities | R-136; NFR-24; X-15 |
-| Companion and specialist responsibilities | AS-01–AS-08; R-31–R-40, R-106 |
+| Trip state and public lineage | R-07, R-29, R-30, R-71, R-76, R-103, R-150; NFR-08, NFR-22 |
+| Canonical travel entities (incl. Collaboration and conversation) | R-136; R-137, R-138, R-143, R-154 (CR-01); NFR-24; X-15 |
+| Companion and specialist responsibilities | AS-01–AS-12; R-31–R-40, R-106, R-140–R-144 |
 | Planning and decision transactions (incl. action classes) | R-31, R-34, R-44, R-52–R-58, R-63; NFR-07 |
-| Service architecture (incl. *Failures and concurrency*, *Separation of duties*) | NFR-03, NFR-07, NFR-14, NFR-22, NFR-25; R-120; X-15 |
+| Service architecture (incl. *Failures and concurrency*, *Separation of duties*) | NFR-03, NFR-07, NFR-14, NFR-22, NFR-25, NFR-31; R-120; X-15 |
 | Discovery and field pilot | R-91–R-96; KPI-01; X-12 |
 | Internal research agent (R01–R12, evidence classes, codebook, interface, runtime permissions) | R-68, R-91, R-97–R-111; NFR-18 |
 | Research review journey | J-08 |
@@ -1037,3 +1197,4 @@ Every PRD heading maps to at least one requirement, framing item, KPI or out-of-
 | Expansion scope and source traceability | R-62, R-63, R-69; X-02–X-07 |
 | Where the original requirements landed | X-16 |
 | Research and product operating forms | R-91, R-112, R-113 |
+| CR-01 Chat space and Companion conversation (change request, not a PRD section) | R-137–R-155; NFR-31, NFR-32; J-11; US-21–US-27; AS-09–AS-12; D-06; KPI-15; F-23–F-25; changes to X-02, X-09, X-13, NFR-08, NFR-12, R-30, R-44, R-78, R-83, R-84, R-87, US-03 |

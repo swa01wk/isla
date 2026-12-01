@@ -111,8 +111,8 @@ for path in sorted(ROOT.rglob("examples/*.sse")):
             for err in custom.iter_errors({"name": event["name"], "value": event["value"]}):
                 fail(f"{path.name} id {seq} custom: {err.json_path}: {err.message[:200]}")
         count += 1
-    if "workspace-stream" in path.name and re.search(r'"spend_ceiling"|620\.00', path.read_text()):
-        fail(f"{path.name}: private value on a non-owner stream")
+    if ("workspace-stream" in path.name or "group-chat" in path.name) and re.search(r'"spend_ceiling"|620\.00|"SuggestedCondition"|"personal"', path.read_text()):
+        fail(f"{path.name}: private value or personal memory on a non-owner or group stream")
 
 # 5. OpenAPI files
 for spec_name in ("openapi.yaml", "research-openapi.yaml"):

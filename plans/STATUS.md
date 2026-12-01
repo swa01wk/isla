@@ -1,12 +1,12 @@
-# STATUS: Isla        Updated: 2026-12-01
-Current stage: Stage 2c screens in client review (PR #7); **CR-01 approved** (PR #8) — next: apply CR-01 to the Stage 1–2 docs, then redraw J-02, J-03, J-05, J-09 | Current milestone: none (pre-M0) | Next gate: G2 Design review and screens on TBD
+# STATUS: Isla        Updated: 2026-12-02
+Current stage: Stage 2c screens in client review (PR #7); **CR-01 applied to the Stage 1–2 docs and contracts (PR #9, in review)** — next: on approval, draw S-48–S-52 and the 12 revised screens, then return J-02, J-03, J-05, J-09 and the new J-11 to client review | Current milestone: none (pre-M0) | Next gate: G2 Design review and screens on TBD
 
 ## Gates
 
 | Gate | Signed by | Status | Date |
 |---|---|---|---|
 | G1 Requirements baseline | Product owner, tech lead | **Passed** — signed by the product owner and tech lead (repo owner @swa01wk) by instruction in the Stage 1 thread | 2026-11-30 |
-| G2 Design review and screens | Tech lead (design), product owner (screens) | **In progress**: 2a parts pass with all gaps closed; 2b parts pass; threat model reviewed and accepted risks confirmed 2026-12-01; remaining 2b items are owner actions (below); 2c: [screens canvas v1](https://claude.ai/artifact/7Mu1Cf8BnbxL64kMMUdrYw) and [tokens.md](../docs/design/tokens.md) done, screens in client review; HTML prototypes after approval | |
+| G2 Design review and screens | Tech lead (design), product owner (screens) | **In progress**: 2a parts pass with all gaps closed; 2b parts pass; threat model reviewed and accepted risks confirmed 2026-12-01; remaining 2b items are owner actions (below); 2c: [screens canvas v1](https://claude.ai/artifact/7Mu1Cf8BnbxL64kMMUdrYw) and [tokens.md](../docs/design/tokens.md) done, screens in client review; HTML prototypes after approval. **CR-01 doc update (PR #9):** checks pass (below); TH-40–TH-49 and ADR-036/037 need your review; S-48–S-52 not drawn yet | |
 | G3 Milestone scope and dates | Product owner | Not started | |
 | G4 Milestone exit | Product owner (UAT), tech lead (checklist) | Not started | |
 | G5 Go-live | Product owner, production operator | Not started | |
@@ -22,7 +22,21 @@ Current stage: Stage 2c screens in client review (PR #7); **CR-01 approved** (PR
 | Every Must has acceptance criteria | Pass | 186 Given/When/Then criteria across 136 R-xx; 30 NFR-xx each with one. |
 | The client has answered the questions or accepted the assumptions | Pass | All 37 resolved: 20 from the PRD, 17 by accepted assumption ([QUESTIONS.md](../docs/product/QUESTIONS.md)). |
 
-REQUIREMENTS.md is baselined as v1.0; from here it changes only through change control.
+REQUIREMENTS.md is baselined as v1.0; from here it changes only through change control. **v1.1 (2026-12-02) applies CR-01** through change control (PROCESS.md, step 4): 155 R-xx (128 Must, 10 Should, 3 Could, 14 Won't), 32 NFR-xx, 11 journeys, 27 stories, 12 agent steps, 25 features, 15 KPIs, 51 questions, all resolved.
+
+### G2 check, CR-01 doc update (2026-12-02, PR #9)
+
+Applied as [plans/changes/CR-01-impact.md](changes/CR-01-impact.md) lays out. Docs: REQUIREMENTS.md v1.1, QUESTIONS.md (Q-38–Q-51), ARCHITECTURE.md, AGENT_ARCHITECTURE.md, SECURITY.md, OBSERVABILITY.md, PRIVACY_NOTICE.md, UI_DESIGN.md; [ADR-036](../docs/adr/ADR-036-messaging-on-our-stack.md), [ADR-037](../docs/adr/ADR-037-companion-memory-map.md) and ten amended ADRs; contracts 0.2.0.
+
+| Check | Result | Evidence |
+|---|---|---|
+| Requirements trace (CR-01) | Pass | R-137–R-155 each have a PRD section and `Source: CR-01`, a story, a journey and Given/When/Then; all 19 map to components in ARCHITECTURE.md. Every R-, US-, J-, AS-, NFR-, KPI-, F-, D-, Q- and ADR- ID referenced in the docs exists; no broken links or anchors (scripted, this PR) |
+| Requirements → screens (`check_ui_trace.py`) | Pass | 52 screens (S-48–S-52 added), 88 journey steps across 9 journeys (J-11 added to the check), 141/141 pilot R-xx traced (136 to screens; R-106, R-114, R-115, R-117, R-148 have no screen, each with a reason) |
+| Contracts (`check_contracts.py`) | Pass (0.2.0) | 12 JSON Schemas compile, all `$ref`s resolve, 63 examples and recorded stream events validate (new: group-chat reply contract, envelope and result, a memory suggestion, chat domain and analytics events, a recorded group-chat stream); `openapi.yaml` 126 operations (+22) and `research-openapi.yaml` 40 validate against OpenAPI 3.1; the stream check now also fails on a private value or personal memory in a group-chat recording |
+| Database (`db/check_schema.sh`) | Pass | DDL loads into PostgreSQL 16; 61/61 privacy and separation checks (36 new: private chat owner-only, the mention-only 30-message group read, operators and research kept out of chats, report snapshot only, memory consent, sensitive-category and money refusals, scope, owner delete, withdrawal) |
+| Privacy notice (`check_notice.py`) | Fails as before, by design | Only the four owner facts (entity, address, domain, date); CR-01 adds no placeholder. Blocks RUNBOOK A8 only |
+| Contrast (`check_contrast.py`) | Pass | 24/24 pairs; tokens unchanged |
+| Screens drawn | Not in this PR | S-48–S-52 and the 12 revised screens are specified in UI_DESIGN.md; drawing is the next step |
 
 ### G2 check, Stage 2a parts (2026-12-01)
 
@@ -99,25 +113,26 @@ Approval is journey by journey (G2). The canvas opens on **Start here**, then tw
 | Journey | Mobile page | Desktop page | Screens (state frames in brackets) | Status |
 |---|---|---|---|---|
 | J-01 Publish and try | Yes | Yes | S-06, S-07, S-08, S-09, S-01, S-02, S-05 (email sent) | Client review |
-| J-02 Fix the blocking stop *(on hold: CR-01)* | Yes | Yes | S-11, S-12, S-13, S-14, S-10 (map), S-15 (run), S-16 (run, blocked), S-17 (agreed, stale), S-18, S-19, S-20, S-21, S-30 | Client review |
-| J-03 On the day and after *(on hold: CR-01)* | Yes | Yes | S-22 (offline), S-23, S-31, S-24 | Client review |
+| J-02 Fix the blocking stop *(on hold: CR-01)* | Yes | Yes | S-11, S-12, S-13, S-14, S-10 (map), S-15 (run), S-16 (run, blocked), S-17 (agreed, stale), S-18, S-19, S-20, S-21, S-30; CR-01 adds S-48, S-49, S-52 | Client review; CR-01 screens specified, to draw |
+| J-03 On the day and after *(on hold: CR-01)* | Yes | Yes | S-22 (offline), S-23, S-31, S-24; CR-01 adds S-48 | Client review; CR-01 screens specified, to draw |
 | J-04 A correction travels | Yes | Yes | S-25, S-26, S-27 | Client review |
-| J-05 Plan the next one *(on hold: CR-01)* | Yes | Yes | S-33, S-28, S-29 (run), S-32 | Client review |
-| J-09 Report and moderation *(on hold: CR-01)* | Yes (S-04, S-03) | Yes | S-04 (sent), S-03 (invite); desktop adds S-05 staff code and the ops console S-34–S-37 (wireframes) | Client review |
+| J-05 Plan the next one *(on hold: CR-01)* | Yes | Yes | S-33, S-28, S-29 (run), S-32; CR-01 adds S-50 | Client review; CR-01 screens specified, to draw |
+| J-09 Report and moderation *(on hold: CR-01)* | Yes (S-04, S-03) | Yes | S-04 (sent), S-03 (invite); desktop adds S-05 staff code and the ops console S-34–S-37 (wireframes); CR-01 adds S-48, S-51 | Client review; CR-01 screens specified, to draw |
 | J-10 Study setup | — | Yes | S-38, S-39, S-40 (wireframes) | Client review |
 | J-08 Evidence to decision | — | Yes | S-41–S-47 (wireframes) | Client review |
+| J-11 Plan an outing alone *(new, CR-01)* | To draw | To draw | S-01, S-33, S-50, S-49, S-29, S-10, S-11 | Specified in UI_DESIGN.md; not drawn |
 
-**CR-01** (chat space and Companion conversation) revises J-02, J-03, J-05 and J-09 and adds S-48–S-52; those journeys stay in Client review until it is approved and the screens are redrawn. J-01, J-04, J-10 and J-08 can be approved now. All 47 screens are on the canvas. S-06, S-30, S-32, S-36 and S-37 are on no journey step (`check_ui_trace.py`); they sit on the page of the journey they support.
+**CR-01** (chat space and Companion conversation) revises J-02, J-03, J-05 and J-09, adds J-11 and adds S-48–S-52; those journeys stay in Client review until the screens are drawn. UI_DESIGN.md now specifies 52 screens (purpose, R-xx, states, flows, navigation with the *Chat* tab); the canvas still holds the 47 drawn so far. J-01, J-04, J-10 and J-08 can be approved now. S-06, S-30, S-32, S-36 and S-37 are on no journey step (`check_ui_trace.py`); they sit on the page of the journey they support.
 
 ## Change requests
 
 | CR | Request | Impact | Status |
 |---|---|---|---|
-| [CR-01](../docs/sources/CR-01-chat-and-companion.md) | Group chat per plan, private Companion chat, Companion in the group chat on @mention, solo local planning, **Companion memory map** (personal and group) | [Impact analysis](changes/CR-01-impact.md): 12 requirements changed, 19 new, J-11, AS-09–AS-12, D-06, S-48–S-52, ADR-036, ADR-037 + 10 amended, about +8–12 engineer-weeks; [implementation tracking](changes/CR-01-impact.md#implementation-tracking) | **Approved** 2026-12-02: scope incl. memory map, +8–12 engineer-weeks, build chat on our stack (Q-46), A-38–A-51. Next: update Stage 1–2 docs, ADR-036, ADR-037, contracts; then screens S-48–S-52 |
+| [CR-01](../docs/sources/CR-01-chat-and-companion.md) | Group chat per plan, private Companion chat, Companion in the group chat on @mention, solo local planning, **Companion memory map** (personal and group) | [Impact analysis](changes/CR-01-impact.md): 12 requirements changed, 19 new, J-11, AS-09–AS-12, D-06, S-48–S-52, ADR-036, ADR-037 + 10 amended, about +8–12 engineer-weeks; [implementation tracking](changes/CR-01-impact.md#implementation-tracking) | **Approved** 2026-12-02. **Stage 1–2 docs, ADR-036, ADR-037 and contracts 0.2.0 applied (PR #9, in review).** Next: screens S-48–S-52 and the revisions |
 
 ## Open questions and risks
 
-- **No open questions.** Accepted answers with later checkpoints ([QUESTIONS.md](../docs/product/QUESTIONS.md#accepted-with-the-checkpoint-the-prd-names)):
+- **No open questions.** Q-38–Q-51 (CR-01) are resolved: A-38–A-45 decided 02:46, Q-46 and A-47–A-51 approved 02:50 on 2026-12-02 ([QUESTIONS.md](../docs/product/QUESTIONS.md#cr-01-decisions-2026-12-02)). Accepted answers with later checkpoints ([QUESTIONS.md](../docs/product/QUESTIONS.md#accepted-with-the-checkpoint-the-prd-names)):
   - **Decided in Stage 2a:** Q-08, Q-32, Q-33 (product owner) and Q-11, Q-35 (tech lead); see [QUESTIONS.md, Stage 2a decisions](../docs/product/QUESTIONS.md).
   - **Decided in Stage 2b (tech lead, 2026-12-01):** Q-15, Q-16 (ADR-027), Q-17 (ADR-028), Q-21 (ADR-029).
   - **Before enrollment:** Q-28–Q-31 (retention, adult confirmation, contact cadence, named owners). Q-34 cost caps are set (ADR-022).
@@ -131,6 +146,16 @@ Approval is journey by journey (G2). The canvas opens on **Start here**, then tw
 - **Project setup.** The `main` ruleset (squash only, PR required, auto-delete head branches) is not verified from here.
 
 ## Recent decisions
+
+- 2026-12-02 · **CR-01 applied to the Stage 1–2 docs and contracts** (branch `cr/01-apply-docs`, PR #9, for review). Tech-lead calls made while applying it, each recorded in an ADR (review them):
+  - **Private chat and personal memory in the `private` schema**, not `core` as the impact analysis said: both hold C3 data, so they follow ADR-017's function-only rule (ADR-036, ADR-037). Group chat and group memory are in `core` with row-level security, as proposed.
+  - **Chat delivery:** PostgreSQL LISTEN/NOTIFY wakes the conversation streams; the outbox alone (10 s relay target) could not meet NFR-31's 2 s (ADR-036). A third stream kind, the conversation stream (ADR-008 amended).
+  - **Companion replies never post themselves:** a reply is a candidate the acceptance step posts, carries no actions, and is streamed only after acceptance. Group-scope runs never receive private values, private chats or personal memory; ADR-017's "member's own" exception now covers that member's own private chat, conditions and personal memory in their own runs (ADR-017 amended).
+  - **Start a plan for this group** invites group members (one-tap join with consent); nobody is added automatically (ADR-037).
+  - **Chat digest** at 19:00 IST, counts and mentions only, never message text (ADR-009 amended). No link previews in chat.
+  - **Memory boundaries in code:** a versioned sensitive-term list checked at every save, plus a database check that refuses money amounts in group memory (ADR-037). `core.preference_profile` retired: preferences are personal memory entries (R-30).
+  - **Reply budgets:** ₹0.50 per reply run, ₹0.25 per memory suggestion; 30 replies per plan and 15 per person per day within ₹50 per owner (ADR-022 amended). Chat SLOs: delivery ≤ 2 s, Companion reply posted ≤ 20 s at p95 (ADR-021 amended).
+  - **Also changed, to stay consistent:** J-09 gains message reports (R-146, US-25); AS-11 also serves J-05's conversation entry; ADR-025's effort table lists the new task types; `check_ui_trace.py` includes J-11.
 
 - 2026-12-02 · **CR-01 approved by the product owner** ("looks good", 02:50): scope including the memory map, estimate +8–12 engineer-weeks, chat built on our stack (Q-46 → ADR-036), memory defaults A-47–A-51.
 - 2026-12-02 · **CR-01 defaults decided by the product owner:** group chat only; text, links and plan cards; the Companion reads at most the last 30 group messages, only when mentioned; messages kept 90 days after a plan closes; opt-in daily email digest; 30 Companion replies per plan and 15 per person per day; solo planning uses P-03; time in Isla's chat counts as organizer time. **Added to CR-01:** a Companion memory map for groups and solo users (analysed; assumptions A-47–A-51 await approval).

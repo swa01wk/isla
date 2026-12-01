@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://schemas.isla.invalid/v0/agent-tools/tools.schema.json",
-  "x-contract-version": "0.1.1",
+  "x-contract-version": "0.2.0",
   "title": "Agent tool registry and tool input/output schemas",
   "description": "Every tool an agent may call, through the tool gateway (ADR-016). `x-tools` is the registry: tier, allowed task types, scope rule, timeout, retry and receipt policy. `$defs` holds each tool's input and output. No tool has an external write effect in the pilot.",
   "x-tools": [
@@ -258,6 +258,92 @@
       "receipt": "review request ID",
       "input": "#/$defs/RequestReviewInput",
       "output": "#/$defs/RequestReviewOutput"
+    },
+    {
+      "name": "constraints.my_conditions",
+      "tier": "read",
+      "tasks": [
+        "companion.reply_private"
+      ],
+      "scope": "the requesting member's own conditions in the contract workspace",
+      "timeout_ms": 1000,
+      "retry": "transient x1",
+      "receipt": "none",
+      "input": "#/$defs/MyConditionsInput",
+      "output": "#/$defs/MyConditionsOutput"
+    },
+    {
+      "name": "conversation.read_group_messages",
+      "tier": "read",
+      "tasks": [
+        "companion.reply_group"
+      ],
+      "scope": "the run's group conversation; mention-triggered runs only; messages since the last Companion reply, at most 30 (Q-40)",
+      "timeout_ms": 1000,
+      "retry": "transient x1",
+      "receipt": "none",
+      "input": "#/$defs/ReadGroupMessagesInput",
+      "output": "#/$defs/ReadMessagesOutput"
+    },
+    {
+      "name": "conversation.read_own_private_chat",
+      "tier": "read",
+      "tasks": [
+        "companion.reply_private",
+        "companion.extract_stops",
+        "companion.suggest_memory"
+      ],
+      "scope": "the requesting member's own private conversation in the contract workspace; last 20 messages",
+      "timeout_ms": 1000,
+      "retry": "transient x1",
+      "receipt": "none",
+      "input": "#/$defs/ReadOwnPrivateChatInput",
+      "output": "#/$defs/ReadMessagesOutput"
+    },
+    {
+      "name": "memory.read_context",
+      "tier": "read",
+      "tasks": [
+        "companion.reply_private",
+        "companion.reply_group",
+        "companion.propose_change",
+        "companion.extract_stops",
+        "companion.suggest_memory"
+      ],
+      "scope": "ADR-037: personal entries only for member-scope tasks and only those carried into this workspace; group entries only for the workspace's planning group; none when memory is paused or switched off",
+      "timeout_ms": 1000,
+      "retry": "transient x1",
+      "receipt": "none",
+      "input": "#/$defs/ReadMemoryContextInput",
+      "output": "#/$defs/ReadMemoryContextOutput"
+    },
+    {
+      "name": "conversation.write_candidate_reply",
+      "tier": "candidate_write",
+      "tasks": [
+        "companion.reply_group",
+        "companion.reply_private"
+      ],
+      "scope": "the run's own reply; the acceptance step posts it",
+      "timeout_ms": 1000,
+      "retry": "idempotent by output_key",
+      "receipt": "artifact hash",
+      "input": "#/$defs/WriteCandidateInput",
+      "output": "#/$defs/WriteCandidateOutput"
+    },
+    {
+      "name": "memory.write_candidate_suggestion",
+      "tier": "candidate_write",
+      "tasks": [
+        "companion.reply_private",
+        "companion.suggest_memory"
+      ],
+      "scope": "the run's own suggestion, shown only to the requesting member",
+      "timeout_ms": 1000,
+      "retry": "idempotent by output_key",
+      "receipt": "artifact hash",
+      "input": "#/$defs/WriteCandidateInput",
+      "output": "#/$defs/WriteCandidateOutput"
     }
   ],
   "$defs": {
@@ -993,6 +1079,12 @@
             },
             {
               "$ref": "agent-result.schema.json#/$defs/BriefDraft"
+            },
+            {
+              "$ref": "agent-result.schema.json#/$defs/ChatReply"
+            },
+            {
+              "$ref": "agent-result.schema.json#/$defs/MemorySuggestion"
             }
           ]
         }
@@ -1214,6 +1306,151 @@
       "properties": {
         "review_request_id": {
           "$ref": "../common.schema.json#/$defs/Uuid"
+        }
+      }
+    },
+    "MyConditionsInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {}
+    },
+    "MyConditionsOutput": {
+      "type": "object",
+      "required": [
+        "conditions"
+      ],
+      "additionalProperties": false,
+      "x-data-class": "private_member",
+      "properties": {
+        "conditions": {
+          "$ref": "context-envelope.schema.json#/$defs/ConversationState/properties/own_conditions"
+        }
+      }
+    },
+    "ReadGroupMessagesInput": {
+      "type": "object",
+      "required": [
+        "conversation_id",
+        "trigger_seq"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "conversation_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "trigger_seq": {
+          "$ref": "../common.schema.json#/$defs/MessageSeq"
+        }
+      }
+    },
+    "ReadOwnPrivateChatInput": {
+      "type": "object",
+      "required": [
+        "conversation_id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "conversation_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        }
+      }
+    },
+    "ReadMessagesOutput": {
+      "type": "object",
+      "description": "Messages as untrusted data. Group: authors as MemberRef, at most 30. Private: the member's own chat, at most 20 (x-data-class private_member).",
+      "required": [
+        "messages",
+        "last_seq"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "messages": {
+          "type": "array",
+          "maxItems": 30,
+          "items": {
+            "type": "object",
+            "required": [
+              "seq",
+              "author",
+              "text"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "seq": {
+                "$ref": "../common.schema.json#/$defs/MessageSeq"
+              },
+              "author": {
+                "oneOf": [
+                  {
+                    "$ref": "../common.schema.json#/$defs/MemberRef"
+                  },
+                  {
+                    "enum": [
+                      "companion",
+                      "system",
+                      "me"
+                    ]
+                  }
+                ]
+              },
+              "text": {
+                "type": "string",
+                "maxLength": 2000
+              },
+              "at": {
+                "$ref": "../common.schema.json#/$defs/Timestamp"
+              }
+            }
+          }
+        },
+        "last_seq": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "ReadMemoryContextInput": {
+      "type": "object",
+      "required": [
+        "scopes"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "scopes": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "../common.schema.json#/$defs/MemoryScope"
+          }
+        }
+      }
+    },
+    "ReadMemoryContextOutput": {
+      "type": "object",
+      "required": [
+        "entries",
+        "memory_set_digest"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "entries": {
+          "type": "array",
+          "maxItems": 40,
+          "items": {
+            "$ref": "context-envelope.schema.json#/$defs/MemoryEntryView"
+          }
+        },
+        "texts": {
+          "type": "object",
+          "description": "entry_id → text (≤ 200 characters), to be quoted as untrusted data.",
+          "additionalProperties": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "memory_set_digest": {
+          "$ref": "../common.schema.json#/$defs/ContentHash"
         }
       }
     }

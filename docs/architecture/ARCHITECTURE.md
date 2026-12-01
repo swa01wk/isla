@@ -1,14 +1,14 @@
 # Architecture: Isla
 
-Stage 2a, 2026-11-30 · Draft for Gate G2 · Requirements: [REQUIREMENTS.md v1.0](../product/REQUIREMENTS.md) · Agents: [AGENT_ARCHITECTURE.md](AGENT_ARCHITECTURE.md) · Decisions: [docs/adr/](../adr/README.md) · Contracts: [docs/contracts/](../contracts/README.md)
+Stage 2a, 2026-11-30; **CR-01 applied 2026-12-02** (chat, Companion conversation, memory map) · Draft for Gate G2 · Requirements: [REQUIREMENTS.md v1.1](../product/REQUIREMENTS.md) · Agents: [AGENT_ARCHITECTURE.md](AGENT_ARCHITECTURE.md) · Decisions: [docs/adr/](../adr/README.md) · Contracts: [docs/contracts/](../contracts/README.md)
 
-**Scope.** The baseline's pilot: the local social pilot (F-01–F-15) and the research tooling the field pilot needs (F-16–F-19). Discovery runs on manual forms and needs no app (Q-27). Travel requirements R-123–R-136 are out of scope (X-01) and nothing here is designed for them. Where the PRD's proposed stack or entity model was design input (X-15), this document says what was kept and links the ADR.
+**Scope.** The baseline's pilot: the local social pilot (F-01–F-15, and since CR-01 F-23 Chat, F-24 Companion conversation and F-25 Memory map) and the research tooling the field pilot needs (F-16–F-19). Discovery runs on manual forms and needs no app (Q-27). Travel requirements R-123–R-136 are out of scope (X-01) and nothing here is designed for them. Where the PRD's proposed stack or entity model was design input (X-15), this document says what was kept and links the ADR.
 
 **How to read it.** Each fact has one owner. Requirements and their acceptance live in REQUIREMENTS.md; decisions and their reasons in ADRs; field-level shapes in `docs/contracts/`. This document shows how the parts fit.
 
 ## Context (C4 level 1)
 
-People and systems around Isla. Isla integrates with no chat, calendar or contact system (X-09, Q-20): the group's existing chat carries the links.
+People and systems around Isla. Isla integrates with no chat, calendar or contact system (X-09, Q-20): the group's existing chat (WhatsApp etc.) carries the invite links, and since CR-01 the plan's own conversation happens in Isla's chat, built on our stack ([ADR-036](../adr/ADR-036-messaging-on-our-stack.md)). Isla never reads external chats (X-13).
 
 ```mermaid
 flowchart TB
@@ -18,17 +18,17 @@ flowchart TB
 
   creator(["P-01 Local creator<br/>publishes a tried outing"]):::person
   reader(["P-02 First-time reader<br/>opens a creator link"]):::person
-  organizer(["P-03 Organizer<br/>owns the group's plan"]):::person
-  guest(["P-04 Guest<br/>flags a stop privately, responds, reports attendance"]):::person
+  organizer(["P-03 Organizer<br/>owns the group's plan, or plans alone with the Companion"]):::person
+  guest(["P-04 Guest<br/>flags a stop privately, chats with the group and the Companion, responds, reports attendance"]):::person
   operator(["P-09 Pilot operator<br/>catalogue, moderation, interventions"]):::person
   research(["P-07 Research operator and reviewer<br/>cases, codes, briefs"]):::person
   lead(["P-08 Product lead<br/>records decisions"]):::person
 
   isla["Isla<br/>mobile web app, Companion, pilot study and research tooling"]:::system
 
-  chat["Group chat (WhatsApp etc.)<br/>carries invite links; not integrated"]:::ext
+  chat["External group chat (WhatsApp etc.)<br/>carries invite links only; not integrated, never read"]:::ext
   email["Amazon SES<br/>sign-in links, recovery links, opted-in notifications"]:::ext
-  llm["OpenAI API<br/>GPT-6 Luna for the Companion and research agent"]:::ext
+  llm["OpenAI API<br/>GPT-6 Luna for the Companion (proposals, chat replies) and research agent"]:::ext
   tiles["Google Maps (Phase G only)<br/>map display; today the basemap is self-hosted"]:::ext
   osm["OpenStreetMap data<br/>routing extract for Bengaluru"]:::ext
   gmaps["Google Maps (in the user's browser)<br/>outbound map links only"]:::ext
@@ -113,10 +113,10 @@ flowchart TB
 | Container | Runs | Service identity and data access | Decisions |
 |---|---|---|---|
 | `web` | Next.js on ECS Fargate behind CloudFront. Public experience pages and the collection are server-rendered and cached by version; the workspace, ops and research consoles are client apps; a service worker keeps the last plan for read-only offline use | No database access; calls `api` and `research-api` with the user's session | [ADR-004](../adr/ADR-004-application-stack.md) |
-| `api` | FastAPI: consumer and ops endpoints, the control plane (all domain transitions), SSE workspace and run streams | `isla_api`: `core` (row-level security), `ops`, `private` through functions only, `study` assignment view | ADR-001, [ADR-003](../adr/ADR-003-postgresql-on-rds.md), [ADR-008](../adr/ADR-008-sse-streams-agui-and-approval-binding.md) |
+| `api` | FastAPI: consumer and ops endpoints, the control plane (all domain transitions), SSE workspace, run and conversation streams; one `LISTEN isla_chat` connection per task to wake conversation streams (ADR-036) | `isla_api`: `core` (row-level security), `ops`, `private` through functions only, `study` assignment view | ADR-001, [ADR-003](../adr/ADR-003-postgresql-on-rds.md), [ADR-008](../adr/ADR-008-sse-streams-agui-and-approval-binding.md) |
 | `research-api` | FastAPI: study set-up and freeze, intake, case review, metrics, briefs, decision log, withdrawal checklist | `isla_research_api`: `study`, `research`, read `analytics`; no `core`, `private` or `research_identity` | [ADR-010](../adr/ADR-010-research-separation-and-consent-filter.md) |
-| `worker` | Outbox relay and consumers: read-model projectors, analytics projector, notifications (SES), scheduled jobs (outcome prompts, reminders, expiries, retention, renditions), agent-result acceptance | `isla_worker`: `core`, `ops`, `analytics`, `agent` (acceptance) | [ADR-005](../adr/ADR-005-postgres-job-queue-leases-fencing.md), ADR-009, [ADR-011](../adr/ADR-011-first-party-product-analytics.md) |
-| `agent-worker` | Companion runs: bounded harness, context assembler, tool gateway, model router (OpenAI adapter) | `isla_agent`: read-only views of workspace and catalogue; write `agent` and candidate rows only; no canonical writes | [ADR-014](../adr/ADR-014-harness-interface-and-checkpoints.md), [ADR-016](../adr/ADR-016-tool-gateway-and-isolation.md) |
+| `worker` | Outbox relay and consumers: read-model projectors, analytics projector, notifications (SES) and the chat digest, chat system messages, scheduled jobs (outcome prompts, reminders, expiries, retention of messages and memory, renditions), agent-result acceptance, including posting accepted Companion replies | `isla_worker`: `core`, `ops`, `analytics`, `agent` (acceptance) | [ADR-005](../adr/ADR-005-postgres-job-queue-leases-fencing.md), ADR-009, [ADR-011](../adr/ADR-011-first-party-product-analytics.md) |
+| `agent-worker` | Companion runs, including chat replies and memory suggestions: bounded harness, context assembler, tool gateway, model router (OpenAI adapter) | `isla_agent`: read-only views of workspace and catalogue; group messages, private chats and memory only through scoped functions; write `agent` and candidate rows only; no canonical writes and no message or memory writes | [ADR-014](../adr/ADR-014-harness-interface-and-checkpoints.md), [ADR-016](../adr/ADR-016-tool-gateway-and-isolation.md) |
 | `research-worker` | Research agent runs (AS-04–AS-06), snapshot freezing, deterministic metric jobs | `isla_research_agent`: research snapshot views, candidate cases, codes and draft briefs; no `core` | ADR-010, ADR-016 |
 | `consent-filter` | Consumes product events, checks research consent, pseudonymises, writes evidence; fails closed | `isla_consent`: read consent and selected `core` events, `research_identity`, write `research.evidence` | ADR-010 |
 | `link-fetcher` | Fetches a pasted public link and returns plain text; SSRF-guarded | No database, no AWS credentials; egress to public 80/443 only | ADR-016 |
@@ -173,6 +173,10 @@ flowchart LR
     day_of["day_of<br/>day view, closed venue, alternatives request"]:::cp
     outcomes["outcomes<br/>prompts, reports, reconciliation, private memory"]:::cp
   end
+  subgraph conv["Conversation and memory (CR-01)"]
+    conversations["conversations<br/>group and private chats, posting, read state, reports, system messages, chat hub"]:::cp
+    memory["memory<br/>personal and group memory, consent, boundaries check, carry choice"]:::cp
+  end
   subgraph det["Deterministic planning services"]
     catalogue["catalogue<br/>venues, sources, hours, status"]:::det
     routing_c["routing<br/>OSRM client, buffers, unverified segments"]:::det
@@ -202,6 +206,11 @@ flowchart LR
   day_of --> proposals
   corrections --> publishing
   agent_control --> proposals
+  agent_control --> conversations
+  conversations --> workspaces
+  memory --> workspaces
+  memory --> constraints
+  streams --> conversations
   streams --> authz
   revisions --> platform_k
   proposals --> platform_k
@@ -218,8 +227,8 @@ flowchart LR
 | `corrections` | "What would you change", correction drafts, preview with exclusions, publish as child version | `core.correction_draft` | `/v1/workspaces/{id}/corrections/*` |
 | `creator_insights` | Aggregate "tried by" evidence with suppression; never returns group or member identity | none (queries) | `GET /v1/experiences/{id}/activity` |
 | `moderation` | Reports, cases with ID and history, hide on report, unpublish, revoke, block, kill switches for links and jobs | `core.moderation_case`, `moderation_action`, `ops.kill_switch` | `/v1/public/reports`, `/v1/ops/moderation/*` |
-| `workspaces` | **Try this**, Plan the next one, invites, join, leave, remove, close, cancel, archive, review notice on a new source version, initiation label | `core.workspace`, `membership`, `invite` | `/v1/workspaces/*` |
-| `constraints` | Group constraints, private conditions (through `private` functions), fit evaluator (labels only), per-item condition counts, reusable preferences | `core.group_constraint`, `core.preference_profile`; functions over `private.member_condition` | `/v1/workspaces/{id}/constraints`, `/my-conditions` |
+| `workspaces` | **Try this**, Plan the next one, **Start a plan for this group**, solo plans, invites, join, leave, remove, close, cancel, archive, review notice on a new source version, initiation label; planning groups and group membership (ADR-037) | `core.workspace`, `membership`, `invite`, `planning_group`, `planning_group_member` | `/v1/workspaces/*`, `/v1/groups/*` |
+| `constraints` | Group constraints, private conditions (through `private` functions), fit evaluator (labels only; also applies a member's carried comfort ranges and needs as their private preferences, ADR-037), per-item condition counts | `core.group_constraint`; functions over `private.member_condition` and `private.memory_entry` | `/v1/workspaces/{id}/constraints`, `/my-conditions` |
 | `planning` | Deterministic: candidate search over the catalogue ([ADR-020](../adr/ADR-020-substitutes-found-in-code.md)), feasibility validator, budget calculator, comparison and change preview, shortlist | `core.shortlist_item` | in-process interface used by `proposals`, `revisions` and the agent tool gateway |
 | `catalogue` | Venues, sources, opening hours, price bands, accessibility, status, freshness, outbound map links | `core.venue*` | `/v1/ops/venues/*` |
 | `routing` | OSRM client; congestion factor and buffer; unverified segments | none | `estimate_segments(stops, mode)` |
@@ -228,9 +237,11 @@ flowchart LR
 | `action_grants` | Issue and execute short-lived action IDs bound to user, workspace, proposal, option hash and base revision | `core.action_grant` | `POST /v1/actions/{id}/execute` |
 | `day_of` | Day view of the agreed revision, venue status on the day, alternatives on request | none (projection) | `GET /v1/workspaces/{id}/day` |
 | `outcomes` | Outcome prompts and the single reminder, attendance reports, changed-stop question, reconciliation, control-arm form submissions, private memory | `core.attendance_report`, `outcome`, `outcome_prompt`; `private.private_memory` | `/v1/workspaces/{id}/attendance`, `/v1/outcome-forms/*` |
-| `notifications` | In-product inbox; opted-in email; three reasons; dedupe; quiet hours; research label | `core.notification`, `notification_pref` | `/v1/me/notifications*` |
+| `conversations` | Group chat per plan and private Companion chats (R-137–R-143); post, edit, delete, read state, unread and mentions; plan-card references; system messages from domain events (R-139); reports with a snapshot (R-146); retention and erasure (R-147); Companion admission on a mention or a private message within reply caps (R-149); LISTEN/NOTIFY hub for conversation streams (ADR-036) | `core.conversation`, `message`, `message_read_state`, `message_report`; functions over `private.companion_message` | `/v1/workspaces/{id}/conversations`, `/v1/conversations/*` |
+| `memory` | Personal and group memory (R-150–R-155): save on explicit command only, sensitive-category and money checks in code, consent and pause, carry choice per plan, export, deletion, retention; confirm Companion suggestions (AS-12); scoped reads for the context assembler (ADR-037) | `core.group_memory_entry`, `memory_setting`; functions over `private.memory_entry`, `private.memory_carry` | `/v1/me/memory*`, `/v1/groups/{id}/memory*` |
+| `notifications` | In-product inbox; opted-in email; three reasons; dedupe; quiet hours; research label; the opt-in daily chat digest with counts only (ADR-009 as amended) | `core.notification`, `notification_pref` | `/v1/me/notifications*` |
 | `agent_control` | Run admission and budget reservation, task contract creation, three-stage result acceptance, component payload validation, kill switches per task and tool | `agent.run`, `agent.budget_reservation` (shared with harness) | `/v1/runs/*` |
-| `streams` | SSE workspace and run streams, per-viewer projection, AG-UI mapping, snapshot and cursor | read models | `GET /v1/workspaces/{id}/stream`, `GET /v1/runs/{id}/events` |
+| `streams` | SSE workspace, run and conversation streams, per-viewer projection, AG-UI mapping, snapshot and cursor | read models | `GET /v1/workspaces/{id}/stream`, `GET /v1/runs/{id}/events`, `GET /v1/conversations/{id}/stream` |
 | `analytics` | Event envelope, authoritative triggers, client render beacons, attribution, exclusion flags | `analytics.event` | `POST /v1/client-events` |
 | `metering` | Usage records per operation, caps and allocation, usage preview | `ops.usage_record`, `ops.budget_policy` | `GET /v1/workspaces/{id}/usage` |
 | `audit` | Append-only audit for consequential actions | `ops.audit_event` | in-process |
@@ -252,7 +263,7 @@ flowchart LR
   skills["skills<br/>versioned prompts and output schemas per task type"]:::h
   gw["tool_gateway<br/>authorise, reserve, execute, receipt"]:::h
   ckpt["checkpoints and artifacts"]:::h
-  tools["tool adapters<br/>planning, catalogue, routing, workspace read, candidate write, link fetch, research snapshot"]:::det
+  tools["tool adapters<br/>planning, catalogue, routing, workspace read, conversation and memory reads (scoped), candidate write, link fetch, research snapshot"]:::det
   llm["OpenAI API"]:::ext
   pg[("agent schema + read views")]:::data
 
@@ -293,9 +304,10 @@ The same harness runs in both workers; each worker has its own tool registry and
 |---|---|---|
 | `web.public` | Experience page, collection, unavailable page, both routes | Server-rendered, CDN-cached by version, purged on unpublish |
 | `web.creator` | Draft editor, media rights, preview, publish, versions, activity | Preview uses the same renderer as the public page (R-05) |
-| `web.workspace` | Plan, group decision, change preview, private fit check, history, stop edits, shortlist, map | Every control keyboard-operable; text route list first (R-43); Leaflet map behind a `MapView` interface (ADR-026) |
+| `web.workspace` | Plan, group decision, change preview, private fit check, history, stop edits, shortlist, map, What Isla remembers (S-52) | Every control keyboard-operable; text route list first (R-43); Leaflet map behind a `MapView` interface (ADR-026) |
 | `web.day_of` | Day view and offline cache | Service worker; read-only offline; never sends a queued edit (R-61); never caches map tiles (ADR-026) |
 | `web.outcome` | Did you go?, changed stop, correction flow, Plan the next one, control-arm form | |
+| `web.chat` | Group chat (S-48), private Companion chat (S-49), Plan an outing (S-50), report a message (S-51) | Virtualised list; conversation stream; plain text, no link previews; offline read-only group messages (ADR-033 as amended) |
 | `web.ops` | Catalogue curation, editorial check, seed permission, moderation, kill switches | Staff only |
 | `web.research` | Study overview, case inbox and detail, review, briefs, decisions, intervention log | Calls `research-api` |
 | `web.registry` | Typed component registry: validates props against `docs/contracts/agui/components.schema.json`, falls back to readable facts | R-44 |
@@ -337,12 +349,21 @@ erDiagram
   WORKSPACE ||--o{ CORRECTION_DRAFT : "may produce"
   CORRECTION_DRAFT ||--o| EXPERIENCE_VERSION : "publishes as child"
   EXPERIENCE_VERSION ||--o{ MODERATION_CASE : "reported in"
+  PLANNING_GROUP ||--|{ WORKSPACE : "plans of"
+  PLANNING_GROUP ||--|{ PLANNING_GROUP_MEMBER : has
+  PLANNING_GROUP ||--o{ GROUP_MEMORY_ENTRY : remembers
+  APP_USER ||--o{ MEMORY_ENTRY : "remembers (private schema)"
+  WORKSPACE ||--|{ CONVERSATION : "group chat + private chats"
+  CONVERSATION ||--o{ MESSAGE : "group messages"
+  CONVERSATION ||--o{ COMPANION_MESSAGE : "private chat (private schema)"
+  MESSAGE ||--o{ MESSAGE_REPORT : "reported in"
+  MESSAGE_REPORT }o--|| MODERATION_CASE : opens
 ```
 
 | Schema | Tables (pilot) | Notes |
 |---|---|---|
-| `core` | `app_user`, `auth_session`, `magic_link`, `recovery_link`, `staff_role`, `user_block`, `consent_event`, `venue`, `venue_source`, `venue_hours`, `experience`, `experience_draft`, `experience_version`, `version_stop`, `media_asset`, `seed_permission`, `participant_permission`, `workspace`, `membership`, `invite`, `group_constraint`, `preference_profile`, `revision`, `revision_item`, `proposal`, `proposal_option`, `response`, `action_grant`, `shortlist_item`, `attendance_report`, `outcome`, `outcome_prompt`, `control_outcome_form`, `correction_draft`, `moderation_case`, `moderation_action`, `notification`, `notification_pref` | Member-scoped tables use row-level security |
-| `private` | `member_condition`, `private_note`, `private_memory` | No direct grants; owner and fit functions only ([ADR-017](../adr/ADR-017-context-freshness-retrieval-memory.md)) |
+| `core` | `app_user`, `auth_session`, `magic_link`, `recovery_link`, `staff_role`, `user_block`, `consent_event`, `venue`, `venue_source`, `venue_hours`, `experience`, `experience_draft`, `experience_version`, `version_stop`, `media_asset`, `seed_permission`, `participant_permission`, `workspace`, `membership`, `invite`, `group_constraint`, `revision`, `revision_item`, `proposal`, `proposal_option`, `response`, `action_grant`, `shortlist_item`, `attendance_report`, `outcome`, `outcome_prompt`, `control_outcome_form`, `correction_draft`, `moderation_case`, `moderation_action`, `notification`, `notification_pref`; CR-01: `planning_group`, `planning_group_member`, `group_memory_entry`, `memory_setting`, `conversation`, `message`, `message_read_state`, `message_report` (`preference_profile` retired: ADR-037) | Member-scoped tables use row-level security; group memory by group membership |
+| `private` | `member_condition`, `private_note`, `private_memory`; CR-01: `companion_message`, `memory_entry`, `memory_carry` | No direct grants; owner, fit and scoped context functions only ([ADR-017](../adr/ADR-017-context-freshness-retrieval-memory.md), [ADR-036](../adr/ADR-036-messaging-on-our-stack.md), [ADR-037](../adr/ADR-037-companion-memory-map.md)) |
 | `agent` | `run`, `attempt`, `checkpoint`, `model_call`, `tool_call`, `artifact`, `result`, `budget_reservation` | Redacted payloads; retention by data class |
 | `ops` | `outbox`, `job`, `consumer_offset`, `idempotency_record`, `audit_event`, `usage_record`, `budget_policy`, `kill_switch` | Outbox and audit are append-only |
 | `analytics` | `event` | Pseudonymous keys only |
@@ -357,6 +378,8 @@ erDiagram
 - **Proposal options are candidates, not revisions.** Each presented option has a content hash and a base revision. Responses bind to either a revision number or an option's content hash (R-45). The response that completes the agreement rule commits the option as the next revision in the same transaction (R-48, R-53); if the base is no longer the head, it is rejected as stale (R-54).
 - **Private conditions live in the `private` schema** and are bound to member, item and revision (R-28). Group views get only per-item counts; the owner gets values; planning gets fit labels (R-29, R-37, R-46).
 - **Attendance and itinerary status are independent fields**; reports are per member and superseded, never duplicated (R-64, R-68).
+- **Conversations (CR-01).** Each workspace has one group conversation and one private Companion conversation per member that uses it. Messages are ordered by a per-conversation `seq`; group messages live in `core` behind row-level security, private chats in `private` behind owner-checked functions (ADR-036). Plan cards are references to this plan's stops, revisions or proposals and render from current state.
+- **Groups and memory (CR-01).** Every workspace belongs to a planning group; Try this, Plan the next one and solo plans start a new one, **Start a plan for this group** reuses it (R-78, Q-47). Personal memory belongs to a user and lives in `private`; group memory belongs to a group and lives in `core`. No model writes either (ADR-037).
 - **Time and money** follow [ADR-012](../adr/ADR-012-money-time-and-identifiers.md).
 
 ## Write path
@@ -427,6 +450,33 @@ sequenceDiagram
   Note over A,R: The UI shows run progress from AG-UI events and the options only after acceptance
 ```
 
+### A group-chat message and a Companion reply (J-02, AS-10)
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor M as Member
+  participant A as api: conversations, agent_control
+  participant DB as PostgreSQL
+  participant S as streams (conversation stream, other members)
+  participant AW as agent-worker
+  participant B as OpenAI (GPT-6 Luna)
+  participant R as worker (acceptance)
+  M->>A: POST /v1/conversations/{id}/messages "@Isla something cheaper than Roastery Lane?"<br/>Idempotency-Key = client message ID
+  A->>DB: BEGIN, authorise member, lock conversation, seq+1, insert message
+  A->>DB: mention → reply caps OK (30/plan, 15/person) → run + TaskContract + budget + job
+  A->>DB: outbox MessagePosted (no body), pg_notify isla_chat, COMMIT
+  DB-->>S: NOTIFY on commit → read new rows by seq as each viewer → isla.chat.message_posted (≤ 2 s, NFR-31)
+  AW->>DB: claim job; read plan, group memory, ≤ 30 recent messages since last reply (scoped functions)
+  AW->>B: plan facts + quoted messages (member references, no private values)
+  AW->>DB: candidate reply (text, memory_refs, request for options), checkpoint
+  R->>DB: schema → policy and scope (no actions in text, refs in envelope) → accept
+  R->>DB: post Companion message; if options requested, start AS-01 (proposal card follows as a system message)
+  DB-->>S: NOTIFY → TEXT_MESSAGE_START/CONTENT/END with the accepted text
+```
+
+A message in a private Companion chat follows the same path with `private` functions instead of `core.message`, only the member's own stream, and `companion.reply_private` with that member's own conditions and personal memory in scope (ADR-017 as amended, ADR-037).
+
 ### Research evidence (J-08)
 
 Product events → `consent-filter` (consent check, fail closed, pseudonymise) → `research.evidence` → `research-api` intake states → candidate cases and codes from `research-worker` → human review → frozen snapshot → deterministic metrics → draft brief → review → decision log. Withdrawal removes reader access in one transaction and runs the store checklist afterwards (ADR-010).
@@ -453,11 +503,11 @@ One scenario per NFR: what happens, what the system does, how it is measured, an
 | NFR-05 | An organizer revokes an invite while a guest's page is open → the guest's next action is rejected | Rejected on the next request; stream closed | Every request re-checks session, membership and invite; streams re-check per batch (ADR-006, ADR-008) |
 | NFR-06 | Owner, member, removed member and external reader call every pilot endpoint → only allowed calls succeed | Role-matrix test passes for all endpoints and streams | One `authz` matrix applied in a route dependency; row-level security as a second layer; public projections are separate endpoints |
 | NFR-07 | A worker receives the same event twice; a member is removed before a delayed job runs → one effect; the job does nothing for the removed member | One effect, one notification | Consumer dedupe by event ID; job dedupe keys by operation and revision; revalidation at run time (ADR-005) |
-| NFR-08 | A guest sets a ₹620 ceiling → the value is absent from every other member's views, API responses and streams, analytics, logs and outbound requests | Zero occurrences in a full test-run scan | `private` schema with function-only access; fit labels instead of values; models and routing never receive values (ADR-017); log redaction |
+| NFR-08 | A guest states a ₹620 ceiling in their private Companion chat and saves it as a condition → the value is absent from every other member's views, API responses and streams, the group chat and Companion group replies, notifications and the digest, analytics, logs and outbound requests | Zero occurrences in a full test-run scan | `private` schema with function-only access; fit labels instead of values; group-scope runs never receive private values, private chats or personal memory (ADR-017 as amended, ADR-037); digest has counts only (ADR-009); log redaction |
 | NFR-09 | A test run with synthetic PII → logs and traces contain none in clear text | Zero matches in a scan | Structured logging with an allow-list of fields; trace attributes use IDs and hashes |
 | NFR-10 | The consent store is unavailable → nothing is ingested into research and an alert fires | Zero rows ingested during the outage | Consent filter fails closed (ADR-010) |
 | NFR-11 | A raw research file passes 30 days after verified extraction → it is deleted and the deletion recorded | Deletion job record exists | S3 lifecycle plus a retention job keyed on `extracted_verified_at` (ADR-010, ADR-021) |
-| NFR-12 | Review of shipped client and server → no scoring, covert tracking, GPS, fingerprinting, contact upload, chat reading or training on participant data | Checklist passes; OpenAI API data not used for training; retention controls approved before participant data (ADR-025) | No third-party analytics SDK (ADR-011); no location APIs in the client; `store: false` and retention controls (ADR-025) |
+| NFR-12 | Review of shipped client and server → no scoring, covert tracking, GPS, fingerprinting, contact upload, reading of external chats, inferred or sensitive memory, or training on participant data; in-app messages read only by members, the Companion when addressed and the operator for a reported message | Checklist passes; OpenAI API data not used for training; retention controls approved before participant data (ADR-025) | No third-party analytics SDK (ADR-011); no location APIs in the client; `store: false` and retention controls (ADR-025); message and memory reads only through scoped functions, never by research roles (ADR-010, ADR-036, ADR-037); sensitive-category check at save (ADR-037) |
 | NFR-13 | A keyboard-only or 320 px guest follows an invite → reads prices and sources, responds privately, reviews the agreed revision, leaves | Automated and manual WCAG 2.2 AA checks pass | Text route list; no drag-only or map-only controls; registry components carry accessible text (R-44) |
 | NFR-14 | The model provider is unavailable → members can still view the guide, respond and agree a manually chosen revision | Journey completes without the model | Agreement and commit never depend on the model; deterministic top candidates with templated explanations when the model is down (ADR-020) |
 | NFR-15 | A pilot month passes → experience page and workspace availability is measured | ≥ 99.0% monthly (A-17) | Stateless containers behind ALB with two tasks for `web` and `api`; single-AZ RDS with PITR (ADR-003) |
@@ -476,10 +526,12 @@ One scenario per NFR: what happens, what the system does, how it is measured, an
 | NFR-28 | Privacy review → each DPDP obligation in A-37 maps to a control | Every obligation has a control | Consent events, access, correction and erasure flows, grievance contact, the participant-data gate and model-provider controls (ADR-024, ADR-025); controls listed in SECURITY.md (Stage 2b) |
 | NFR-29 | Release check: owner, member, removed member, external reader; simultaneous edits, stale voting links, revocation during a worker run, invalid component payload, map-provider failure, ambiguous import, deleted public content, research unavailable | QA records fixture, expected, actual, owner, action | Each item has a designed response: expected-version check, action grants, job revalidation, registry fallback, unverified segments, manual entry path, neutral unavailable page, asynchronous research |
 | NFR-30 | A data source without confirmed rights → not used in production | Catalogue rejects unconfirmed sources | `venue_source.rights_confirmed` required for production use; OSM attribution; seed permission required (R-18) |
+| NFR-31 | Two members are online; one posts → the other sees it; a connection drops and returns → messages catch up in order | Delivery ≤ 2 s at p95 on the A-16 profile; no lost or doubled message after reconnect | Single-transaction post with a per-conversation `seq`; `pg_notify` on commit wakes conversation streams directly instead of waiting for the outbox relay; resume by `Last-Event-ID` and `seq` (ADR-036, ADR-008) |
+| NFR-32 | The model provider is down, or the Companion is switched off → members still post and read; a mention gets "Isla can't reply right now" | Chat journey completes without the model | Posting never depends on the model; a Companion run is only admitted with the message and runs after it commits, so its failure never affects the post; `provider_unavailable` and the kill switch produce a templated Companion message (ADR-036, ADR-018 as amended) |
 
 ## Requirements → components
 
-Every pilot R-xx maps to at least one component. Component names are defined above; agent task types are defined in [AGENT_ARCHITECTURE.md](AGENT_ARCHITECTURE.md#journeys--agents). Travel requirements R-123–R-136 are **Won't** in this baseline and map to no component (X-01).
+Every pilot R-xx maps to at least one component. Component names are defined above; agent task types are defined in [AGENT_ARCHITECTURE.md](AGENT_ARCHITECTURE.md#journeys--agents). Travel requirements R-123–R-136 are **Won't** in this baseline and map to no component (X-01). R-137–R-155 come from CR-01.
 
 | R-xx | Requirement | Priority | Components |
 |---|---|---|---|
@@ -512,7 +564,7 @@ Every pilot R-xx maps to at least one component. Component names are defined abo
 | R-27 | Capture outing constraints | Must | constraints (group constraints); web.workspace |
 | R-28 | "I'd go if…" on a specific stop or time | Must | constraints (private conditions); proposals (conditional response); agent task `companion.interpret_condition_note` |
 | R-29 | Private conditions stay private | Must | constraints (private-condition functions in `private` schema); streams (per-viewer projection); authz |
-| R-30 | Reusable preferences kept separate from workspace values | Could | constraints (reusable preferences) |
+| R-30 | Reusable preferences kept separate from workspace values | Could | memory (personal memory, carry choice per plan); constraints |
 | R-31 | Smallest change first | Must | planning (candidate search and ranking); agent task `companion.propose_change` |
 | R-32 | At most two feasible options | Must | proposals; planning |
 | R-33 | Side-by-side comparison | Must | planning (comparison); web.workspace |
@@ -526,7 +578,7 @@ Every pilot R-xx maps to at least one component. Component names are defined abo
 | R-41 | Local shortlist | Should | planning (shortlist) |
 | R-42 | Start from a pasted link or note | Must | agent task `companion.extract_stops`; link-fetcher; catalogue (resolution); workspaces |
 | R-43 | Text route and external map links | Must | routing; day_of; web.workspace (text route) |
-| R-44 | Typed Companion output and bound actions | Must | action_grants; agent_control (component payload validation); web.registry |
+| R-44 | Typed Companion output and bound actions | Must | action_grants; agent_control (component payload validation; chat replies carry no actions); web.registry |
 | R-45 | Response types bound to a revision | Must | proposals (responses) |
 | R-46 | Response progress | Must | proposals (progress view); constraints (per-item counts); streams; web.stream_client |
 | R-47 | Conditional interest never becomes an automatic yes | Must | proposals |
@@ -560,16 +612,16 @@ Every pilot R-xx maps to at least one component. Component names are defined abo
 | R-75 | Separate permission to name or show a participant | Must | corrections; publishing (participant permissions) |
 | R-76 | Moderators remove withdrawn personal material from derived views | Must | moderation; publishing (rendition removal) |
 | R-77 | Plan the next one | Must | workspaces (plan next); identity (guest upgrade) |
-| R-78 | Nothing carries over except an attribution reference | Must | workspaces |
+| R-78 | Nothing carries over except an attribution reference | Must | workspaces (new group for Plan the next one; same group for Start a plan for this group); memory |
 | R-79 | Report content into moderation | Must | moderation |
 | R-80 | Hide content exposing personal details pending triage | Must | moderation; public_pages |
 | R-81 | Unpublish, revoke and block | Must | moderation; authz (blocked users); identity |
 | R-82 | Operational kill switch | Should | moderation (kill switches); agent_control; platform (job suspension) |
-| R-83 | In-product first; external only with opt-in and a reason | Must | notifications |
-| R-84 | Notification hygiene | Must | notifications |
+| R-83 | In-product first; external only with opt-in and a reason | Must | notifications; conversations (unread counts) |
+| R-84 | Notification hygiene | Must | notifications (digest once a day, never in quiet hours) |
 | R-85 | Creators cannot see who tried their post | Must | creator_insights |
 | R-86 | Creators see consent-safe evidence their guide helped | Should | creator_insights; metrics (suppression) |
-| R-87 | Separate consents | Must | consent |
+| R-87 | Separate consents | Must | consent (incl. memory); memory |
 | R-88 | Declining research keeps the full social experience | Must | consent; consent_filter |
 | R-89 | Research withdrawal | Must | consent; withdrawal; consent_filter |
 | R-90 | Adults only | Must | consent (adult self-declaration); identity |
@@ -605,3 +657,22 @@ Every pilot R-xx maps to at least one component. Component names are defined abo
 | R-120 | Usage metering and cost attribution | Must | metering |
 | R-121 | Spend and review-capacity caps | Must | metering (caps); agent_control (admission) |
 | R-122 | Show usage before expensive work | Could | metering; web.workspace |
+| R-137 | Group chat per plan | Must | conversations; streams (conversation stream); web.chat |
+| R-138 | Chat access follows membership | Must | conversations; authz; streams (access ended); web.stream_client |
+| R-139 | Plan events in the chat | Must | conversations (system messages from domain events, worker) |
+| R-140 | Private Companion chat | Must | conversations (`private.companion_message`); agent task `companion.reply_private`; constraints (confirm a suggested condition) |
+| R-141 | Private stays private | Must | conversations; streams (owner-only projection); agent_control (scope checks); notifications (digest counts only) |
+| R-142 | Companion in the group chat | Must | conversations (mention → admission); agent task `companion.reply_group`; agent_control (acceptance, posting); proposals (AS-01) |
+| R-143 | What the Companion reads | Must | tool gateway (`conversation.read_group_messages`, bounded); context_assembler |
+| R-144 | Solo planning | Must | workspaces (solo plan, new group); agent tasks `companion.reply_private`, `companion.extract_stops` (conversation source); web.chat |
+| R-145 | Unread and notifications | Should | conversations (read state, mentions); notifications (digest); streams (`isla.chat.unread`) |
+| R-146 | Report a message | Must | conversations (report snapshot); moderation |
+| R-147 | Message retention and erasure | Must | conversations; platform (retention job); consent (erasure) |
+| R-148 | Messages are not research data | Must | consent_filter (no grants on chat or memory); analytics (content-free events) |
+| R-149 | Conversation usage caps | Must | metering (reply counts); agent_control (admission); conversations (limit message) |
+| R-150 | Personal memory | Must | memory (`private.memory_entry`); constraints (private preferences in fit labels); context_assembler |
+| R-151 | Groups and group memory | Must | workspaces (planning groups); memory (`core.group_memory_entry`) |
+| R-152 | Confirm before remembering | Must | memory (save on command only); agent task `companion.suggest_memory` (candidates); action_grants |
+| R-153 | What Isla remembers | Must | memory (list, edit, delete, pause, export); web.workspace (S-52) |
+| R-154 | Memory in context | Must | context_assembler; tool gateway (`memory.read_context`); agent_control (memory references checked at acceptance) |
+| R-155 | Memory boundaries | Must | memory (sensitive and money checks, retention, erasure); consent_filter (no grants) |

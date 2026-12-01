@@ -1,8 +1,8 @@
 openapi: 3.1.0
 info:
   title: Isla API (consumer, control plane and pilot operations)
-  version: 0.1.2
-  summary: Served by the `api` container. Draft contract, Stage 2a; 0.1.2 adds two optional, additive items from Stage 2b.
+  version: 0.2.0
+  summary: Served by the `api` container. Draft contract, Stage 2a; 0.1.2 adds two optional, additive items from Stage 2b; 0.2.0 adds CR-01 (conversations, groups and memory), additively.
   description: |
     Contract for the web app and the ops console. Research endpoints are in `research-openapi.yaml`.
 
@@ -14,8 +14,10 @@ info:
     - Authorisation is server-side for every route and stream (NFR-06). `x-roles` lists who may call each
       operation; the role matrix test (NFR-29) is generated from it. Roles: `public`, `account`, `guest`,
       `member` (any current member incl. owner), `owner`, `condition_owner`, `author`, and staff roles
-      `staff:operator`, `staff:editor`, `staff:creator_lead`.
+      `staff:operator`, `staff:editor`, `staff:creator_lead`. CR-01 adds `conversation_owner` (the member whose
+      private Companion conversation it is), `message_author`, `group_member`, `group_owner` and `entry_author`.
     - Private condition values appear only in `/my-conditions` responses and the caller's own stream (R-29, NFR-08).
+    - A private Companion conversation and personal memory are returned only to their owner (R-140, R-150, NFR-08).
 servers:
   - url: https://api.isla.invalid
     description: Placeholder; real hostnames are set in M0.
@@ -33,6 +35,8 @@ tags:
   - {name: day-of, description: Day view}
   - {name: outcomes, description: 'Attendance, corrections and private memory'}
   - {name: me, description: 'Notifications, consent, preferences'}
+  - {name: conversations, description: 'Group chat and private Companion chat (CR-01, ADR-036)'}
+  - {name: memory, description: 'Planning groups, personal and group memory (CR-01, ADR-037)'}
   - {name: ops, description: Pilot operations (staff only)}
 
 paths:
@@ -1562,7 +1566,7 @@ paths:
         required: true
         content:
           application/json:
-            schema: {type: object, required: [scope, target, reason], properties: {scope: {type: string, enum: [agent_task, tool, public_link, job_kind]}, target: {type: string}, reason: {type: string, maxLength: 500}}}
+            schema: {type: object, required: [scope, target, reason], properties: {scope: {type: string, enum: [agent_task, tool, public_link, job_kind, chat_posting, memory]}, target: {type: string}, reason: {type: string, maxLength: 500}}}
       responses:
         '201':
           description: Enabled
@@ -1603,6 +1607,333 @@ paths:
                 type: array
                 items: {type: object, required: [notification_id, reason, attempted_at], properties: {notification_id: {type: string, format: uuid}, reason: {type: string}, attempted_at: {type: string, format: date-time}}}
 
+  # ---------------------------------------------------------------- conversations (CR-01, ADR-036)
+  /v1/workspaces/{workspaceId}/conversations:
+    parameters: [{$ref: '#/components/parameters/WorkspaceId'}]
+    get:
+      tags: [conversations]
+      operationId: listConversations
+      summary: The plan's group conversation and the caller's own private Companion conversation, with unread counts (R-137, R-140, R-145)
+      x-roles: [member]
+      responses:
+        '200':
+          description: Conversations the caller may read; never another member's private conversation
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/Conversation'}}
+        '403': {$ref: '#/components/responses/Forbidden'}
+    post:
+      tags: [conversations]
+      operationId: openPrivateConversation
+      summary: Open (or return) the caller's private Companion conversation in this plan; visible only to the caller (R-140)
+      x-roles: [member]
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      responses:
+        '200':
+          description: The caller's private conversation
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Conversation'}
+  /v1/conversations/{conversationId}/messages:
+    parameters: [{$ref: '#/components/parameters/ConversationId'}]
+    get:
+      tags: [conversations]
+      operationId: listMessages
+      summary: History by seq, newest first, paged backwards (R-137); deleted, removed and hidden messages have no text
+      x-roles: [member, conversation_owner]
+      parameters:
+        - {name: before_seq, in: query, schema: {type: integer, minimum: 1}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 50}}
+      responses:
+        '200':
+          description: Messages
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: './agui/custom-events.schema.json#/$defs/ChatMessage'}}
+        '403': {$ref: '#/components/responses/Forbidden'}
+    post:
+      tags: [conversations]
+      operationId: postMessage
+      summary: Post as oneself; the Idempotency-Key is the client message ID, so a retry posts once. A Companion mention, or any message in a private Companion conversation, admits a Companion run within the reply caps (R-142, R-149). Access is re-checked on every post (R-138)
+      x-roles: [member, conversation_owner]
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PostMessageRequest'}
+      responses:
+        '201':
+          description: Posted
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PostMessageResult'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+  /v1/conversations/{conversationId}/messages/{messageId}:
+    parameters: [{$ref: '#/components/parameters/ConversationId'}, {$ref: '#/components/parameters/MessageId'}]
+    patch:
+      tags: [conversations]
+      operationId: editMessage
+      summary: Edit one's own message; shown as edited (R-137)
+      x-roles: [message_author]
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [text], properties: {text: {type: string, minLength: 1, maxLength: 2000}}}
+      responses:
+        '200':
+          description: Edited
+          content:
+            application/json:
+              schema: {$ref: './agui/custom-events.schema.json#/$defs/ChatMessage'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+    delete:
+      tags: [conversations]
+      operationId: deleteMessage
+      summary: Delete one's own message; shown as "Message deleted" (R-137)
+      x-roles: [message_author]
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      responses:
+        '204': {description: Deleted}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /v1/conversations/{conversationId}/read:
+    parameters: [{$ref: '#/components/parameters/ConversationId'}]
+    post:
+      tags: [conversations]
+      operationId: markConversationRead
+      summary: Move the caller's read marker (R-145)
+      x-roles: [member, conversation_owner]
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [last_read_seq], properties: {last_read_seq: {type: integer, minimum: 0}}}
+      responses:
+        '204': {description: Saved}
+  /v1/conversations/{conversationId}/stream:
+    parameters: [{$ref: '#/components/parameters/ConversationId'}]
+    get:
+      tags: [conversations]
+      operationId: streamConversation
+      summary: 'Per-viewer SSE stream: MESSAGES_SNAPSHOT, isla.chat.* events and accepted Companion replies as TEXT_MESSAGE_* (ADR-008 as amended, ADR-036); closed by isla.access.ended (R-138)'
+      x-roles: [member, conversation_owner]
+      parameters: [{$ref: '#/components/parameters/LastEventId'}]
+      responses:
+        '200':
+          description: 'text/event-stream; each `data:` is an AG-UI event (agui/agui-event.schema.json)'
+          content:
+            text/event-stream:
+              schema: {type: string}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /v1/conversations/{conversationId}/messages/{messageId}/report:
+    parameters: [{$ref: '#/components/parameters/ConversationId'}, {$ref: '#/components/parameters/MessageId'}]
+    post:
+      tags: [conversations]
+      operationId: reportMessage
+      summary: Report a group message; the operator sees only a snapshot of this message; a personal-details report hides it at once (R-146)
+      x-roles: [member]
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/MessageReportRequest'}
+      responses:
+        '201':
+          description: Case opened
+          content:
+            application/json:
+              schema: {type: object, required: [case_id], properties: {case_id: {type: string}}}
+
+  # ---------------------------------------------------------------- groups and memory (CR-01, ADR-037)
+  /v1/me/groups:
+    get:
+      tags: [memory]
+      operationId: listMyGroups
+      summary: Planning groups the caller belongs to, with their plans (R-151)
+      x-roles: [account, guest]
+      responses:
+        '200':
+          description: Groups
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/PlanningGroup'}}
+  /v1/groups/{groupId}/leave:
+    parameters: [{$ref: '#/components/parameters/GroupId'}]
+    post:
+      tags: [memory]
+      operationId: leaveGroup
+      summary: Leave the group; the caller's group-memory entries are deleted (Q-50). Plan memberships are unchanged
+      x-roles: [group_member]
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      responses:
+        '204': {description: Left}
+  /v1/groups/{groupId}/memory:
+    parameters: [{$ref: '#/components/parameters/GroupId'}]
+    get:
+      tags: [memory]
+      operationId: listGroupMemory
+      summary: The group's memory with author, date and source (R-151, R-153)
+      x-roles: [group_member]
+      responses:
+        '200':
+          description: Entries
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/MemoryEntry'}}
+    post:
+      tags: [memory]
+      operationId: addGroupMemoryEntry
+      summary: Add an entry the caller states, or confirm a suggestion; refused for sensitive categories, money amounts or another member's name (R-152, R-155). Needs memory consent (R-87)
+      x-roles: [group_member]
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SaveMemoryEntryRequest'}
+      responses:
+        '201':
+          description: Saved
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MemoryEntry'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+  /v1/groups/{groupId}/memory/{entryId}:
+    parameters: [{$ref: '#/components/parameters/GroupId'}, {$ref: '#/components/parameters/EntryId'}]
+    patch:
+      tags: [memory]
+      operationId: editGroupMemoryEntry
+      x-roles: [entry_author]
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [text], properties: {text: {type: string, minLength: 1, maxLength: 200}}}
+      responses:
+        '200':
+          description: Edited
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MemoryEntry'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+    delete:
+      tags: [memory]
+      operationId: deleteGroupMemoryEntry
+      summary: The author, or the group owner (R-151)
+      x-roles: [entry_author, group_owner]
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      responses:
+        '204': {description: Deleted}
+  /v1/me/memory:
+    get:
+      tags: [memory]
+      operationId: listMyMemory
+      summary: The caller's personal memory and its status (R-150, R-153); only ever the caller's own
+      x-roles: [account, guest]
+      responses:
+        '200':
+          description: Personal memory
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MyMemory'}
+    post:
+      tags: [memory]
+      operationId: addMyMemoryEntry
+      summary: Save an entry the caller states, or confirm a suggestion; refused for sensitive categories (R-152, R-155). Needs memory consent (R-87)
+      x-roles: [account, guest]
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SaveMemoryEntryRequest'}
+      responses:
+        '201':
+          description: Saved
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MemoryEntry'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+  /v1/me/memory/{entryId}:
+    parameters: [{$ref: '#/components/parameters/EntryId'}]
+    patch:
+      tags: [memory]
+      operationId: editMyMemoryEntry
+      x-roles: [account, guest]
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, properties: {text: {type: string, minLength: 1, maxLength: 200}, comfort_range: {$ref: './common.schema.json#/$defs/MoneyRange'}}}
+      responses:
+        '200':
+          description: Edited
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MemoryEntry'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+    delete:
+      tags: [memory]
+      operationId: deleteMyMemoryEntry
+      summary: Gone from the next Companion context (R-153)
+      x-roles: [account, guest]
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      responses:
+        '204': {description: Deleted}
+  /v1/me/memory/settings:
+    put:
+      tags: [memory]
+      operationId: setMemoryStatus
+      summary: Pause or resume memory (nothing deleted); turning it off is withdrawing the memory consent, which deletes personal entries and the caller's group entries (Q-49)
+      x-roles: [account, guest]
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [status], properties: {status: {type: string, enum: ['on', paused]}}}
+      responses:
+        '204': {description: Saved}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /v1/me/memory/export:
+    get:
+      tags: [memory]
+      operationId: exportMyMemory
+      summary: Everything the caller has in memory, personal and authored group entries, as JSON (R-153)
+      x-roles: [account, guest]
+      responses:
+        '200':
+          description: Export
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/MemoryEntry'}}
+  /v1/workspaces/{workspaceId}/memory-carry:
+    parameters: [{$ref: '#/components/parameters/WorkspaceId'}]
+    put:
+      tags: [memory]
+      operationId: setMemoryCarry
+      summary: Choose which personal entries do not carry into this plan (R-30); by default all do
+      x-roles: [member]
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [excluded_entry_ids], properties: {excluded_entry_ids: {type: array, items: {type: string, format: uuid}}}}
+      responses:
+        '204': {description: Saved}
+
 components:
   securitySchemes:
     sessionCookie:
@@ -1634,6 +1965,10 @@ components:
     IfMatchRevision: {name: If-Match, in: header, required: true, schema: {type: string, pattern: '^"rev-[0-9]+"$'}, description: Expected head revision (R-54)}
     IfMatchDraft: {name: If-Match, in: header, required: true, schema: {type: string, pattern: '^"draft-[0-9]+"$'}}
     LastEventId: {name: Last-Event-ID, in: header, required: false, schema: {type: string}, description: Resume cursor (ADR-008)}
+    ConversationId: {name: conversationId, in: path, required: true, schema: {type: string, format: uuid}}
+    MessageId: {name: messageId, in: path, required: true, schema: {type: string, format: uuid}}
+    GroupId: {name: groupId, in: path, required: true, schema: {type: string, format: uuid}}
+    EntryId: {name: entryId, in: path, required: true, schema: {type: string, format: uuid}}
   responses:
     BadRequest:
       description: Malformed request
@@ -1924,8 +2259,9 @@ components:
       type: object
       required: [kind]
       properties:
-        kind: {type: string, enum: [try_this, plan_next]}
+        kind: {type: string, enum: [try_this, plan_next, solo, group_next], description: 'solo (J-11) and group_next (Start a plan for this group, R-78) added in 0.2.0'}
         source_version_id: {type: string, format: uuid, description: Required for try_this}
+        planning_group_id: {type: string, format: uuid, description: 'Required for group_next: a group the caller belongs to; its members are invited, never added (ADR-037)'}
         prior_workspace_id: {type: string, format: uuid, description: Required for plan_next; only an attribution reference carries over (R-78)}
         title: {type: string, maxLength: 120}
         channel: {type: string, enum: [creator_link, collection, correction_link, member_share, staff_introduction, direct, unknown]}
@@ -2018,6 +2354,7 @@ components:
         edited: {$ref: '#/components/schemas/SetConditionRequest'}
     Preferences:
       type: object
+      description: 'Since 0.2.0 (CR-01, R-30): a view of personal memory entries with source preference_form; saving needs the memory consent (ADR-037)'
       properties:
         pace: {type: [string, 'null'], enum: [relaxed, moderate, busy, null]}
         budget_style: {type: [string, 'null'], enum: [budget, moderate, comfortable, null]}
@@ -2156,9 +2493,10 @@ components:
       type: object
       required: [source_kind]
       properties:
-        source_kind: {type: string, enum: [url, text]}
+        source_kind: {type: string, enum: [url, text, conversation], description: 'conversation (AS-11, 0.2.0): draft stops from the caller''s own private Companion conversation'}
         url: {type: string, format: uri, maxLength: 2048}
         text: {type: string, maxLength: 4000}
+        conversation_id: {type: string, format: uuid}
     Extraction:
       type: object
       required: [extraction_id, status]
@@ -2254,7 +2592,7 @@ components:
       required: [notification_id, reason, sender_label, title, created_at]
       properties:
         notification_id: {type: string, format: uuid}
-        reason: {type: string, enum: [personal_invitation, material_change, outcome_request, research_reminder, system]}
+        reason: {type: string, enum: [personal_invitation, material_change, outcome_request, research_reminder, system, chat_digest]}
         sender_label: {type: string, enum: [person, research_team, isla], description: Human invitations distinguishable from researcher reminders (R-84)}
         title: {type: string}
         workspace_id: {type: [string, 'null'], format: uuid}
@@ -2265,13 +2603,14 @@ components:
       required: [email_opt_in]
       properties:
         email_opt_in: {type: boolean}
+        chat_digest_opt_in: {type: boolean, default: false, description: 'One email a day at 19:00 IST with unread counts, never message text (R-145, ADR-009 as amended). Added 0.2.0'}
         email: {type: [string, 'null'], format: email}
         quiet_hours: {type: object, readOnly: true, properties: {start: {type: string}, end: {type: string}, timezone: {type: string}}}
     Consent:
       type: object
       required: [consent_kind, status, updated_at]
       properties:
-        consent_kind: {type: string, enum: [participation, research, recording, public_attribution]}
+        consent_kind: {type: string, enum: [participation, research, recording, public_attribution, memory]}
         status: {type: string, enum: [given, withdrawn, not_given]}
         scope_workspace_id: {type: [string, 'null'], format: uuid}
         notice_version: {type: string}
@@ -2280,7 +2619,7 @@ components:
       type: object
       required: [consent_kind, status, notice_version]
       properties:
-        consent_kind: {type: string, enum: [participation, research, recording, public_attribution]}
+        consent_kind: {type: string, enum: [participation, research, recording, public_attribution, memory]}
         status: {type: string, enum: [given, withdrawn]}
         scope_workspace_id: {type: string, format: uuid}
         notice_version: {type: string}
@@ -2350,8 +2689,9 @@ components:
       required: [case_id, target_type, target_id, status, created_at, history]
       properties:
         case_id: {type: string}
-        target_type: {type: string}
+        target_type: {type: string, enum: [experience_version, correction, media, message]}
         target_id: {type: string, format: uuid}
+        message_snapshot: {type: object, description: 'For a reported message only: that message, its author and time; nothing else from the chat (R-146)', properties: {text: {type: string, maxLength: 2000}, author_display_name: {type: string}, posted_at: {type: string, format: date-time}}}
         reason: {type: string}
         exposes_personal: {type: boolean}
         status: {type: string, enum: [open, hidden, restored, edited, withdrawn, closed]}
@@ -2372,10 +2712,89 @@ components:
       required: [kill_switch_id, scope, target, enabled]
       properties:
         kill_switch_id: {type: string, format: uuid}
-        scope: {type: string, enum: [agent_task, tool, public_link, job_kind]}
+        scope: {type: string, enum: [agent_task, tool, public_link, job_kind, chat_posting, memory]}
         target: {type: string}
         enabled: {type: boolean}
         reason: {type: string}
         enabled_at: {type: string, format: date-time}
         released_at: {type: [string, 'null'], format: date-time}
         remediation_check: {type: [string, 'null']}
+    Conversation:
+      type: object
+      required: [conversation_id, workspace_id, conversation_kind, unread, mentioned]
+      properties:
+        conversation_id: {type: string, format: uuid}
+        workspace_id: {type: string, format: uuid}
+        conversation_kind: {$ref: './common.schema.json#/$defs/ConversationKind'}
+        last_seq: {type: integer, minimum: 0}
+        unread: {type: integer, minimum: 0}
+        mentioned: {type: boolean}
+        first_unread_seq: {type: [integer, 'null'], minimum: 1}
+        posting_paused: {type: boolean, description: chat_posting kill switch on (ADR-036)}
+        companion: {type: object, properties: {available: {type: boolean}, replies_left_today_plan: {type: integer, minimum: 0}, replies_left_today_me: {type: integer, minimum: 0}}, description: 'Reply caps, Q-43 (R-149)'}
+    PostMessageRequest:
+      type: object
+      properties:
+        text: {type: string, minLength: 1, maxLength: 2000, description: 'Plain text, emoji and links (Q-39). @Isla mentions the Companion; member mentions are listed in mention_member_ids'}
+        mention_member_ids: {type: array, maxItems: 10, items: {type: string, format: uuid}}
+        card: {$ref: './agui/custom-events.schema.json#/$defs/PlanCardRef'}
+      anyOf:
+        - required: [text]
+        - required: [card]
+    PostMessageResult:
+      type: object
+      required: [message]
+      properties:
+        message: {$ref: './agui/custom-events.schema.json#/$defs/ChatMessage'}
+        companion_run_id: {type: [string, 'null'], format: uuid, description: Set when a Companion reply run was admitted}
+        companion_status: {type: string, enum: [none, replying, limit_reached_plan, limit_reached_me, unavailable]}
+    PlanningGroup:
+      type: object
+      required: [group_id, owner_id, members, plans]
+      properties:
+        group_id: {type: string, format: uuid}
+        owner_id: {type: string, format: uuid}
+        members: {type: array, items: {type: object, required: [user_id, display_name], properties: {user_id: {type: string, format: uuid}, display_name: {type: string}}}}
+        plans: {type: array, items: {$ref: '#/components/schemas/WorkspaceSummary'}}
+        memory_entries: {type: integer, minimum: 0}
+    MemoryEntry:
+      type: object
+      required: [entry_id, scope, kind, text, source, created_at]
+      properties:
+        entry_id: {type: string, format: uuid}
+        scope: {$ref: './common.schema.json#/$defs/MemoryScope'}
+        kind: {$ref: './common.schema.json#/$defs/MemoryEntryKind'}
+        text: {type: string, maxLength: 200}
+        comfort_range: {$ref: './common.schema.json#/$defs/MoneyRange', description: Personal entries only}
+        source: {type: string, enum: [chat, outcome, preference_form, typed]}
+        source_workspace_id: {type: [string, 'null'], format: uuid}
+        group_id: {type: [string, 'null'], format: uuid}
+        author: {type: object, properties: {user_id: {type: string, format: uuid}, display_name: {type: string}}, description: Group entries only}
+        created_at: {type: string, format: date-time}
+        updated_at: {type: [string, 'null'], format: date-time}
+        last_used_at: {type: [string, 'null'], format: date-time}
+    MyMemory:
+      type: object
+      required: [status, entries]
+      properties:
+        status: {type: string, enum: ['off', 'on', paused], description: Off until the memory consent is given (Q-49)}
+        entries: {type: array, items: {$ref: '#/components/schemas/MemoryEntry'}}
+    SaveMemoryEntryRequest:
+      type: object
+      description: Either a typed entry (kind and text) or a suggestion to confirm (suggestion_artifact_hash). The server runs the boundaries check on both (ADR-037)
+      properties:
+        kind: {$ref: './common.schema.json#/$defs/MemoryEntryKind'}
+        text: {type: string, minLength: 1, maxLength: 200}
+        comfort_range: {$ref: './common.schema.json#/$defs/MoneyRange'}
+        suggestion_artifact_hash: {$ref: './common.schema.json#/$defs/ContentHash'}
+        source: {type: string, enum: [typed, preference_form], default: typed}
+      anyOf:
+        - required: [kind, text]
+        - required: [suggestion_artifact_hash]
+    MessageReportRequest:
+      type: object
+      required: [reason, exposes_personal]
+      properties:
+        reason: {type: string, enum: [exposes_personal_details, abusive, spam, other]}
+        exposes_personal: {type: boolean, description: 'When true the message is hidden from members at once, pending triage (R-146)'}
+        detail: {type: string, maxLength: 500}

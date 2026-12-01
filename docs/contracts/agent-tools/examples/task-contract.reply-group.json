@@ -1,0 +1,98 @@
+{
+  "schema_version": "0.2.0",
+  "contract_id": "0193a6e1-7c2b-7067-8067-000000000067",
+  "contract_version": "companion.reply_group@0.2.0",
+  "tenant_id": "isla-pilot",
+  "run_id": "0193a6e1-7c2b-7063-8063-000000000063",
+  "task_type": "companion.reply_group",
+  "scope": {
+    "kind": "workspace",
+    "workspace_id": "0193a6e1-7c2b-7001-8001-000000000001"
+  },
+  "acceptance_owner": {
+    "kind": "deterministic_validator",
+    "role": "agent_control.reply_checks"
+  },
+  "objective": "Answer Aarav's question in the group chat about a cheaper alternative to the café, using only plan facts, group memory and the recent messages; ask for options if a change is wanted.",
+  "trigger": {
+    "kind": "chat_mention",
+    "requested_by": "0193a6e1-7c2b-700a-800a-00000000000a",
+    "requested_at": "2026-12-06T09:40:00+05:30"
+  },
+  "input": {
+    "conversation_id": "0193a6e1-7c2b-7060-8060-000000000060",
+    "trigger_message_id": "0193a6e1-7c2b-7062-8062-000000000062",
+    "trigger_seq": 42,
+    "since_seq": 31,
+    "max_messages": 30
+  },
+  "input_refs": [
+    {
+      "kind": "workspace",
+      "id": "0193a6e1-7c2b-7001-8001-000000000001",
+      "version": "18"
+    },
+    {
+      "kind": "conversation",
+      "id": "0193a6e1-7c2b-7060-8060-000000000060",
+      "version": "42"
+    },
+    {
+      "kind": "planning_group",
+      "id": "0193a6e1-7c2b-7064-8064-000000000064"
+    },
+    {
+      "kind": "memory_set",
+      "id": "0193a6e1-7c2b-7064-8064-000000000064",
+      "version": "sha256:5c7f0f5f2a8e1b6d3c9e4a7b0d1f2e3c4b5a69788796a5b4c3d2e1f0a9b8c7d6"
+    },
+    {
+      "kind": "catalogue",
+      "id": "indiranagar",
+      "version": "2026-12-01"
+    }
+  ],
+  "allowed_tools": [
+    "workspace.read_plan",
+    "conversation.read_group_messages",
+    "memory.read_context",
+    "constraints.fit_summary",
+    "catalogue.get_place",
+    "conversation.write_candidate_reply"
+  ],
+  "data_classification": "workspace",
+  "capability": "conversation",
+  "skill_version": "reply_group-skill@0.1.0",
+  "budget": {
+    "max_steps": 4,
+    "max_model_calls": 2,
+    "max_tool_calls": 8,
+    "max_input_tokens": 12000,
+    "max_output_tokens": 3000,
+    "max_wall_time_s": 20,
+    "max_retries": 1,
+    "max_children": 0,
+    "max_cost": {
+      "amount": "0.50",
+      "currency": "INR"
+    }
+  },
+  "expected_output": "chat_reply",
+  "acceptance_checks": [
+    "schema",
+    "scope_and_freshness",
+    "no_action_in_text",
+    "no_answering_for_members",
+    "memory_refs_from_envelope",
+    "member_refs_only"
+  ],
+  "approval_policy": {
+    "kind": "information_only"
+  },
+  "idempotency_key": "reply:0193a6e1-7c2b-7060-8060-000000000060:42",
+  "provenance_requirements": {
+    "sources_required": false,
+    "evidence_links_required": false
+  },
+  "created_at": "2026-12-06T04:10:00Z"
+}

@@ -1,6 +1,6 @@
 # ADR-010: Research runs behind a consent filter, in separate processes, schemas, buckets and keys
 
-Status: Accepted    Date: 2026-11-30
+Status: Accepted; amended 2026-12-02 by CR-01 (messages and memory excluded)    Date: 2026-11-30
 Owner: Tech lead · Decided by the tech lead (Stage 2a)
 
 **Context.** The PRD's *Separation of duties*: the consumer app owns activity and workspace state; a consent filter produces a study-specific evidence stream; analytics owns queries; model workers interpret bounded evidence; reviewers approve. Separate service identities, storage access and audit logs (NFR-22). A missing research service must not prevent an outing (NFR-14). Consent enforcement fails closed (NFR-10). Declining research keeps the full social experience and keeps the person's records out of research (R-88). The research service reads only pseudonymised, consent-scoped snapshots and cannot update plans, message members, read private chats, browse profiles, publish, alter allocation or change prices (R-106). Withdrawal propagates to every store (R-89, R-104). Raw research files are deleted 30 days after verified extraction (NFR-11).
@@ -28,3 +28,9 @@ Owner: Tech lead · Decided by the tech lead (Stage 2a)
 **Verification.** NFR-10: consent store unavailable → nothing ingested, alert fires. R-88: a member who declined research has no evidence rows and the brief shows the coverage limit. NFR-22: research roles denied on `core` and `research_identity`. R-106: research agent asking to write a revision is denied before any effect.
 
 **Rollback.** Moving research to its own database later is a data copy plus connection change; the filter's output contract stays the same.
+
+**Amendment, 2026-12-02 (CR-01, applied with [ADR-036](ADR-036-messaging-on-our-stack.md) and [ADR-037](ADR-037-companion-memory-map.md)).**
+- **Excluded from research entirely (R-148):** group messages, private Companion chats, message reports and both memory stores (`core.conversation`, `core.message`, `private.companion_message`, `core.message_report`, `private.memory_entry`, `core.group_memory_entry`). The consent filter has no grants on them, and the outbox events about them (`MessagePosted`, `CompanionReplied`, `MemoryEntrySaved` and the rest) carry IDs, kinds and counts, never text, so even a consented member's chat never becomes evidence.
+- Research sees only the content-free counts that analytics measures for KPI-15, through the existing path (ADR-011). Interview notes about chat use still enter only through intake with consent (R-97).
+- R-106 already forbids the research service from reading private chats; it now also has no path to group chat or memory.
+- Verification adds: a consented member's messages and memory produce no `research.evidence` rows; the research roles are denied on the new tables (NFR-22 test).

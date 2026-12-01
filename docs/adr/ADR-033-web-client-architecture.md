@@ -1,6 +1,6 @@
 # ADR-033: Web client: generated API client, one stream client, registry validated against the contract, a small service worker, shadcn/ui on Radix
 
-Status: Accepted    Date: 2026-12-01
+Status: Accepted; amended 2026-12-02 by CR-01 (chat views)    Date: 2026-12-01
 Owner: Tech lead · Decided by the tech lead (Stage 2b)
 
 **Context.** ADR-004 makes the workspace a client app over the API and SSE streams, with server-rendered public pages and a service worker for a read-only cached plan (R-61). ADR-008 fixes the streams and AG-UI vocabulary; ADR-026 puts maps behind `MapView`. The UI must render only registry components with schema-validated props and fall back to readable facts (R-44); it must rebuild run and workspace state after a reconnect (C10); no edit may be queued offline (R-61); every control works by keyboard (NFR-13, ADR-027); copy is English (NFR-26) and money is INR (Q-14). UI_DESIGN.md (Stage 2b) needs these choices to describe states consistently.
@@ -26,3 +26,10 @@ Owner: Tech lead · Decided by the tech lead (Stage 2b)
 **Verification.** C10 (reconnect converges); R-44 (invalid payload → Fallback, no action); R-61 (offline view read-only, no request queued, no tile URLs in the cache: ADR-026's check); NFR-13 via ADR-027's axe runs.
 
 **Rollback.** Each part sits behind a small module (`api`, `stream_client`, `registry`, `sw`, `MapView`) and can be replaced alone.
+
+**Amendment, 2026-12-02 (CR-01, applied with [ADR-036](ADR-036-messaging-on-our-stack.md) and [ADR-037](ADR-037-companion-memory-map.md)).**
+- **Chat views** (S-48 group chat, S-49 private Companion chat, S-50 solo start): a virtualised message list (TanStack Virtual) that keeps place when history pages in; the one stream client gains the conversation stream (ADR-008, amended) with the same cursor, snapshot and duplicate rules; optimistic send shows "Sending…" with the client message ID as the `Idempotency-Key`, then the server's `seq` orders it; a failed send stays in the composer with Retry, never re-sent automatically.
+- **Rendering:** message text is plain text escaped by React; URLs are linkified with `rel="noopener noreferrer nofollow"`; no link previews; plan cards and Companion components render only from the registry (R-44). @mentions use an accessible combobox (Radix), keyboard-operable (ADR-027).
+- **Offline (R-61, S-22):** the service worker now also caches the last 50 messages of the **group** chat for plans the member has opened, read-only, with the time of the last refresh. It never caches a private Companion chat or memory, never queues a message, and clears chat caches with the plan (leave, removal, sign-out).
+- **Memory surfaces:** memory chips on cited entries, the save prompt and S-52 use registry components (`MemoryChips`, `MemorySuggestion`); the confirm action is a server-issued grant like any other.
+- Verification adds: offline chat is read-only and nothing is queued; the cache holds no private chat (R-61 test extended); C10 for the conversation stream.

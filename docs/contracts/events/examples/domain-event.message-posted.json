@@ -1,0 +1,30 @@
+{
+  "event_id": "0193a6e1-7c2b-706f-806f-00000000006f",
+  "schema_version": "0.2.0",
+  "type": "MessagePosted",
+  "occurred_at": "2026-12-06T04:10:00Z",
+  "aggregate": {
+    "type": "conversation",
+    "id": "0193a6e1-7c2b-7060-8060-000000000060"
+  },
+  "aggregate_seq": 42,
+  "actor": {
+    "type": "human",
+    "id": "0193a6e1-7c2b-700a-800a-00000000000a"
+  },
+  "correlation_id": "c42",
+  "request_id": "cmsg_01JF0Q8Y",
+  "payload": {
+    "conversation_id": "0193a6e1-7c2b-7060-8060-000000000060",
+    "workspace_id": "0193a6e1-7c2b-7001-8001-000000000001",
+    "conversation_kind": "group",
+    "message_id": "0193a6e1-7c2b-7062-8062-000000000062",
+    "seq": 42,
+    "author_kind": "member",
+    "author_member_id": "0193a6e1-7c2b-700a-800a-00000000000a",
+    "kind": "text",
+    "mentioned_member_ids": [],
+    "mentions_companion": true,
+    "run_id": "0193a6e1-7c2b-7063-8063-000000000063"
+  }
+}

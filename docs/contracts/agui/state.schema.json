@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://schemas.isla.invalid/v0/agui/state.schema.json",
-  "x-contract-version": "0.1.0",
+  "x-contract-version": "0.2.0",
   "title": "AG-UI shared state",
   "description": "Snapshots sent as STATE_SNAPSHOT and patched by STATE_DELTA. Both are per-viewer projections built by the server; the UI renders from them and never from text (ADR-008). Fields marked viewer-only appear only on that member's own stream.",
   "$defs": {
@@ -82,7 +82,9 @@
                 "extraction",
                 "case_links",
                 "case_codes",
-                "brief"
+                "brief",
+                "chat_reply",
+                "memory_suggestion"
               ]
             },
             "id": {
@@ -325,6 +327,70 @@
         },
         "updated_at": {
           "$ref": "../common.schema.json#/$defs/Timestamp"
+        },
+        "workspace_kind": {
+          "type": "string",
+          "enum": [
+            "try_this",
+            "plan_next",
+            "solo",
+            "group_next"
+          ]
+        },
+        "planning_group_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "chat": {
+          "type": "object",
+          "description": "CR-01. Counts and IDs only; the private conversation and its unread count are viewer-only.",
+          "additionalProperties": false,
+          "required": [
+            "group_conversation_id",
+            "unread",
+            "mentioned"
+          ],
+          "properties": {
+            "group_conversation_id": {
+              "$ref": "../common.schema.json#/$defs/Uuid"
+            },
+            "unread": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "mentioned": {
+              "type": "boolean"
+            },
+            "posting_paused": {
+              "type": "boolean",
+              "description": "chat_posting kill switch on (ADR-036)."
+            },
+            "private_conversation_id": {
+              "$ref": "../common.schema.json#/$defs/Uuid"
+            },
+            "private_unread": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "memory": {
+          "type": "object",
+          "description": "Viewer-only (CR-01, ADR-037).",
+          "additionalProperties": false,
+          "properties": {
+            "status": {
+              "type": "string",
+              "enum": [
+                "off",
+                "on",
+                "paused"
+              ]
+            },
+            "group_entries": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
         }
       }
     },

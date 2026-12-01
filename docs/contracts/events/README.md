@@ -1,6 +1,6 @@
 # Event contracts
 
-Version **0.1.0** (draft, Stage 2a). Rules: [ADR-015](../../adr/ADR-015-contract-schemas-and-versioning.md). Delivery: transactional outbox, at least once, consumers deduplicate by `event_id` ([ADR-005](../../adr/ADR-005-postgres-job-queue-leases-fencing.md), [ADR-013](../../adr/ADR-013-authoritative-state-and-transactions.md)).
+Version **0.2.0** (draft; 0.2.0 adds CR-01 conversation, group and memory events, 2026-12-02). Rules: [ADR-015](../../adr/ADR-015-contract-schemas-and-versioning.md). Delivery: transactional outbox, at least once, consumers deduplicate by `event_id` ([ADR-005](../../adr/ADR-005-postgres-job-queue-leases-fencing.md), [ADR-013](../../adr/ADR-013-authoritative-state-and-transactions.md)).
 
 | Schema | Holds | Read by |
 |---|---|---|
@@ -8,7 +8,7 @@ Version **0.1.0** (draft, Stage 2a). Rules: [ADR-015](../../adr/ADR-015-contract
 | [execution-event.schema.json](execution-event.schema.json) | Agent-run events (`ExecutionEvent`) | Run stream (projected to AG-UI), `agent_control`, operators |
 | [analytics-event.schema.json](analytics-event.schema.json) | Pilot product analytics with the PRD envelope | `research-api` metrics (KPI queries) |
 
-**Privacy rule for every event:** no private condition values, private notes, budgets of named people, message bodies, addresses, raw page text or raw prompts (NFR-08, R-114). Domain events may carry internal user and member IDs because the outbox is internal; analytics events carry only pseudonymous keys, and per-viewer streams strip IDs a viewer may not see.
+**Privacy rule for every event:** no private condition values, private notes, budgets of named people, message bodies (group or private chat), memory entry text, addresses, raw page text or raw prompts (NFR-08, R-114, R-148). Domain events may carry internal user and member IDs because the outbox is internal; analytics events carry only pseudonymous keys, and per-viewer streams strip IDs a viewer may not see.
 
 ## Domain events
 
@@ -65,6 +65,16 @@ Naming: past-tense PascalCase. `aggregate_seq` equals the aggregate's `row_versi
 | `BriefStatusChanged` | brief | `briefs` | research_console |
 | `DecisionRecorded` | decision | `decision_log` | research_console |
 | `UsageRecorded` | usage | `metering` | metrics (cost) |
+| `ConversationCreated` | conversation | `conversations` | streams |
+| `MessagePosted` | conversation | `conversations` | agent_control (Companion admission on a mention or a private message), notifications (mentions, digest), analytics (`message_posted`), streams (projection; wake-up is NOTIFY, ADR-036) |
+| `MessageEdited`, `MessageDeleted` | conversation | `conversations` | streams |
+| `MessageReported` | conversation | `conversations` | moderation (case), streams (hide if personal) |
+| `MessagesErased` | user | `consent` (erasure) | streams |
+| `MessagesRead` | conversation | `conversations` | streams (`isla.chat.unread`) |
+| `CompanionReplied` | conversation | `agent_control` (acceptance) | streams, analytics (`companion_replied`), proposals (when options were requested) |
+| `PlanningGroupCreated`, `GroupMemberJoined`, `GroupMemberLeft` | planning_group | `workspaces` | memory (remove a leaver's entries, Q-50), notifications (invitations to a group's new plan) |
+| `MemoryEntrySaved`, `MemoryEntryUpdated`, `MemoryEntryDeleted` | user or planning_group | `memory` | analytics (`memory_entry_saved`, `memory_entry_deleted`), streams |
+| `MemorySettingChanged` | user | `memory` | analytics (`memory_setting_changed`) |
 
 ## Execution events
 
@@ -72,7 +82,7 @@ Naming: past-tense PascalCase. `aggregate_seq` equals the aggregate's `row_versi
 
 ## Analytics events
 
-The PRD's pilot event families (*Event contract*), emitted only at these triggers (R-115). A model invocation is never a conversion. Author previews, staff test traffic, bots and demo content are stored with `excluded` set and never counted. KPI definitions and the events each is measured by are owned by [REQUIREMENTS.md, KPIs](../../product/REQUIREMENTS.md#kpis). Every event named there for KPI-02–KPI-12 exists in this schema (checked 2026-12-01). KPI-01 and KPI-05 come from coded cases and paired comparisons in `research-api`; KPI-10 comes from `ops.usage_record`. Dashboards are in OBSERVABILITY.md (Stage 2b).
+The PRD's pilot event families (*Event contract*), emitted only at these triggers (R-115). A model invocation is never a conversion. Author previews, staff test traffic, bots and demo content are stored with `excluded` set and never counted. KPI definitions and the events each is measured by are owned by [REQUIREMENTS.md, KPIs](../../product/REQUIREMENTS.md#kpis). Every event named there for KPI-02–KPI-12 and KPI-15 exists in this schema (checked 2026-12-02). KPI-01 and KPI-05 come from coded cases and paired comparisons in `research-api`; KPI-10 comes from `ops.usage_record`. Dashboards are in OBSERVABILITY.md (Stage 2b).
 
 | Event | Authoritative trigger |
 |---|---|
@@ -93,4 +103,12 @@ The PRD's pilot event families (*Event contract*), emitted only at these trigger
 | `operator_intervened` | Operator logs an intervention, including off-platform reminders |
 | `consent_changed` | Consent given or withdrawn |
 | `claim_reviewed` | Reviewer acts on a claim |
+| `message_posted` (CR-01) | Message committed, group or private; content-free |
+| `companion_replied` (CR-01) | Companion reply posted after acceptance, or a limit or unavailable message |
+| `memory_entry_saved` (CR-01) | Entry saved on the person's command |
+| `memory_entry_used` (CR-01) | A run had memory entries in its context |
+| `memory_entry_deleted` (CR-01) | Entry deleted, by reason |
+| `memory_setting_changed` (CR-01) | Memory consent given or withdrawn, or paused or resumed |
+
+`proposal_presented` gains an optional `trigger` in 0.2.0 (`chat_mention`, `private_chat` among others).
 

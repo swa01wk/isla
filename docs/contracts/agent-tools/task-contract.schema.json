@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://schemas.isla.invalid/v0/agent-tools/task-contract.schema.json",
-  "x-contract-version": "0.1.0",
+  "x-contract-version": "0.2.0",
   "title": "TaskContract",
   "description": "The versioned contract the control plane gives the harness for one agent run (PROCESS.md, The execution contract; AGENT_ARCHITECTURE.md, Execution contract). Immutable once the run is admitted.",
   "type": "object",
@@ -32,7 +32,10 @@
   "additionalProperties": false,
   "properties": {
     "schema_version": {
-      "const": "0.1.0"
+      "enum": [
+        "0.1.0",
+        "0.2.0"
+      ]
     },
     "contract_id": {
       "$ref": "../common.schema.json#/$defs/Uuid"
@@ -97,7 +100,10 @@
             "venue_unavailable",
             "member_request",
             "operator_request",
-            "study_cadence"
+            "study_cadence",
+            "chat_mention",
+            "private_message",
+            "outcome_answer"
           ]
         },
         "requested_by": {
@@ -134,7 +140,11 @@
               "case",
               "codebook",
               "study_revision",
-              "catalogue"
+              "catalogue",
+              "conversation",
+              "message",
+              "planning_group",
+              "memory_set"
             ]
           },
           "id": {
@@ -162,7 +172,8 @@
       "enum": [
         "judgment_structured",
         "extraction",
-        "synthesis_long_context"
+        "synthesis_long_context",
+        "conversation"
       ],
       "description": "Model capability; the router maps it to a model and reasoning effort (ADR-018, ADR-025)."
     },
@@ -181,7 +192,9 @@
         "extracted_stops",
         "case_links",
         "case_codes",
-        "brief_draft"
+        "brief_draft",
+        "chat_reply",
+        "memory_suggestion"
       ]
     },
     "acceptance_checks": {
@@ -205,7 +218,8 @@
             "group_agreement",
             "member_confirmation",
             "owner_confirmation",
-            "reviewer_approval"
+            "reviewer_approval",
+            "information_only"
           ]
         },
         "policy_id": {
@@ -391,6 +405,93 @@
           }
         }
       }
+    },
+    {
+      "if": {
+        "properties": {
+          "task_type": {
+            "const": "companion.reply_group"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "input": {
+            "$ref": "#/$defs/ReplyGroupInput"
+          },
+          "scope": {
+            "properties": {
+              "kind": {
+                "const": "workspace"
+              }
+            }
+          },
+          "data_classification": {
+            "const": "workspace"
+          },
+          "expected_output": {
+            "const": "chat_reply"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "task_type": {
+            "const": "companion.reply_private"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "input": {
+            "$ref": "#/$defs/ReplyPrivateInput"
+          },
+          "scope": {
+            "properties": {
+              "kind": {
+                "const": "member"
+              }
+            }
+          },
+          "data_classification": {
+            "const": "private_member"
+          },
+          "expected_output": {
+            "const": "chat_reply"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "task_type": {
+            "const": "companion.suggest_memory"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "input": {
+            "$ref": "#/$defs/SuggestMemoryInput"
+          },
+          "scope": {
+            "properties": {
+              "kind": {
+                "const": "member"
+              }
+            }
+          },
+          "data_classification": {
+            "const": "private_member"
+          },
+          "expected_output": {
+            "const": "memory_suggestion"
+          }
+        }
+      }
     }
   ],
   "$defs": {
@@ -402,7 +503,10 @@
         "companion.extract_stops",
         "research.link_cases",
         "research.code_case",
-        "research.draft_brief"
+        "research.draft_brief",
+        "companion.reply_group",
+        "companion.reply_private",
+        "companion.suggest_memory"
       ]
     },
     "Scope": {
@@ -617,7 +721,8 @@
           "type": "string",
           "enum": [
             "url",
-            "text"
+            "text",
+            "conversation"
           ]
         },
         "url": {
@@ -632,6 +737,10 @@
         "locality_hint": {
           "type": "string",
           "description": "Coarse area, e.g. Indiranagar."
+        },
+        "conversation_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid",
+          "description": "Solo planning or Plan the next one by conversation (AS-11): the person's own private Companion chat."
         }
       },
       "oneOf": [
@@ -653,6 +762,16 @@
           },
           "required": [
             "text_artifact_id"
+          ]
+        },
+        {
+          "properties": {
+            "source_kind": {
+              "const": "conversation"
+            }
+          },
+          "required": [
+            "conversation_id"
           ]
         }
       ]
@@ -738,6 +857,93 @@
             "type": "string"
           },
           "description": "Approved queries the run may call."
+        }
+      }
+    },
+    "ReplyGroupInput": {
+      "type": "object",
+      "description": "companion.reply_group (AS-10). Mention-triggered only; reads the messages since the Companion's last reply, at most 30 (Q-40, R-143).",
+      "required": [
+        "conversation_id",
+        "trigger_message_id",
+        "trigger_seq",
+        "since_seq",
+        "max_messages"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "conversation_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "trigger_message_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "trigger_seq": {
+          "$ref": "../common.schema.json#/$defs/MessageSeq"
+        },
+        "since_seq": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "seq of the Companion's last reply in this conversation, or 0."
+        },
+        "max_messages": {
+          "const": 30
+        }
+      }
+    },
+    "ReplyPrivateInput": {
+      "type": "object",
+      "description": "companion.reply_private (AS-09, AS-11 conversation, AS-12 suggestions). The requesting member's own private chat only.",
+      "required": [
+        "conversation_id",
+        "trigger_message_id",
+        "trigger_seq"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "conversation_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "trigger_message_id": {
+          "$ref": "../common.schema.json#/$defs/Uuid"
+        },
+        "trigger_seq": {
+          "$ref": "../common.schema.json#/$defs/MessageSeq"
+        },
+        "solo_draft": {
+          "type": "boolean",
+          "description": "True while a solo plan has no revision yet (J-11)."
+        }
+      }
+    },
+    "SuggestMemoryInput": {
+      "type": "object",
+      "description": "companion.suggest_memory (AS-12). Runs only with memory consent on and not paused; the suggestion is shown only to the requesting member (ADR-037).",
+      "required": [
+        "source_kind",
+        "source_ref",
+        "allowed_scopes"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "source_kind": {
+          "type": "string",
+          "enum": [
+            "outcome_answer",
+            "private_chat"
+          ]
+        },
+        "source_ref": {
+          "type": "string",
+          "description": "Attendance report or message ID; the member's own."
+        },
+        "allowed_scopes": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "../common.schema.json#/$defs/MemoryScope"
+          }
         }
       }
     }

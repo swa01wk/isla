@@ -1,6 +1,6 @@
 # Privacy notice and consent wording: Isla pilot (draft for legal review)
 
-Status: **Draft, 2026-12-01**, written by the tech lead on the product owner's delegation, for the client legal review (RUNBOOK A6) before enrolment. Not in use until counsel and the product owner approve it. English only (NFR-26).
+Status: **Draft, 2026-12-01; chat, Companion conversation and memory added 2026-12-02 (CR-01)**, written by the tech lead on the product owner's delegation, for the client legal review (RUNBOOK A6) before enrolment. Not in use until counsel and the product owner approve it. English only (NFR-26).
 Owner: product owner. Controls behind each statement: [SECURITY.md, Personal data](../architecture/SECURITY.md#personal-data-and-retention). Retention periods: [ADR-021](../adr/ADR-021-operational-security-retention-slos-dr.md); if either changes, change both.
 
 **Placeholders to fill before use:** `{Fiduciary}`, `{postal address}`, `{domain}`, `{date}`. `{author}` in the consent wording is filled by the app at run time. `python3 -I docs/product/check_notice.py` fails while any placeholder remains, and RUNBOOK A8 (the participant-data gate) requires it to pass.
@@ -19,7 +19,7 @@ Last updated {date}.
 
 **Who we are.** Isla is run by {Fiduciary}, {postal address}. We decide how your personal data is used, so under India's Digital Personal Data Protection Act, 2023 we are the "Data Fiduciary". Isla is a small pilot in Bengaluru for adults (18 and over).
 
-**What Isla does.** It helps friends act on an outing someone has already tried: one person shares a plan, a guest can privately say which stop doesn't work for them, and the group agrees a change and goes.
+**What Isla does.** It helps friends act on an outing someone has already tried: one person shares a plan, the group talks it over in the plan's chat, a guest can privately say which stop doesn't work for them, and the group agrees a change and goes. You can also plan an outing on your own by talking it through with the Isla Companion.
 
 ### What we collect and why
 
@@ -32,23 +32,27 @@ Last updated {date}.
 | Use "I'd go if…" | Your private condition (for example a spending limit or a time) and any private note | So Isla can check options against it. **Only you can see it.** The organizer and the group see only that a stop has a condition, never what it is or who set it |
 | Publish a guide or a correction | What you write, the date you went, what you spent, an optional photo | To show it to the audience you choose |
 | Say whether you went | Your answer, and which stops you joined | To know whether outings happened. **No one else in the group sees your answer** |
+| Chat in a plan | Your messages in the plan's group chat (text and links), when you read them, and whom you mention | So the group can talk about the plan in one place. Everyone in the plan sees your messages |
+| Talk privately with the Isla Companion | Your private conversation with the Companion in a plan, including anything you tell it about your limits | So the Companion can answer you and help you set a private condition. **Only you can see it.** Nothing you say there reaches the group unless you confirm a condition, and then the group sees only that a stop has a condition |
+| Turn on the Companion's memory (optional) | Short entries you state or confirm: for you, things like "vegetarian" or "prefers quiet places", and a spending range you are comfortable with; for your group, things like "usually Sunday mornings" | So you don't repeat yourself and the Companion's suggestions fit you and your group. Separate consent; off until you turn it on. Nothing is saved without your yes. We never save health, religion, caste, political or sexual information |
 | Take part in the research (optional) | Notes from an interview or your answers, which we label with a code instead of your name | To learn whether Isla helps groups go out. Separate consent; you can say no and still use everything |
 
-**We never collect** your contacts, your phone number, your location or GPS, your group chats, or a profile of you. We do not score individuals or sell data, and we do not use your data to train AI models.
+**We never collect** your contacts, your phone number, your location or GPS, your chats outside Isla (such as WhatsApp groups), or a profile of you. The Companion's memory holds only what you stated or confirmed, never guesses about you. We do not score individuals or sell data, and we do not use your data, including your messages, to train AI models or for research.
 
 ### Who sees what
 
-- **Your group** sees the plan, who has joined and who has accepted, by name.
-- **Only you** see your private conditions, your notes and your attendance answer.
+- **Your group** sees the plan, who has joined and who has accepted, by name, the plan's group chat, and the group's memory with who added each entry.
+- **Only you** see your private conditions, your notes, your attendance answer, your private chat with the Companion and your personal memory.
+- **The Isla Companion** reads the group chat only when someone mentions it, and then only the recent messages (at most 30). It never reads one person's private chat for anyone else.
 - **People who wrote a guide** see only an aggregate count, never who tried it: "Tried by at least one group" until three groups have gone, then the number.
-- **Isla's small team** handles support, moderation and the study. They cannot see your private conditions.
+- **Isla's small team** handles support, moderation and the study. They cannot see your private conditions, private chats or memory, and they do not read plan chats. If someone reports a message, the team sees only that message, who wrote it and when.
 
 ### Service providers and where data is processed
 
 | Provider | What for | Where |
 |---|---|---|
 | Amazon Web Services | Hosting, database, storage, email | Mumbai (ap-south-1); backup copies in Hyderabad (ap-south-2) |
-| OpenAI | The AI features ("Isla Companion" and the research assistant) | Stored in India; **processed in the United States or Europe**. Requests are not stored for later use and are not used to train models. The Companion never receives your private limit, only plan facts; a private note is sent only if you ask Isla to read it for you |
+| OpenAI | The AI features ("Isla Companion" and the research assistant) | Stored in India; **processed in the United States or Europe**. Requests are not stored for later use and are not used to train models. When the Companion answers the group, it receives only plan facts, the group's memory and recent group messages, never anyone's private limit, private chat or personal memory. Your own private note, private chat and personal memory are sent only when you use them yourself (for example, when you ask the Companion something in your private chat). Message text never goes into analytics or research |
 | Google Maps (only if we switch maps later) | Maps and travel times | Google's infrastructure; we will update this notice first |
 
 Maps today are drawn from OpenStreetMap data that Isla hosts itself, so no map company sees who opens the map.
@@ -59,6 +63,8 @@ Maps today are drawn from OpenStreetMap data that Isla hosts itself, so no map c
 |---|---|
 | Private conditions and notes | Until you leave the plan, or 90 days after the plan closes, whichever is first |
 | Plans, answers and attendance | While you use Isla; guest accounts unused for 12 months are deleted |
+| Messages in a plan's group chat and your private chat with the Companion | While the plan is open and 90 days after it closes. If you ask us to erase your data, your messages are removed at once and show as "Message removed" |
+| The Companion's memory | Until you delete it; your entries are deleted after 12 months without use, a group's entries after 12 months without group activity, and all of them if you turn memory off or ask us to erase your data. When you leave a group, the entries you added to its memory are deleted |
 | Research notes and coded cases | Raw files 30 days after the notes are taken from them; coded evidence at most 90 days after the study ends |
 | Records of who accessed or changed data (security and audit logs) | 13 months, as the DPDP Rules require for such logs |
 | Backups | Up to 35 days |
@@ -95,8 +101,14 @@ Each consent is a separate, unticked choice. Taking part never implies research.
 **Public credit (optional, when someone else's correction mentions you):**
 > ☐ I agree that {author} may name me in their public correction of this guide.
 
+**Companion memory (optional, asked the first time something would be saved):**
+> ☐ Let the Isla Companion remember what I tell it or confirm, for me and for groups I plan with, so I don't have to repeat myself. Nothing is saved without my yes, I can see, change, pause or delete everything in *What Isla remembers*, and turning this off deletes my memory. Saying no doesn't change anything else in the app.
+
 **Email updates (optional):**
 > ☐ Email me when I'm invited, when the agreed plan changes, or when the group is asked whether they went. Never between 9 pm and 9 am.
+
+**Chat digest (optional):**
+> ☐ Email me at most once a day, at 7 pm, if I have unread messages in my plans. The email says how many and whether I was mentioned, never what anyone wrote.
 
 ## Questions for counsel
 
@@ -105,3 +117,4 @@ Each consent is a separate, unticked choice. Taking part never implies research.
 3. Is a self-declared 18+ confirmation adequate for an adults-only pilot?
 4. Is the 30-day grievance resolution commitment consistent with the Rules' timelines?
 5. If no company has been formed by enrolment, can the individual running the pilot act as the Data Fiduciary, and is a role-based grievance contact (role plus a monitored mailbox, no personal name) enough under Rule 9?
+6. Is a separate, optional consent for the Companion's memory adequate, given that sensitive categories are refused and entries are visible, editable and erasable? Does operator access to a reported message (that message only) need more than the notice says? (Added 2026-12-02, CR-01.)

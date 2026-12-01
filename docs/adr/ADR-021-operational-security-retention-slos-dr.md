@@ -1,6 +1,6 @@
 # ADR-021: Operations baseline: kill switches, retention by data class, availability and recovery targets, restore drills
 
-Status: Accepted    Date: 2026-11-30 (retention and SLO values set 2026-12-01)
+Status: Accepted; amended 2026-12-02 by CR-01 (chat and memory retention, chat SLOs, kill switches)    Date: 2026-11-30 (retention and SLO values set 2026-12-01)
 Owner: Tech lead · Decided by the tech lead (Stage 2a) · Agent decision 10: operational security, retention, SLOs and disaster recovery
 
 **Context.** Availability 99.0% monthly, RPO 24 h, RTO 4 h (NFR-15, NFR-16, A-17). Retention: raw research files 30 days after verified extraction; pseudonymous case evidence at most 90 days after study close (NFR-11, A-28). Operators can disable affected public links and suspend an implicated job, keep minimal audit evidence and verify remediation before reopening (R-82). PROCESS.md (*Operate and support*): kill switches per agent task and per tool, credential revocation, audit export; restore with dispatch paused and reconcile leases, timers, outbox and receipts before enabling workers; rehearse restoring a backup that predates an externally committed action.
@@ -47,3 +47,27 @@ Owner: Tech lead · Decided by the tech lead (Stage 2a) · Agent decision 10: op
 **Verification.** Kill-switch tests per task and tool; retention jobs tested with fixtures dated past each limit; restore drill measurements; C04 after restore (an email with intent but no receipt is not resent).
 
 **Rollback.** n/a.
+
+**Amendment, 2026-12-02 (CR-01, applied with [ADR-036](ADR-036-messaging-on-our-stack.md) and [ADR-037](ADR-037-companion-memory-map.md)).**
+**Retention, added rows** (the table above is unchanged otherwise; "private memory" in its C3 row means R-69's private note and actual spend, not the memory map):
+
+| Data class | Retention |
+|---|---|
+| Group messages, private Companion chats and their read state | While the plan is open and 90 days after it closes, then deleted (Q-41, R-147). Erasure at any time clears the person's message bodies, shown as "Message removed" |
+| Message reports (snapshot of the reported message) | With the moderation case; the snapshot text is cleared 90 days after the case closes, keeping case ID, decision and times |
+| Personal memory entries | Until deleted; deleted after 12 months without use (A-51, R-155); all deleted when memory consent is withdrawn or on erasure |
+| Group memory entries | Until deleted; deleted after 12 months without activity in the group (A-51); an author's entries deleted when they leave the group (Q-50) or on erasure |
+| Planning groups and group membership | While the group has an open plan or an entry; otherwise 12 months after its last plan closes |
+| Memory suggestions (agent artifacts) | With the run's artifacts; never become entries without confirmation |
+
+**Kill switches, added:** `chat_posting` (per workspace or global; reading continues), `memory` (contexts carry no entries, suggestions stop, nothing deleted), and the new Companion task types (`companion.reply_group`, `companion.reply_private`, `companion.suggest_memory`).
+
+**SLOs, added:**
+
+| Journey | SLO |
+|---|---|
+| Chat (J-02, J-03, J-11) | Message delivered to the other online members ≤ 2 s at p95 (NFR-31); reconnect converges with no lost or doubled message (100% in the nightly test); Companion reply: first run event ≤ 2 s and reply posted ≤ 20 s at p95 |
+| J-11 Solo planning | Draft stops from the conversation: first event ≤ 2 s, finished ≤ 60 s at p95 (as J-05's extraction) |
+| Platform | Chat digest sent within 15 min of 19:00 IST for 100% of due digests |
+
+Verification adds: retention fixtures dated past each new limit; erasure of a member with messages and entries; restore drill includes chat tables.

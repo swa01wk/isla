@@ -1,0 +1,22 @@
+{
+  "event_id": "0193a6e1-7c2b-7071-8071-000000000071",
+  "schema_version": "0.2.0",
+  "name": "memory_entry_saved",
+  "occurred_at": "2026-12-06T04:31:00Z",
+  "received_at": "2026-12-06T04:31:00Z",
+  "actor_type": "human",
+  "actor_key": "pk_9b20",
+  "workspace_key": "wk_51aa",
+  "group_key": "gk_g03",
+  "experiment_arm": "assisted",
+  "study_revision": 1,
+  "source": "server",
+  "local_date": "2026-12-06",
+  "timezone": "Asia/Kolkata",
+  "excluded": null,
+  "props": {
+    "scope": "personal",
+    "source": "chat",
+    "from_suggestion": true
+  }
+}

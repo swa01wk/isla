@@ -28,7 +28,7 @@ Stage 2b, 2026-12-01 · Draft for Gate G2 · Decisions: [docs/adr/](../adr/READM
 | Job queue, outbox | In-house on PostgreSQL | — (our code) | Leases, fencing, outbox relay | [ADR-005](../adr/ADR-005-postgres-job-queue-leases-fencing.md) |
 | Agent harness | In-house thin harness; `ModelPort`, `ToolPort` | — (our code) | Bounded runs, checkpoints | [ADR-014](../adr/ADR-014-harness-interface-and-checkpoints.md), [ADR-016](../adr/ADR-016-tool-gateway-and-isolation.md) |
 | Model SDK | `openai` (Python) | 3.41.0 ✓ | Responses API adapter, `store: false` | [ADR-025](../adr/ADR-025-model-provider-gpt-6-luna.md) |
-| Model | OpenAI GPT-6 Luna (`gpt-6-luna`) | Route strings `openai:gpt-6-luna:effort=low|medium|high` | All six task types | ADR-025, [ADR-018](../adr/ADR-018-model-routing-budgets-residency.md) (routing rules) |
+| Model | OpenAI GPT-6 Luna (`gpt-6-luna`) | Route strings `openai:gpt-6-luna:effort=low|medium|high` | All task types (nine since CR-01; efforts in ADR-025) | ADR-025, [ADR-018](../adr/ADR-018-model-routing-budgets-residency.md) (routing rules) |
 | Contract validation | jsonschema (Python); vendored OpenAPI 3.1 schema | jsonschema 4.26 ✓ | `check_contracts.py`, runtime validation | ADR-015 |
 | Database engine | PostgreSQL | 17.12 ✓ locally; latest 17.x RDS minor at cut-over | All state, outbox, jobs, audit | ADR-003 |
 | Routing engine | OSRM (`ghcr.io/project-osrm/osrm-backend`) | 26.10.0 *(OSRM now uses calendar versions; confirm the image tag)* | Foot and car minutes on the Bengaluru extract | [ADR-007](../adr/ADR-007-venue-catalogue-and-osm-routing.md) |

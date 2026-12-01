@@ -1,0 +1,30 @@
+# Recorded conversation stream for a plan's group chat (S-48), Kabir's view. Aarav mentions the Companion; its accepted reply follows,
+# then the proposal card arrives as a system message. No private value appears on this stream (R-141, NFR-08). Synthetic data.
+
+id: 1
+event: MESSAGES_SNAPSHOT
+data: {"messages":[{"id":"0193a6e1-7c2b-7072-8072-000000000072","role":"user","content":"Sunday still works for me","name":"Meera"},{"id":"0193a6e1-7c2b-7073-8073-000000000073","role":"user","content":"same, but Monsoon is pricey","name":"Kabir"}],"metadata":{"isla_schema_version":"0.2.0","isla_conversation_id":"0193a6e1-7c2b-7060-8060-000000000060","isla_messages":{"0193a6e1-7c2b-7072-8072-000000000072":{"message_id":"0193a6e1-7c2b-7072-8072-000000000072","conversation_id":"0193a6e1-7c2b-7060-8060-000000000060","conversation_kind":"group","seq":40,"author":{"kind":"member","member_id":"0193a6e1-7c2b-700b-800b-00000000000b","display_name":"Meera"},"kind":"text","text":"Sunday still works for me","state":"active","created_at":"2026-12-06T04:08:00Z"},"0193a6e1-7c2b-7073-8073-000000000073":{"message_id":"0193a6e1-7c2b-7073-8073-000000000073","conversation_id":"0193a6e1-7c2b-7060-8060-000000000060","conversation_kind":"group","seq":41,"author":{"kind":"member","member_id":"0193a6e1-7c2b-700c-800c-00000000000c","display_name":"Kabir"},"kind":"text","text":"same, but Monsoon is pricey","state":"active","created_at":"2026-12-06T04:09:00Z"}}},"type":"MESSAGES_SNAPSHOT","timestamp":1765000100400}
+
+id: 2
+event: CUSTOM
+data: {"name":"isla.chat.message_posted","value":{"message_id":"0193a6e1-7c2b-7062-8062-000000000062","conversation_id":"0193a6e1-7c2b-7060-8060-000000000060","conversation_kind":"group","seq":42,"author":{"kind":"member","member_id":"0193a6e1-7c2b-700a-800a-00000000000a","display_name":"Aarav"},"kind":"text","text":"@Isla can we do something cheaper than Café Monsoon?","mentions":{"members":[],"companion":true},"state":"active","created_at":"2026-12-06T04:10:00Z"},"type":"CUSTOM","timestamp":1765000100800}
+
+id: 3
+event: TEXT_MESSAGE_START
+data: {"messageId":"0193a6e1-7c2b-7066-8066-000000000066","role":"assistant","type":"TEXT_MESSAGE_START","timestamp":1765000101200}
+
+id: 4
+event: TEXT_MESSAGE_CONTENT
+data: {"messageId":"0193a6e1-7c2b-7066-8066-000000000066","delta":"Café Monsoon is ₹580–660 per person. I'll look for a cheaper café near the bookstore that still fits a Sunday afternoon, and post up to two options here for everyone to compare.","type":"TEXT_MESSAGE_CONTENT","timestamp":1765000101600}
+
+id: 5
+event: TEXT_MESSAGE_END
+data: {"messageId":"0193a6e1-7c2b-7066-8066-000000000066","type":"TEXT_MESSAGE_END","timestamp":1765000102000}
+
+id: 6
+event: CUSTOM
+data: {"name":"isla.chat.message_posted","value":{"message_id":"0193a6e1-7c2b-7066-8066-000000000066","conversation_id":"0193a6e1-7c2b-7060-8060-000000000060","conversation_kind":"group","seq":43,"author":{"kind":"companion"},"kind":"text","memory_refs":["0193a6e1-7c2b-7065-8065-000000000065"],"ui":{"schema_version":"0.2.0","components":[{"component":"MemoryChips","version":1,"props":{"entries":[{"entry_id":"0193a6e1-7c2b-7065-8065-000000000065","scope":"group","label":"Used: Sunday afternoons"}]}}],"actions":[]},"state":"active","created_at":"2026-12-06T04:10:06Z"},"type":"CUSTOM","timestamp":1765000102400}
+
+id: 7
+event: CUSTOM
+data: {"name":"isla.chat.message_posted","value":{"message_id":"0193a6e1-7c2b-7074-8074-000000000074","conversation_id":"0193a6e1-7c2b-7060-8060-000000000060","conversation_kind":"group","seq":44,"author":{"kind":"system"},"kind":"system_event","system_event":"proposal_presented","card":{"ref_kind":"proposal","proposal_id":"0193a6e1-7c2b-7004-8004-000000000004"},"text":"New options for the café","state":"active","created_at":"2026-12-06T04:10:40Z"},"type":"CUSTOM","timestamp":1765000102800}

@@ -1,0 +1,140 @@
+{
+  "schema_version": "0.2.0",
+  "envelope_id": "0193a6e1-7c2b-7068-8068-000000000068",
+  "run_id": "0193a6e1-7c2b-7063-8063-000000000063",
+  "attempt_id": "0193a6e1-7c2b-7069-8069-000000000069",
+  "step": 2,
+  "contract_version": "companion.reply_group@0.2.0",
+  "assembled_at": "2026-12-06T04:10:02Z",
+  "read_versions": {
+    "workspace_row_version": 18,
+    "head_revision_no": 3,
+    "agreed_revision_no": 2,
+    "membership_digest": "sha256:d67e8a0adbc27216f7cf2e570f9f78d19a6f30ed47f6e32b6c909e5aa4fe7e03",
+    "catalogue_version": "2026-12-01",
+    "last_message_seq": 42,
+    "memory_set_digest": "sha256:5c7f0f5f2a8e1b6d3c9e4a7b0d1f2e3c4b5a69788796a5b4c3d2e1f0a9b8c7d6",
+    "planning_group_id": "0193a6e1-7c2b-7064-8064-000000000064"
+  },
+  "state": {
+    "kind": "conversation",
+    "conversation_kind": "group",
+    "agreed_revision_no": 2,
+    "plan_items": [
+      {
+        "item_id": "itm_bookstore01",
+        "position": 1,
+        "place_id": "plc_blossombooks",
+        "name": "Bookstore on 100 Feet Road",
+        "start": "14:00",
+        "end": "15:00",
+        "locked": true
+      },
+      {
+        "item_id": "itm_cafe0001",
+        "position": 2,
+        "place_id": "plc_cafemonsoon",
+        "name": "Café Monsoon",
+        "start": "15:15",
+        "end": "16:15",
+        "locked": false,
+        "estimated_cost": {
+          "min": {
+            "amount": "580.00",
+            "currency": "INR"
+          },
+          "max": {
+            "amount": "660.00",
+            "currency": "INR"
+          },
+          "unknown": false
+        },
+        "outstanding_condition_count": 1
+      }
+    ],
+    "member_refs": [
+      {
+        "ref": "m1",
+        "role": "requester"
+      },
+      {
+        "ref": "m2",
+        "role": "member"
+      },
+      {
+        "ref": "m3",
+        "role": "member"
+      }
+    ],
+    "messages": [
+      {
+        "seq": 40,
+        "author": "m2",
+        "at": "2026-12-06T04:08:00Z"
+      },
+      {
+        "seq": 41,
+        "author": "m3",
+        "at": "2026-12-06T04:09:00Z"
+      },
+      {
+        "seq": 42,
+        "author": "m1",
+        "at": "2026-12-06T04:10:00Z"
+      }
+    ],
+    "condition_counts": [
+      {
+        "item_id": "itm_cafe0001",
+        "outstanding": 1
+      }
+    ],
+    "group_memory": [
+      {
+        "entry_id": "0193a6e1-7c2b-7065-8065-000000000065",
+        "scope": "group",
+        "kind": "habit",
+        "source": "chat",
+        "saved_at": "2026-11-02T06:00:00Z",
+        "author_ref": "m3"
+      }
+    ]
+  },
+  "observations": [
+    {
+      "tool": "conversation.read_group_messages",
+      "summary": "3 messages since the Companion's last reply (seq 31)"
+    }
+  ],
+  "untrusted": [
+    {
+      "source": "group_message",
+      "ref": "msg:40",
+      "text": "Sunday still works for me"
+    },
+    {
+      "source": "group_message",
+      "ref": "msg:41",
+      "text": "same, but Monsoon is pricey"
+    },
+    {
+      "source": "group_message",
+      "ref": "msg:42",
+      "text": "@Isla can we do something cheaper than Café Monsoon?"
+    },
+    {
+      "source": "memory_entry",
+      "ref": "mem:0193a6e1-7c2b-7065-8065-000000000065",
+      "text": "We usually go out on Sunday afternoons"
+    }
+  ],
+  "provenance": [],
+  "remaining_budget": {
+    "steps": 2,
+    "model_calls": 2,
+    "tool_calls": 5,
+    "input_tokens": 12000,
+    "output_tokens": 3000,
+    "wall_time_s": 17
+  }
+}
