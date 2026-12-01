@@ -1,6 +1,6 @@
 # Contracts
 
-Versioned before backend, frontend and agent work splits (docs/PROCESS.md, Stage 2 step 2). All contracts are at **0.1.0 (draft, Stage 2a)** and become 1.0.0 at G2 sign-off. Versioning rules are in [ADR-015](../adr/ADR-015-contract-schemas-and-versioning.md); money, time and ID conventions are in [ADR-012](../adr/ADR-012-money-time-and-identifiers.md). Scope: the pilot. No travel contracts (X-01).
+Versioned before backend, frontend and agent work splits (docs/PROCESS.md, Stage 2 step 2). All contracts are at **0.1.x (draft, Stage 2a)** and become 1.0.0 at G2 sign-off. 0.1.1 (2026-12-01) adds the optional `google_place_id` to places and venues (ADR-026). Versioning rules are in [ADR-015](../adr/ADR-015-contract-schemas-and-versioning.md); money, time and ID conventions are in [ADR-012](../adr/ADR-012-money-time-and-identifiers.md). Scope: the pilot. No travel contracts (X-01).
 
 **Check everything:** `python3 -I docs/contracts/check_contracts.py` compiles every JSON Schema (2020-12), resolves every `$ref`, validates every example and recorded stream, and validates both OpenAPI files against the official OpenAPI 3.1 schema (vendored in [vendor/oas-3.1/](vendor/oas-3.1/README.md)), including resolvable references and no stray keys. `docs/contracts/db/check_schema.sh` loads the DDL into an empty PostgreSQL database and runs the privacy and separation checks. Both are wired into `make check` in M0.
 

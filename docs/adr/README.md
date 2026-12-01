@@ -7,12 +7,12 @@ One ADR per significant choice, written when the choice is made. Template: docs/
 | ADR | Decision | Status | Date | Decided by | Agent decision |
 | --- | --- | --- | --- | --- | --- |
 | [ADR-001](ADR-001-modular-monolith-workers-postgres-outbox.md) | Modular monolith with separate service identities, workers and a PostgreSQL outbox | Accepted | 2026-11-30 | Tech lead | — |
-| [ADR-002](ADR-002-cloud-aws-mumbai.md) | Host the pilot on AWS in Asia Pacific (Mumbai), ap-south-1 | Accepted | 2026-11-30 | Product owner | — |
+| [ADR-002](ADR-002-cloud-aws-mumbai.md) | Host the pilot on AWS in Asia Pacific (Mumbai), ap-south-1 | Accepted; phased by ADR-024 | 2026-11-30 | Product owner | — |
 | [ADR-003](ADR-003-postgresql-on-rds.md) | Amazon RDS for PostgreSQL 17, with a schema per domain and a role per service identity | Accepted | 2026-11-30 | Product owner | — |
 | [ADR-004](ADR-004-application-stack.md) | Next.js web app, FastAPI backend and Python workers in one repository | Accepted | 2026-11-30 | Tech lead | — |
 | [ADR-005](ADR-005-postgres-job-queue-leases-fencing.md) | Background work on a PostgreSQL job queue with leases, fencing tokens and receipt reconciliation | Accepted | 2026-11-30 | Tech lead | #5 |
 | [ADR-006](ADR-006-guest-identity-and-sign-in.md) | Guest identity and sign-in: in-house invite sessions with a personal recovery link; email magic links for account holders | Accepted | 2026-11-30 | Product owner | — |
-| [ADR-007](ADR-007-venue-catalogue-and-osm-routing.md) | Venue data: an operator-curated catalogue, self-hosted OSRM on OpenStreetMap, and Google Maps URLs for outbound links | Accepted | 2026-11-30 | Product owner | — |
+| [ADR-007](ADR-007-venue-catalogue-and-osm-routing.md) | Venue data: an operator-curated catalogue, self-hosted OSRM on OpenStreetMap, and Google Maps URLs for outbound links | Accepted; amended by ADR-026 | 2026-11-30 | Product owner | — |
 | [ADR-008](ADR-008-sse-streams-agui-and-approval-binding.md) | Server-Sent Events for workspace and run streams, AG-UI events, runs started by API commands, and approvals bound by server-issued action grants | Accepted | 2026-11-30 | Tech lead | #9 |
 | [ADR-009](ADR-009-notifications-email-channel.md) | External notifications by opted-in email through Amazon SES; in-product inbox first | Accepted | 2026-11-30 | Tech lead | — |
 | [ADR-010](ADR-010-research-separation-and-consent-filter.md) | Research runs behind a consent filter, in separate processes, schemas, buckets and keys | Accepted | 2026-11-30 | Tech lead | — |
@@ -23,11 +23,14 @@ One ADR per significant choice, written when the choice is made. Template: docs/
 | [ADR-015](ADR-015-contract-schemas-and-versioning.md) | JSON Schema 2020-12 and OpenAPI 3.1 for every contract; semantic versions; additive changes within a major | Accepted | 2026-11-30 | Tech lead | #3 |
 | [ADR-016](ADR-016-tool-gateway-and-isolation.md) | A tool gateway that authorises every call in code, backed by database grants; pasted links fetched by an isolated service | Accepted | 2026-11-30 | Tech lead | #4 |
 | [ADR-017](ADR-017-context-freshness-retrieval-memory.md) | Fresh, version-stamped context per inference; no shared agent memory; private values never reach a model except the owner's own note | Accepted | 2026-11-30 | Tech lead | #6 |
-| [ADR-018](ADR-018-model-routing-budgets-residency.md) | Claude on Amazon Bedrock through the India geographic inference profile; capability routing, reserved budgets and in-region fallback | Accepted | 2026-11-30 | Product owner | #7 |
+| [ADR-018](ADR-018-model-routing-budgets-residency.md) | Claude on Amazon Bedrock through the India geographic inference profile; capability routing, reserved budgets and in-region fallback | Superseded in part by ADR-025 (provider) | 2026-11-30 | Product owner | #7 |
 | [ADR-019](ADR-019-artifacts-identity-provenance-verification.md) | Immutable, hashed artifacts with provenance; separate service identities; verifiers the agent cannot change | Accepted | 2026-11-30 | Tech lead | #8 |
 | [ADR-020](ADR-020-substitutes-found-in-code.md) | Substitutes are found and validated in code over the catalogue; the model chooses among safe candidates and explains | Accepted | 2026-11-30 | Tech lead | — |
 | [ADR-021](ADR-021-operational-security-retention-slos-dr.md) | Operations baseline: kill switches, retention by data class, availability and recovery targets, restore drills | Accepted | 2026-11-30 | Tech lead | #10 |
-| [ADR-022](ADR-022-initial-budget-caps.md) | Initial cost caps, allocations and review capacity for agent runs (Q-34) | Accepted | 2026-12-01 | Tech lead | — |
-| [ADR-023](ADR-023-infrastructure-as-code-terraform.md) | Infrastructure as code with Terraform, one state per AWS account | Accepted | 2026-12-01 | Tech lead | — |
+| [ADR-022](ADR-022-initial-budget-caps.md) | Initial cost caps, allocations and review capacity for agent runs (Q-34) | Accepted (revised for GPT-6 Luna) | 2026-12-01 | Tech lead | — |
+| [ADR-023](ADR-023-infrastructure-as-code-terraform.md) | Infrastructure as code with Terraform, one state per AWS account | Accepted; applies from the AWS phase | 2026-12-01 | Tech lead | — |
+| [ADR-024](ADR-024-local-first-mvp-aws-target.md) | Build and run the initial MVP locally with Docker Compose; AWS stays the production target before recruiting | Accepted | 2026-12-01 | Product owner | — |
+| [ADR-025](ADR-025-model-provider-gpt-6-luna.md) | Model provider: OpenAI GPT-6 Luna through the OpenAI API, `store: false`, data controls before participant data | Accepted | 2026-12-01 | Product owner | #7 |
+| [ADR-026](ADR-026-maps-leaflet-osm-now-google-later.md) | Map display with Leaflet and OpenStreetMap tiles now; a planned switch to Google Maps | Accepted | 2026-12-01 | Product owner | — |
 
-Decided by *Product owner*: choices that are expensive to reverse (cloud, database, venue data, guest identity, model provider), asked and approved in the Stage 2a thread on 2026-11-30. All others were decided by the tech lead and can be challenged in review.
+Decided by *Product owner*: choices that are expensive to reverse (cloud, database, venue data, guest identity, model provider), asked and approved in the Stage 2a thread on 2026-11-30; ADR-024–026 by the product owner on 2026-12-01. All others were decided by the tech lead and can be challenged in review.

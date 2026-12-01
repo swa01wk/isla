@@ -65,12 +65,12 @@
     "max_model_calls": 3,
     "max_tool_calls": 30,
     "max_input_tokens": 30000,
-    "max_output_tokens": 3000,
+    "max_output_tokens": 12000,
     "max_wall_time_s": 45,
     "max_retries": 2,
     "max_children": 0,
     "max_cost": {
-      "amount": "15.00",
+      "amount": "2.00",
       "currency": "INR"
     }
   },

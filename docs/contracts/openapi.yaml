@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Isla API (consumer, control plane and pilot operations)
-  version: 0.1.0
+  version: 0.1.1
   summary: Served by the `api` container. Draft contract, Stage 2a.
   description: |
     Contract for the web app and the ops console. Research endpoints are in `research-openapi.yaml`.
@@ -2283,6 +2283,7 @@ components:
       type: object
       properties:
         name: {type: string}
+        google_place_id: {type: [string, 'null'], description: 'Operator-confirmed Google place_id (ADR-026); may be stored'}
         locality: {type: string}
         category: {type: string}
         character_tags: {type: array, items: {type: string}}

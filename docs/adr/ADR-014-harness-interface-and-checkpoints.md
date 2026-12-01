@@ -17,7 +17,7 @@ Owner: Tech lead · Decided by the tech lead (Stage 2a) · Agent decision 2: har
 | `inspect(run)` | Status, step, budget used, artifacts and evidence references for an authorised requester; secrets and private values redacted |
 | `subscribe(run, cursor)` | Ordered `ExecutionEvent`s after the cursor |
 
-- **Implementation:** a thin custom loop: assemble envelope → model call (structured output against the skill's schema) → tool calls through the gateway → repeat within limits → emit `AgentResult`. Model access goes through a `ModelPort` (Bedrock adapter and a deterministic fake for tests); tools through the `ToolPort` (gateway).
+- **Implementation:** a thin custom loop: assemble envelope → model call (structured output against the skill's schema) → tool calls through the gateway → repeat within limits → emit `AgentResult`. Model access goes through a `ModelPort` (OpenAI adapter and a deterministic fake for tests); tools through the `ToolPort` (gateway).
 - **Checkpoints** after each completed model turn and each completed tool batch, stored redacted in `agent.checkpoint` with the step number. Pilot agents have **no external write effects**; candidate writes are idempotent by `(run, output_key)`, so a resumed attempt can safely re-run its last incomplete step.
 - **No delegation in the pilot.** The PRD's "specialists" (Itinerary Architect, Budget Buddy, Travel Scout) are skills and deterministic tools inside one bounded run, not separate agents. Sub-agents need a new ADR with attenuated assignments and explicit joins.
 - **No framework in the pilot.** LangGraph, the Claude Agent SDK or the OpenAI Agents SDK may be adopted later behind the same interface once C01–C14 pass with them.

@@ -3,7 +3,7 @@
 Status: Accepted    Date: 2026-11-30
 Owner: Tech lead · Decided by the tech lead (Stage 2a)
 
-**Context.** The PRD proposes Next.js, React, TypeScript, Tailwind and shadcn/ui for the web, and FastAPI for identity, authorisation and the API (*Service architecture*). The public experience page must be usable within 3 s on a mid-range phone (NFR-01); ordinary actions acknowledge within 2 s (NFR-02); the client renders a typed component registry with keyboard navigation and deep links (R-44, NFR-13); a cached plan works read-only offline (R-61). Agent code is Python-friendly (Bedrock SDK, JSON Schema validation).
+**Context.** The PRD proposes Next.js, React, TypeScript, Tailwind and shadcn/ui for the web, and FastAPI for identity, authorisation and the API (*Service architecture*). The public experience page must be usable within 3 s on a mid-range phone (NFR-01); ordinary actions acknowledge within 2 s (NFR-02); the client renders a typed component registry with keyboard navigation and deep links (R-44, NFR-13); a cached plan works read-only offline (R-61). Agent code is Python-friendly (OpenAI SDK, JSON Schema validation).
 
 **Decision.**
 - **Web:** Next.js (App Router) with React and TypeScript, Tailwind and shadcn/ui. Public experience pages and the collection are server-rendered with short CDN caching keyed by version, so a cold link renders without client data fetching. The workspace is a client app over the API and SSE streams. A service worker caches the last loaded plan for read-only offline use (R-61) and never queues edits.
