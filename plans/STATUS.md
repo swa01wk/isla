@@ -1,5 +1,5 @@
 # STATUS: Isla        Updated: 2026-12-01
-Current stage: Stage 2a complete and merged; amendments open on `docs/stage-2a-amendments` (local-first MVP, GPT-6 Luna, Leaflet/OSM); next Stage 2b — UI_DESIGN, TECH_STACK, SECURITY, OBSERVABILITY | Current milestone: none (pre-M0) | Next gate: G2 Design review and screens on TBD
+Current stage: Stage 2a and its amendments merged (PR #3, PR #4: local-first MVP, GPT-6 Luna, Leaflet/OSM); Stage 2b in progress on `docs/stage-2b-design` — UI_DESIGN, TECH_STACK, SECURITY, OBSERVABILITY | Current milestone: none (pre-M0) | Next gate: G2 Design review and screens on TBD
 
 ## Gates
 
@@ -86,7 +86,7 @@ Feature milestones (M1–Mn) and hardening are defined in Stage 3 (plans/DELIVER
 ## Recent decisions
 
 - 2026-12-01 · **Product owner accepted for now:** model inference outside India (still subject to the legal review, A6) and requesting OpenAI retention controls now (L7). Google Maps: the product owner will apply for the Google Cloud free trial for development; billing for production is still to be decided (RUNBOOK G1).
-- 2026-12-01 · **Stage 2a amendments** (branch `docs/stage-2a-amendments`, product owner's decisions): build and run the MVP locally with Docker Compose, with AWS still the target before recruiting (ADR-024). Model provider changed to GPT-6 Luna through the OpenAI API (ADR-025; ADR-018 superseded in part; ADR-022 caps recomputed). Map display uses Leaflet and OpenStreetMap tiles now, with Google Maps planned (ADR-026). Contracts 0.1.1 add an optional `google_place_id`. RUNBOOK setup is replanned into Phase L, A and G.
+- 2026-12-01 · **Stage 2a amendments merged (PR #4)** (product owner's decisions): build and run the MVP locally with Docker Compose, with AWS still the target before recruiting (ADR-024). Model provider changed to GPT-6 Luna through the OpenAI API (ADR-025; ADR-018 superseded in part; ADR-022 caps recomputed). Map display uses Leaflet and OpenStreetMap tiles now, with Google Maps planned (ADR-026). Contracts 0.1.1 add an optional `google_place_id`. RUNBOOK setup is replanned into Phase L, A and G.
 
 - 2026-12-01 · **Stage 2a gaps closed; PR #3 merged.** New ADR-022 (cost caps, Q-34) and ADR-023 (Terraform). ADR-018 pins Claude Sonnet 5 and Haiku 4.5 on Bedrock's India profile, with forced tool output because Haiku 4.5 lacks structured outputs there. ADR-021 sets retention defaults and SLOs per journey. ADR-008 pins AG-UI 1.x fields. The DB draft is complete for the pilot's privacy model. Owner actions are in RUNBOOK.md.
 
