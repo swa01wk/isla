@@ -19,6 +19,8 @@ F = lambda sid: {
     "S-36": "S-36-venues", "S-37": "S-37-guide-supply", "S-38": "S-38-study-setup", "S-39": "S-39-study-overview",
     "S-40": "S-40-study-operations", "S-41": "S-41-intake", "S-42": "S-42-case-inbox", "S-43": "S-43-case-detail",
     "S-44": "S-44-metrics", "S-45": "S-45-brief", "S-46": "S-46-decisions", "S-47": "S-47-withdrawals",
+    "S-48": "S-48-group-chat", "S-49": "S-49-companion-chat", "S-50": "S-50-plan-an-outing", "S-51": "S-51-report-message",
+    "S-52": "S-52-memory",
 }[sid] + ".dc.html"
 V = lambda name: name + ".dc.html"  # variant artboard
 

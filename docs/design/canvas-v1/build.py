@@ -11,7 +11,7 @@ import overview
 import desktop
 
 REG = {}
-for mod in ("screens_a", "screens_b", "screens_c", "screens_staff"):
+for mod in ("screens_a", "screens_b", "screens_c", "screens_d", "screens_staff"):
     REG.update(__import__(mod).S)
 
 inv, purpose, states, steps, journeys = parse_ui()
@@ -52,6 +52,20 @@ VARIANT_NOTE = {
     "S-17-stale": "S-17 state · Stale (409 or expired action grant, R-54, R-44): latest revision and a fresh comparison; input kept where it still applies.",
     "S-22-offline": "S-22 state · Offline (R-61): cached read-only plan, banner with last refresh and revision, sending controls disabled with the reason, map unavailable offline (ADR-026). Nothing queued.",
     "S-29-run": "S-29 state · Agent run AS-03 (extract stops): run panel; if the Companion is unavailable, manual entry (ADR-020).",
+    # CR-01
+    "S-48-mention": "S-48 state · @mention (J-02.11, AS-10): keyboard combobox of @Isla and members; then the compact run row “Isla is looking at the plan…” until the accepted reply appears whole (ADR-008 as amended). Isla reads at most the last 30 messages, only when mentioned (R-143). A mention never commits anything.",
+    "S-48-limits": "S-48 state · Companion can't reply (J-02.b7, R-149, NFR-32): “reached today's limit for this plan” and “Isla can't reply right now”, no retry button; human chat continues. Also: Not sent · Retry (same client message ID, never re-sent automatically), Sending…, Reconnecting…; other states listed in the frame.",
+    "S-48-offline": "S-48 state · Offline on the day (J-03.6, R-61): cached group messages read-only with the refresh time; no composer; nothing queued. Private chats are never cached.",
+    "S-48-actions": "S-48 state · Message actions (J-09.5): report another member's message (S-51), copy; edit or delete your own. Shows the “Hidden while we check a report” state, whose text is never shown again to anyone.",
+    "S-49-memory": "S-49 state · Options and a memory suggestion (J-02.b8, AS-12, R-152): a proposal card with the private FitCheck; a “Remember this?” card saved only on Remember; memory off → Remember is the consent, with a link to what memory does (R-87). Cap and offline states in the frame.",
+    "S-49-solo": "S-49 state · In a solo plan (J-11.6, AS-09): same private chat; memory chips name your entries used. Inviting people later keeps this chat private.",
+    "S-50-empty": "S-50 state · Empty (J-11.1): “Tell Isla where you'd like to go, and when”; manual entry is always available; signed out → S-05 and back with the words kept.",
+    "S-50-unavailable": "S-50 state · Companion unavailable (J-11.b3, NFR-32): manual stop entry beside the person's message, then S-29 to check.",
+    "S-50-next": "S-50 state · From Plan the next one (J-05.b3, AS-11): a new plan the former guest owns; no one from the prior outing is added (R-78); a guest confirms an email (S-05).",
+    "S-51-sent": "S-51 state · Sent: case ID; a personal-details report hides the message for everyone at once (R-146). Never says whether it was hidden because of this report.",
+    "S-52-group": "S-52 state · This group tab (R-151, R-155): group entries with author, date and source; add with the “everyone in this group sees this” preview; refused entry (money amounts, sensitive categories, a member's name); leave the group removes your entries.",
+    "S-52-off": "S-52 state · Memory off (R-87, R-150): what memory does and what it never keeps; Turn on is a separate consent.",
+    "S-10-solo": "S-10 state · Solo plan, only you so far (J-11.4–J-11.5, R-144): revision 1 you own; “Only you so far. Share when you're ready”; Share invite turns it into a group plan (J-02); Ask Isla privately.",
 }
 
 

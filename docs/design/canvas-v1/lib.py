@@ -84,6 +84,14 @@ _P = {
     "coffee": '<path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V9z"/><path d="M17 10h1.5a2.5 2.5 0 0 1 0 5H17M8 3v3M12 3v3"/>',
     "shield": '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z"/>',
     "inbox": '<path d="M3 13h5l1.5 3h5L16 13h5"/><path d="M5 5h14l2 8v6H3v-6l2-8z"/>',
+    "chat": '<path d="M4 5h16v11H9l-5 4V5z"/>',
+    "send": '<path d="M4 12l16-8-6 16-3-6-7-2z"/>',
+    "sparkle": '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3z"/>',
+    "brain": '<path d="M9 4a3 3 0 0 0-3 3 3 3 0 0 0-2 5 3 3 0 0 0 2 5 3 3 0 0 0 3 3h1V4H9zM15 4a3 3 0 0 1 3 3 3 3 0 0 1 2 5 3 3 0 0 1-2 5 3 3 0 0 1-3 3h-1V4h1z"/>',
+    "trash": '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+    "pause": '<path d="M9 5v14M15 5v14"/>',
+    "download": '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
+    "at": '<circle cx="12" cy="12" r="4"/><path d="M16 12v1.5a2.5 2.5 0 0 0 5 0V12a9 9 0 1 0-3.5 7.1"/>',
     "settings": '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
 }
 
@@ -332,17 +340,24 @@ def iconbtn(ic, label, href=None):
 WS = "S-10-plan.dc.html"
 
 
-def tabbar(active="plan"):
+def tabbar(active="plan", unread=3, mention=True):
+    """Workspace tabs as the PRD lists them (CR-01): Plan, Map, Chat, Group, More."""
     CAP["tab"] = active
-    items = [("plan", "Plan", "list", WS), ("map", "Map", "map", "S-10-map.dc.html"), ("group", "Group", "users", "S-18-group.dc.html"),
-             ("more", "More", "more", "S-19-history.dc.html")]
+    items = [("plan", "Plan", "list", WS), ("map", "Map", "map", "S-10-map.dc.html"), ("chat", "Chat", "chat", "S-48-group-chat.dc.html"),
+             ("group", "Group", "users", "S-18-group.dc.html"), ("more", "More", "more", "S-19-history.dc.html")]
     out = []
     for k, lbl, ic, href in items:
         on = k == active
         c = T["primary"] if on else T["muted"]
         cur = ' aria-current="page"' if on else ""
-        out.append(f'<a href="{href}"{cur} style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;'
-                   f'min-height:56px;color:{c};text-decoration:none;font-size:12px;font-weight:600">{icon(ic, 24, c)}{lbl}</a>')
+        bdg, al = "", ""
+        if k == "chat" and not on and (unread or mention):
+            n = f'<span class="tn" style="min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:{T["primary"]};color:#fff;font-size:11px;line-height:18px;font-weight:700;text-align:center">{unread}</span>' if unread else ""
+            d = f'<span style="width:18px;height:18px;border-radius:999px;background:{T["private"]};color:#fff;font-size:11px;line-height:18px;font-weight:700;text-align:center">@</span>' if mention else ""
+            bdg = f'<span aria-hidden="true" style="position:absolute;top:4px;left:calc(50% + 6px);display:flex;gap:2px">{n}{d}</span>'
+            al = f' aria-label="Chat, {unread} unread' + (', you were mentioned' if mention else '') + '"'
+        out.append(f'<a href="{href}"{cur}{al} style="position:relative;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;'
+                   f'min-height:56px;color:{c};text-decoration:none;font-size:12px;font-weight:600">{icon(ic, 24, c)}{lbl}{bdg}</a>')
     return (f'<nav aria-label="Plan sections" style="margin-top:auto;position:sticky;bottom:0;display:flex;background:{T["surface"]};'
             f'border-top:1px solid {T["border"]}">' + "".join(out) + "</nav>")
 

@@ -1,6 +1,6 @@
 # UI design: Isla
 
-Stage 2b, 2026-12-01; **CR-01 applied 2026-12-02** (chat, Companion conversation, memory map: S-48–S-52 added, 12 screens revised; to be drawn after this review) · Draft for Gate G2 · Requirements: [REQUIREMENTS.md v1.1](REQUIREMENTS.md) · Architecture: [ARCHITECTURE.md](../architecture/ARCHITECTURE.md) (web route groups) · Agents and AG-UI: [AGENT_ARCHITECTURE.md](../architecture/AGENT_ARCHITECTURE.md), [docs/contracts/agui/](../contracts/agui/README.md) · Tokens: [docs/design/tokens.md](../design/tokens.md) (Stage 2c)
+Stage 2b, 2026-12-01; **CR-01 applied 2026-12-02** (chat, Companion conversation, memory map: S-48–S-52 added, 12 screens revised; drawn on the canvas 2026-12-02) · Draft for Gate G2 · Requirements: [REQUIREMENTS.md v1.1](REQUIREMENTS.md) · Architecture: [ARCHITECTURE.md](../architecture/ARCHITECTURE.md) (web route groups) · Agents and AG-UI: [AGENT_ARCHITECTURE.md](../architecture/AGENT_ARCHITECTURE.md), [docs/contracts/agui/](../contracts/agui/README.md) · Tokens: [docs/design/tokens.md](../design/tokens.md) (Stage 2c)
 
 **Scope.** The pilot only: journeys J-01–J-05 and J-11 (participants), J-08–J-10 (operators, research and product lead). Travel journeys J-06 and J-07 and their requirements R-123–R-136 are out of scope (X-01) and have no screens. Nothing here adds a requirement: every screen serves a story and the R-xx listed against it.
 

@@ -15,17 +15,18 @@ J = [
      ["S-06", "S-07", "S-08", "S-09", "S-01", "S-02", "S-05", "S-05-sent"], []),
     ("J-02", "Fix the blocking stop", "Organizer (P-03) and invited guests (P-04)",
      "Plans stall on one stop that doesn't work for someone (V-01), and sorting it out in the group chat costs the organizer time and loses outings (V-02). Guests don't want to explain their finances to the group.",
-     "A guest sets a private limit on that one stop. The Companion proposes at most two smallest changes, each guest sees privately whether it fits, and the organizer plus one other accept the same revision.",
-     ["KPI-03 Activation: groups reaching a first agreed revision", "KPI-05 Benefit over ordinary chat", "KPI-11 Guardrails: 0 private-data disclosures, 0 confirmation bypasses"],
+     "A guest sets a private limit on that one stop, on a form or by telling the Companion privately in their own words. The Companion proposes at most two smallest changes (also when someone asks @Isla in the plan's chat), each guest sees privately whether it fits, and the organizer plus one other accept the same revision. The group talks it over in the plan's own chat, and Isla remembers only what people confirm.",
+     ["KPI-03 Activation: groups reaching a first agreed revision", "KPI-05 Benefit over ordinary chat", "KPI-11 Guardrails: 0 private-data disclosures, 0 confirmation bypasses",
+      "KPI-15 Conversation and memory (diagnostic, no target)"],
      ("D-01 Organizer utility drives voluntary return", "≥5 of 8 groups complete a first corroborated outing and ≥4 of 8 repeat within 28 days"),
-     ["S-11", "S-12", "S-13", "S-14", "S-10", "S-10-map", "S-15", "S-15-run", "S-16-run", "S-16", "S-16-blocked", "S-17", "S-17-agreed",
-      "S-17-stale", "S-18", "S-19", "S-20", "S-21", "S-30"], []),
+     ["S-11", "S-12", "S-13", "S-14", "S-10", "S-10-map", "S-48", "S-48-mention", "S-48-limits", "S-15", "S-15-run", "S-49", "S-49-memory",
+      "S-16-run", "S-16", "S-16-blocked", "S-17", "S-17-agreed", "S-17-stale", "S-18", "S-19", "S-20", "S-21", "S-30", "S-52", "S-52-group", "S-52-off"], []),
     ("J-03", "On the day and after", "Participants (P-04) on the outing day",
      "On the day people need the agreed plan at a glance, with one hand, even on a weak connection. Afterwards each person should say what they actually did, privately and without pressure.",
-     "A day view with the next stop, the agreed revision and an offline read-only copy; alternatives when a venue is closed; a private Did you go? with separate offers to correct the guide or plan the next one.",
+     "A day view with the next stop, the agreed revision and an offline read-only copy; the plan's chat one tap away (offline: cached and read-only); alternatives when a venue is closed; a private Did you go? with separate offers to correct the guide or plan the next one.",
      ["KPI-04 Follow-through by arm", "KPI-06 First corroborated outing", "KPI-12 Weekly corroborated attendees"],
      ("D-01 Organizer utility drives voluntary return", "≥5 of 8 groups complete a first corroborated outing"),
-     ["S-22", "S-22-offline", "S-23", "S-31", "S-24"], []),
+     ["S-22", "S-22-offline", "S-48-offline", "S-23", "S-31", "S-24"], []),
     ("J-04", "A correction travels", "A participant who changed a stop (P-04); the organizer of a second group (P-03)",
      "The next group doesn't know which stop needed changing, and the person who knows doesn't want to expose their friends.",
      "An attributed correction of one stop, previewed with what stays private; a second organizer compares both routes and tries either.",
@@ -34,16 +35,22 @@ J = [
      ["S-25", "S-26", "S-27"], []),
     ("J-05", "Plan the next one", "A former guest (P-04) with their own idea",
      "A guest who enjoyed the outing wants to start their own, without dragging the old group along or retyping everything.",
-     "Plan the next one from a pasted link or note; the Companion extracts the stops for checking; a new plan the guest owns, with invites they choose.",
+     "Plan the next one from a pasted link or note, or by talking it through with the Companion; the stops are checked before anything is created; a new plan the guest owns, with invites they choose. Or start a plan for the same group, which invites them to join and keeps the group's memory.",
      ["KPI-07 Voluntary repeat use", "KPI-08 Guest becomes organizer"],
      ("D-02 Guests become organizers", "≥2 former guests start an unprompted plan that gets a deliberate response within 7 days"),
-     ["S-33", "S-28", "S-29-run", "S-29", "S-32"], []),
+     ["S-33", "S-28", "S-50-next", "S-29-run", "S-29", "S-32"], []),
+    ("J-11", "Plan an outing alone", "Someone planning alone (P-03), before anyone else is involved",
+     "Someone with an idea for a local outing wants to shape it before involving anyone, without pasting links or filling in stops one by one.",
+     "Plan an outing opens a conversation with the Companion that drafts the stops as you talk. You check them, own revision 1, keep asking Isla privately, and invite people only when you want; then it becomes a group plan (J-02).",
+     ["KPI-07 Voluntary repeat use", "KPI-15 Conversation and memory (diagnostic, no target)"],
+     ("D-02 Guests become organizers", "≥2 former guests start an unprompted plan that gets a deliberate response within 7 days"),
+     ["S-50-empty", "S-50", "S-50-unavailable", "S-10-solo", "S-49-solo"], []),
     ("J-09", "Report and moderation", "Anyone who sees a problem (P-04); the pilot operator (P-09)",
      "A person exposed by a guide needs it hidden fast, without explaining at length; the operator must decide with a record and stop anything harmful at once.",
-     "One-tap reasons with instant hiding for personal details; a moderation queue, kill switches with a remediation check, and the venue and guide supply tools behind proposals.",
+     "One-tap reasons with instant hiding for personal details, for guides and for single chat messages (operators see only the reported message); a moderation queue, kill switches with a remediation check (including chat, Companion replies and memory), and the venue and guide supply tools behind proposals.",
      ["KPI-11 Guardrails: withdrawals, incidents, incorrect feasibility claims"],
      ("Trust (guardrail, not a moat)", "0 private-data disclosures is release-blocking"),
-     ["S-04", "S-04-sent", "S-03", "S-03-invite"], ["S-05-staff", "S-34", "S-35", "S-36", "S-37"]),
+     ["S-04", "S-04-sent", "S-03", "S-03-invite", "S-48-actions", "S-51", "S-51-sent"], ["S-05-staff", "S-34", "S-35", "S-36", "S-37"]),
     ("J-10", "Study setup", "Research lead (P-07)",
      "The study must be fixed before the first exposure, or nobody can tell Isla's effect from founder help.",
      "A frozen experiment card with assignment and decision rules, an enrolment overview with honest empty states, and a log of every offer and nudge.",
@@ -115,10 +122,13 @@ def start_page(first_file):
                  badge("Companion run", "info"), badge("Over your limit", "danger", "x"), gap=8, wrap=True)
     return (f'<div style="min-height:100vh;background:{T["canvas"]};font-family:{BODY_FONT};color:{T["ink"]};padding:40px 24px">'
             f'<div style="max-width:1200px;margin:0 auto;display:flex;flex-direction:column;gap:28px">'
-            f'<header><p style="margin:0;font-size:13px;letter-spacing:.06em;text-transform:uppercase;font-weight:700;color:{T["subtle"]}">Isla · screens v1 · client review</p>'
+            f'<header><p style="margin:0;font-size:13px;letter-spacing:.06em;text-transform:uppercase;font-weight:700;color:{T["subtle"]}">Isla · screens v1 + CR-01 · client review</p>'
             f'<h1 style="margin:6px 0 0;font-family:{HEAD_FONT};font-size:44px;line-height:52px">Start here</h1>'
             f'<p style="margin:8px 0 0;font-size:18px;line-height:28px;color:{T["muted"]};max-width:820px">Isla is a responsive web app. Guests open it from a link on their phone; '
-            f'creators, organizers and staff often use a laptop. The same journeys are shown twice: once on mobile, once on desktop.</p></header>'
+            f'creators, organizers and staff often use a laptop. The same journeys are shown twice: once on mobile, once on desktop.</p>'
+            f'<p role="note" style="margin:12px 0 0;padding:12px 16px;border-radius:12px;background:{T["info_bg"]};color:{T["info"]};font-size:15px;line-height:22px;max-width:820px">'
+            f'<strong>Updated 2 Dec 2026 for CR-01</strong> (chat, Companion conversation, memory): J-02, J-03, J-05 and J-09 are revised and back for review, '
+            f'and J-11 Plan an outing alone is new. J-01, J-04, J-10 and J-08 are unchanged.</p></header>'
             f'<section style="background:{T["surface"]};border:1px solid {T["border"]};border-radius:16px;padding:20px 24px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:20px">'
             f'<div><h2 style="margin:0 0 8px;font-size:17px">How to review</h2><ol style="margin:0;padding-left:20px;font-size:15px;line-height:22px">{steps_}</ol></div>'
             f'<div><h2 style="margin:0 0 8px;font-size:17px">Labels used on the screens</h2>{legend}'

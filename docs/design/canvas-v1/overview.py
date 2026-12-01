@@ -79,7 +79,7 @@ def journey_card(j):
 
 
 def map_page():
-    part = [j for j in journeys if j["id"][:4] in ("J-01", "J-02", "J-03", "J-04", "J-05")]
+    part = [j for j in journeys if j["id"][:4] in ("J-01", "J-02", "J-03", "J-04", "J-05", "J-11")]
     staff = [j for j in journeys if j["id"][:4] in ("J-09", "J-10", "J-08")]
     staff.sort(key=lambda j: ["J-09", "J-10", "J-08"].index(j["id"][:4]))
     grid = lambda js: (f'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,600px),1fr));gap:24px">'
@@ -93,16 +93,17 @@ def map_page():
            f'grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px;font-size:14px;line-height:20px">'
            f'<div><strong style="display:block;margin-bottom:4px">How to review</strong>One page per journey (page menu, top left), screens in step order. Press Play on any screen to click through. Comment on a screen or a note.</div>'
            f'<div><strong style="display:block;margin-bottom:4px">Under every screen</strong>A note with its journey steps, stories, approval or gate, R-xx, the problem it solves, the moat it builds and the states still to come.</div>'
-           f'<div><strong style="display:block;margin-bottom:4px">Fidelity</strong>Participant screens S-01–S-33: full fidelity, 360 px phone. Staff consoles S-34–S-47: wireframes, desktop. Data is synthetic (Indiranagar).</div>'
+           f'<div><strong style="display:block;margin-bottom:4px">Fidelity</strong>Participant screens S-01–S-33 and S-48–S-52 (CR-01): full fidelity, 360 px phone and 1280 px desktop. Staff consoles S-34–S-47: wireframes, desktop. Data is synthetic (Indiranagar).</div>'
            f'<div><strong style="display:block;margin-bottom:6px">Labels</strong>{legend}</div></section>')
     oos = (f'<section style="background:{T["surface"]};border:1px dashed {T["proposed_border"]};border-radius:16px;padding:24px;display:flex;flex-direction:column;gap:12px">'
            f'<h2 style="margin:0;font-family:{HEAD_FONT};font-size:22px;line-height:28px">Out of scope: no screens</h2>'
            f'<ul style="margin:0;padding-left:18px;font-size:14px;line-height:22px">'
            f'<li><strong>X-01 Travel.</strong> J-06 (solo traveller) and J-07 (group trip), stories US-11–US-14, personas P-05, P-06, requirements R-123–R-136, KPI-13, KPI-14 and the Bali proof of concept. Deferred to a separate travel baseline (Q-01).</li>'
-           f'<li><strong>X-02</strong> Follows, saved collections, group history, feeds, personalised discovery.</li>'
+           f'<li><strong>X-02</strong> Follows, saved collections, feeds, personalised discovery. Narrowed by CR-01: a group\'s memory and its list of plans are in scope.</li>'
            f'<li><strong>X-03</strong> Booking, availability guarantees, payments, refunds. Screens never claim availability or take payment.</li>'
-           f'<li><strong>X-09</strong> WhatsApp, calendar or contacts integrations: the group chat stays the channel, sharing is a link. No in-app chat tab.</li>'
-           f'<li><strong>X-13</strong> Scoring, covert tracking, GPS proof, fingerprinting, contact upload, reading chats, streaks, automatic posting.</li>'
+           f'<li><strong>X-09</strong> WhatsApp, calendar or contacts integrations. WhatsApp still carries the invite link; since CR-01 the plan\'s conversation happens in Isla (Chat tab).</li>'
+           f'<li><strong>X-13</strong> Scoring, covert tracking, GPS proof, fingerprinting, contact upload, reading external chats, streaks, automatic posting. In-app messages are read only as NFR-12 allows.</li>'
+           f'<li><strong>CR-01 limits</strong> No 1:1 messages between members, no photos or files, no link previews (Q-38, Q-39).</li>'
            f'<li><strong>Phase G</strong> Live ETAs and Google Maps (ADR-026): maps here are the self-hosted OSM basemap (ADR-035).</li></ul>'
            f'<p style="margin:0;font-size:14px;line-height:20px"><strong>Screens on no journey step</strong> (they support one):</p>'
            f'<ul style="margin:0;padding-left:18px;font-size:14px;line-height:24px">{off_html}</ul></section>')
@@ -121,7 +122,7 @@ def solves_page():
         f'<p style="margin:0;font-size:13px;line-height:20px;color:{T["muted"]}">Checkpoint: {esc(md_plain(v[4]))}</p></section>' for v in VROWS)
     groups = [("Public and creator", "S-01", "S-09"), ("Workspace and decision", "S-10", "S-21"),
               ("Day of, outcome and corrections", "S-22", "S-29"), ("Personal settings and home", "S-30", "S-33"),
-              ("Ops console", "S-34", "S-37"), ("Research console", "S-38", "S-47")]
+              ("Ops console", "S-34", "S-37"), ("Research console", "S-38", "S-47"), ("Chat, Companion and memory (CR-01)", "S-48", "S-52")]
     trs = ""
     for name, a, b in groups:
         trs += f'<tr><th colspan="3" scope="colgroup" style="text-align:left;padding:16px 10px 6px;font-family:{HEAD_FONT};font-size:16px">{name}</th></tr>'
@@ -142,7 +143,7 @@ def solves_page():
                 builds.setdefault(f"D-0{i}", []).append(sid)
     dcards = "".join(
         f'<section style="background:{T["surface"]};border:1px solid {T["border"]};border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:10px">'
-        f'<div style="display:flex;gap:8px;align-items:center">{badge(d[0], "agreed")}<span style="font-size:12px;color:{T["subtle"]};font-weight:600">MOAT HYPOTHESIS {i + 1} OF 5</span></div>'
+        f'<div style="display:flex;gap:8px;align-items:center">{badge(d[0], "agreed")}<span style="font-size:12px;color:{T["subtle"]};font-weight:600">MOAT HYPOTHESIS {i + 1} OF {len(DROWS)}</span></div>'
         f'<h3 style="margin:0;font-family:{HEAD_FONT};font-size:18px;line-height:24px">{esc(md_plain(d[1]))}</h3>'
         f'<p style="margin:0;font-size:14px;line-height:20px"><strong>Proof checkpoint:</strong> {esc(md_plain(d[2]))}</p>'
         f'<p style="margin:0;font-size:13px;line-height:20px;color:{T["muted"]}">PRD: {esc(md_plain(d[3]))}</p>'
@@ -151,6 +152,6 @@ def solves_page():
         for i, d in enumerate(DROWS))
     g = lambda x, m: f'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,{m}px),1fr));gap:16px">{x}</div>'
     body = (f'<h2 style="margin:0;font-family:{HEAD_FONT};font-size:28px">The problems Isla bets on</h2>' + g(vcards, 380) + table
-            + f'<h2 style="margin:0;font-family:{HEAD_FONT};font-size:28px">Moat hypotheses D-01–D-05, in the order they would be earned</h2>' + g(dcards, 400))
+            + f'<h2 style="margin:0;font-family:{HEAD_FONT};font-size:28px">Moat hypotheses D-01–D-0{len(DROWS)}, in the order they would be earned</h2>' + g(dcards, 400))
     return page_shell("What it solves",
                       "Each screen exists because someone has a problem it solves. Each problem moves a KPI, and some screens build a moat. These are hypotheses until their proof checkpoint is met (REQUIREMENTS.md, Value and defensibility).", body)

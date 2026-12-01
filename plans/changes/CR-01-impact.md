@@ -319,5 +319,5 @@ CR-01 is tracked in [STATUS.md](../STATUS.md#change-requests) until every item i
 | Defaults A-38–A-45 | Decided |
 | Scope, estimate, Q-46, A-47–A-51 | Approved 2026-12-02 02:50 |
 | Stage 1–2 docs, ADR-036, ADR-037, contracts | **Done and approved 2026-12-02 (PR #9):** REQUIREMENTS v1.1, QUESTIONS (Q-38–Q-51), ARCHITECTURE, AGENT_ARCHITECTURE, SECURITY (TH-40–TH-49), OBSERVABILITY, PRIVACY_NOTICE, UI_DESIGN (S-48–S-52, J-11); ADR-036, ADR-037, ten ADRs amended; contracts 0.2.0. All checks pass ([STATUS.md](../STATUS.md#g2-check-cr-01-doc-update-2026-12-02-pr-9)). Two deviations from this analysis, recorded in ADR-036 and ADR-037: the private chat and personal memory live in the `private` schema, not `core` |
-| Screens S-48–S-52 and revisions; client review | Specified in UI_DESIGN.md; drawing not started |
+| Screens S-48–S-52 and revisions; client review | **Drawn 2026-12-02 (branch `design/screens-cr01`):** on the [canvas](https://claude.ai/artifact/7Mu1Cf8BnbxL64kMMUdrYw), S-48–S-52 with mobile and desktop frames and 13 state frames; S-10, S-15, S-16, S-18, S-22, S-28, S-30–S-35 revised; J-02, J-03, J-05, J-09 pages updated and J-11 added. `check_ui_trace.py` and `check_contrast.py` pass. **In client review** |
 | Specs, build, evals (leak, injection, sensitive memory) | Stage 3 onward |

@@ -15,6 +15,19 @@ def day_top():
     return topbar("Today · " + PLAN_TITLE, sub="Agreed: revision 2", right=iconbtn("share", "Share", F("S-11")))
 
 
+def day_chat(offline=False):
+    """CR-01: the plan's chat one tap away on the day; offline, cached group messages read-only."""
+    from chat import msg, log
+    items = [msg("Kabir", "8:31 am", "5 min away, parking the scooter"), msg("Divya", "10:03 am", "Running 10 late, start without me")]
+    if offline:
+        head = row(icon("chat", 18, T["muted"]), small("<strong style='color:#17211E'>Chat</strong> · cached 10:05 am · read-only"))
+        foot = cap("Offline: you can read these, not send. Nothing is saved to send later.")
+    else:
+        head = row(icon("chat", 18, T["primary"]), small("<strong style='color:#17211E'>Chat</strong> · 2 new"), justify="flex-start")
+        foot = btn("Open the chat", F("S-48") if not offline else None, "secondary", True, "chat", False)
+    return card(head + log(items, "Latest chat messages") + foot, pad=12, gap=10)
+
+
 @reg("S-22", "Day view", 1240)
 def s22():
     nxt = card(row(badge("Next", "dark"), cap("Refreshed 3 min ago · revision 2"), justify="space-between")
@@ -23,10 +36,10 @@ def s22():
     alert = card(row(badge("Hours unknown today", "proposed", "tilde")) + p("<strong>Paper Kite Books</strong> hasn't confirmed Sunday hours.")
                  + btn("Find alternatives", V("S-16-run"), "secondary", True, None, False)
                  + cap("Starts the Companion on revision 2 (venue unavailable)."), border=T["proposed_border"], dashed=True, gap=8)
-    body = (nxt + tabs2("route") + plan_route(kaapi=True) + cap(OSRM) + alert
+    body = (nxt + day_chat() + tabs2("route") + plan_route(kaapi=True) + cap(OSRM) + alert
             + card(small("Meet at <strong style='color:#17211E'>Hoysala Tiffin Room, 8:30 am</strong>. 5 people agreed revision 2.")
                    + cap("No booking, table or payment is made by Isla."), pad=12, gap=4))
-    return phone("Day view", body, day_top(), tabbar("plan"), h=1240)
+    return phone("Day view", body, day_top(), tabbar("plan", unread=2, mention=False), h=1240)
 
 
 @reg("S-22-offline", "Day view · offline", 1060)
@@ -37,8 +50,9 @@ def s22off():
             + tabs2("route") + plan_route(kaapi=True)
             + notice("Map isn't available offline. The text route above has every stop and time.", "neutral", "map")
             + card(btn("Find alternatives", None, "secondary", True, None, False).replace("<button", "<button disabled")
-                   + cap("Needs a connection. Nothing is saved to send later."), pad=12, gap=6))
-    return phone("Day view offline", body, day_top() + ban, tabbar("plan"), h=1060)
+                   + cap("Needs a connection. Nothing is saved to send later."), pad=12, gap=6)
+            + day_chat(offline=True))
+    return phone("Day view offline", body, day_top() + ban, tabbar("plan", unread=0, mention=False), h=1060)
 
 
 @reg("S-23", "Did you go?", 1500)
@@ -129,6 +143,8 @@ def s28():
             + small("Your own outing. No one from the last one is added; you choose whom to invite.")
             + textarea("Paste a link or a note", "Saturday: idli at Filter House, then the Ulsoor Lake walk, end with chaat at Sri Sagar stall", "", "A reel, a map list or your own words.", "idea", 4)
             + btn("Read my idea", V("S-29-run"))
+            + f'<div role="separator" aria-hidden="true" style="display:flex;align-items:center;gap:8px;font-size:13px;color:{T["subtle"]}"><span style="flex:1;height:1px;background:{T["border"]}"></span>or<span style="flex:1;height:1px;background:{T["border"]}"></span></div>'
+            + btn("Talk it through with Isla", V("S-50-next"), "secondary", True, "chat")
             + link("Start blank instead", F("S-20"), 14)
             + card(row(icon("mail", 20, T["info"]), small("You joined as a guest. Confirm an email so this plan is yours."), align="flex-start")
                    + link("Confirm my email", F("S-05"), 14), bg=T["info_bg"], border=T["info_bg"], pad=12, gap=6)
@@ -170,13 +186,17 @@ def s30():
     body = (h("Inbox", 1, 22)
             + h(PLAN_TITLE, 2, 16)
             + f'<ul style="margin:0;padding:0;display:flex;flex-direction:column;gap:8px">'
+            + it("3 new messages · You were mentioned", "Why: Rohan mentioned you in this plan's chat. Opens at the first unread message", "From Rohan", F("S-48"), True)
             + it("Revision 2 was agreed", "Why you see this: a material change to a plan you're in", "From Rohan", F("S-19"), True)
             + it("Did you go?", "Why: you agreed to be asked after the outing", "From Isla's research team", F("S-23")) + "</ul>"
             + h("Koramangala thali crawl", 2, 16)
             + f'<ul style="margin:0;padding:0;display:flex;flex-direction:column;gap:8px">'
             + it("You're invited", "Why: Divya shared an invite with you", "From Divya", F("S-13")) + "</ul>"
+            + h("Your groups", 2, 16)
+            + f'<ul style="margin:0;padding:0;display:flex;flex-direction:column;gap:8px">'
+            + it("Rohan started a new plan for your group", "Why: you're in the Sunday in Indiranagar group. Join with one tap; nobody is added automatically", "From Rohan", F("S-33"), True) + "</ul>"
             + link("Email settings", F("S-32"), 14))
-    return phone("Inbox", body, topbar("Isla", back=F("S-33")), h=900)
+    return phone("Inbox", body, topbar("Isla", back=F("S-33")), h=1100)
 
 
 @reg("S-31", "Privacy and consent", 1460)
@@ -188,12 +208,21 @@ def s31():
                    + tog("Research use of my answers and notes", False, "Optional. Withdraw anytime; we remove it from every store.")
                    + tog("Optional interview recording", False, "")
                    + tog("Show my name on corrections I publish", True, ""), gap=4)
+            + card(cap("Isla's memory and your chats")
+                   + radios("Isla's memory for you", [("On", "Saves only what you confirm"), ("Paused", "Keeps entries, uses and saves nothing"), ("Off", "Deletes your entries")], "mem", 0)
+                   + link("See what Isla remembers", F("S-52"), 14)
+                   + f'<ul style="margin:0;padding-left:18px;font-size:14px;line-height:22px;color:{T["muted"]}">'
+                     f'<li>In a group chat, Isla reads at most the last 30 messages, and only when someone mentions it.</li>'
+                     f'<li>Your private chat with Isla is used only for you.</li>'
+                     f'<li>Messages are kept 90 days after a plan closes.</li>'
+                     f'<li>If you erase your data, your messages show as “Message removed”.</li>'
+                     f'<li>Chat messages are never used as research data.</li></ul>', gap=8)
             + card(cap("Requests from others") + small("Meera asks to name you in a correction to “A slow Sunday in Indiranagar”.")
                    + row(btn("Allow", None, "secondary", False, None, False), btn("Don't allow", None, "ghost", False, None, False)), gap=8)
             + card(cap("Your data") + col(link("Download a copy of my data", "#", 14), link("Correct something", "#", 14), link("Erase my data", "#", 14), gap=4), gap=6)
             + card(cap("Grievance contact") + small("The product owner, at the pilot's monitored privacy mailbox. Replies within the time the law sets.") + link("Read the privacy notice", "#", 14), gap=6)
             + cap("Every change here is recorded with its time."))
-    return phone("Privacy", body, topbar("Privacy", back=F("S-33")), h=1460)
+    return phone("Privacy", body, topbar("Privacy", back=F("S-33")), h=1900)
 
 
 @reg("S-32", "Notifications and planning preferences", 1020)
@@ -202,11 +231,12 @@ def s32():
             + checkbox("Email me about plans I'm in", True, "Invitations, agreed changes and the after-outing question.")
             + small("Quiet hours: no email 9 pm to 8 am. In-app messages always come first.")
             + checkbox("Email me from the research team", False, "Only if you've agreed to research.")
+            + checkbox("Daily chat digest", False, "One email at 7 pm with unread counts and mentions per plan. Never message text. Separate from the emails above.")
             + h("Planning preferences", 1, 22, 8)
-            + small("Reused when you choose; never shared with a group unless you add them to a plan.")
+            + small(f'Saved as entries in <a href="{F("S-52")}">What Isla remembers</a>. Reused when you choose; never shared with a group unless you add them to a plan.')
             + checkbox("Vegetarian options", True) + checkbox("Step-free route", False) + checkbox("No long walks after noon", True))
     bar = actionbar(btn("Save", F("S-33")))
-    return phone("Preferences", body, topbar("Settings", back=F("S-33")), bar, h=1020)
+    return phone("Preferences", body, topbar("Settings", back=F("S-33")), bar, h=1120)
 
 
 @reg("S-33", "My plans", 1080)
@@ -215,12 +245,23 @@ def s33():
         return (f'<li style="list-style:none;padding:12px;border-radius:10px;background:{T["surface"]};border:1px solid {T["border"]};display:flex;flex-direction:column;gap:6px">'
                 f'<a href="{href}" style="color:{T["ink"]};text-decoration:none;font-weight:600">{title}</a>'
                 + row(badge(status, kind), cap(role), wrap=True) + small(meta) + extra + "</li>")
-    body = (h("My plans", 1, 22)
-            + h("Upcoming", 2, 16) + f'<ul style="margin:0;padding:0;display:flex;flex-direction:column;gap:8px">'
-            + pl("Koramangala thali crawl", "Sat 13 Dec · invited by Divya", "Guest", "Not answered yet", "neutral", F("S-13")) + "</ul>"
+    unread = lambda n, at=False: (f'<span class="tn" aria-label="{n} unread messages" style="display:inline-flex;gap:4px;align-items:center;padding:2px 8px;border-radius:999px;background:{T["primary"]};color:#fff;font-size:12px;line-height:16px;font-weight:700">'
+                                  f'{icon("chat", 12, "#FFFFFF", 2)}{n}' + (" · @you" if at else "") + "</span>")
+    join = (f'<li style="list-style:none;padding:12px;border-radius:10px;background:{T["surface"]};border:1px solid {T["primary"]};display:flex;flex-direction:column;gap:6px">'
+            + row(badge("New plan for your group", "info"), cap("Sunday in Indiranagar group"), wrap=True)
+            + p("<strong>Cubbon Park picnic</strong>") + small("Sun 21 Dec · started by Rohan · you're not in it until you join")
+            + row(btn("Join", F("S-13"), "primary", False, None, False), btn("Not now", None, "ghost", False, None, False)) + "</li>")
+    body = (btn("Plan an outing", V("S-50-empty"), "primary", True, "plus")
+            + h("My plans", 1, 22)
+            + h("Upcoming", 2, 16) + f'<ul style="margin:0;padding:0;display:flex;flex-direction:column;gap:8px">' + join
+            + pl("Koramangala thali crawl", "Sat 13 Dec · invited by Divya", "Guest", "Not answered yet", "neutral", F("S-13"), row(unread(5))) + "</ul>"
             + h("Past", 2, 16) + f'<ul style="margin:0;padding:0;display:flex;flex-direction:column;gap:8px">'
             + pl(PLAN_TITLE, "Sun 7 Dec · you went to 3 of 4 stops", "Guest", "Agreed: revision 2", "agreed", F("S-10"),
-                 btn("Plan the next one", F("S-28"), "secondary", True, None, False)) + "</ul>"
-            + h("Drafts", 2, 16) + small("None"))
+                 row(unread(3, True)) + btn("Plan the next one", F("S-28"), "secondary", True, None, False)
+                 + btn("Start a plan for this group", F("S-10"), "ghost", True, "users", False)
+                 + cap("Same 5 people are invited to join; the group's memory carries over. Nobody is added automatically.")) + "</ul>"
+            + h("Drafts", 2, 16) + f'<ul style="margin:0;padding:0;display:flex;flex-direction:column;gap:8px">'
+            + pl("Saturday at Ulsoor", "Solo draft · 3 stops · no revision yet", "Yours", "Draft", "neutral", V("S-50"),
+                 btn("Resume", V("S-50"), "secondary", True, None, False)) + "</ul>")
     top = topbar("Isla", right=iconbtn("inbox", "Inbox", F("S-30")) + iconbtn("settings", "Settings", F("S-32")))
-    return phone("My plans", body, top, h=1080)
+    return phone("My plans", body, top, h=1500)

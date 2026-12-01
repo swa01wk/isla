@@ -1,12 +1,12 @@
 # STATUS: Isla        Updated: 2026-12-02
-Current stage: Stage 2c screens in client review (PR #7); **CR-01 applied to the Stage 1–2 docs and contracts (PR #9, approved 2026-12-02)** — next: draw S-48–S-52 and the 12 revised screens, then return J-02, J-03, J-05, J-09 and the new J-11 to client review | Current milestone: none (pre-M0) | Next gate: G2 Design review and screens on TBD
+Current stage: Stage 2c screens in client review; **CR-01 screens drawn on the canvas (branch `design/screens-cr01`, 2026-12-02)**: S-48–S-52 and the 12 revised screens; J-02, J-03, J-05, J-09 and the new J-11 back in client review | Current milestone: none (pre-M0) | Next gate: G2 Design review and screens on TBD
 
 ## Gates
 
 | Gate | Signed by | Status | Date |
 |---|---|---|---|
 | G1 Requirements baseline | Product owner, tech lead | **Passed** — signed by the product owner and tech lead (repo owner @swa01wk) by instruction in the Stage 1 thread | 2026-11-30 |
-| G2 Design review and screens | Tech lead (design), product owner (screens) | **In progress**: 2a parts pass with all gaps closed; 2b parts pass; threat model reviewed and accepted risks confirmed 2026-12-01; remaining 2b items are owner actions (below); 2c: [screens canvas v1](https://claude.ai/artifact/7Mu1Cf8BnbxL64kMMUdrYw) and [tokens.md](../docs/design/tokens.md) done, screens in client review; HTML prototypes after approval. **CR-01 doc update (PR #9): approved by the product owner 2026-12-02** (checks below; ADR-036/037 decisions and TH-40–TH-49 accepted); S-48–S-52 not drawn yet | |
+| G2 Design review and screens | Tech lead (design), product owner (screens) | **In progress**: 2a parts pass with all gaps closed; 2b parts pass; threat model reviewed and accepted risks confirmed 2026-12-01; remaining 2b items are owner actions (below); 2c: [screens canvas v1](https://claude.ai/artifact/7Mu1Cf8BnbxL64kMMUdrYw) and [tokens.md](../docs/design/tokens.md) done, screens in client review; HTML prototypes after approval. **CR-01 doc update (PR #9): approved by the product owner 2026-12-02** (checks below; ADR-036/037 decisions and TH-40–TH-49 accepted); **CR-01 screens drawn 2026-12-02**, in client review | |
 | G3 Milestone scope and dates | Product owner | Not started | |
 | G4 Milestone exit | Product owner (UAT), tech lead (checklist) | Not started | |
 | G5 Go-live | Product owner, production operator | Not started | |
@@ -23,6 +23,18 @@ Current stage: Stage 2c screens in client review (PR #7); **CR-01 applied to the
 | The client has answered the questions or accepted the assumptions | Pass | All 37 resolved: 20 from the PRD, 17 by accepted assumption ([QUESTIONS.md](../docs/product/QUESTIONS.md)). |
 
 REQUIREMENTS.md is baselined as v1.0; from here it changes only through change control. **v1.1 (2026-12-02) applies CR-01** through change control (PROCESS.md, step 4): 155 R-xx (128 Must, 10 Should, 3 Could, 14 Won't), 32 NFR-xx, 11 journeys, 27 stories, 12 agent steps, 25 features, 15 KPIs, 51 questions, all resolved.
+
+### G2 check, CR-01 screens (2026-12-02, branch `design/screens-cr01`)
+
+| Check | Result | Evidence |
+|---|---|---|
+| New screens drawn | Done | S-48, S-49, S-50, S-51, S-52, each with a mobile (360 px) and a desktop (1280 px) frame, plus 13 state frames: S-48 @mention and Isla replying, can't reply and send failed, offline on the day, message actions; S-49 options and memory suggestion, solo plan; S-50 start, Isla unavailable, from Plan the next one; S-51 sent; S-52 this group, memory off; S-10 solo |
+| Revised screens drawn | Done | S-10 (Chat tab with unread and mention badges, chat line, Ask Isla privately; desktop conversation panel beside the plan), S-15 (Tell Isla privately), S-16 (source of the request, memory chips), S-18 (Mention), S-22 (chat on the day; offline cached and read-only), S-28 (Talk it through with Isla), S-30 (unread and mentions, new plans for your groups), S-31 (memory consent, what Isla reads, retention, erasure), S-32 (daily chat digest; preferences as memory entries), S-33 (Plan an outing, unread badges, Start a plan for this group, Join, solo draft), S-34 (reported messages), S-35 (chat, Companion replies and memory switches). The new five-tab bar and desktop sidebar also show on S-10 map, S-16, S-17, S-19 and S-22 |
+| Journey pages | Done | Mobile and desktop pages for J-02, J-03, J-05, J-09 updated (briefs, steps, notes); J-11 pages added; Start here, Journey map and What it solves regenerated from UI_DESIGN.md. J-01, J-04, J-10 and J-08 frames unchanged (only notes that list J-11 steps changed) |
+| Requirements → screens (`check_ui_trace.py`) | Pass | 52 screens, 88 journey steps, 141 pilot R-xx (136 on screens; 5 with no screen, each with a reason) |
+| Contrast (`check_contrast.py`) | Pass | 29/29 pairs; five chat pairs added to tokens.md, no colour changed |
+| Synthetic data only | Pass | Invented people (Rohan, Meera, Kabir, Divya, Arjun) and venues in Indiranagar and Ulsoor |
+| Client approval | **Waiting** | J-02, J-03, J-05, J-09, J-11 |
 
 ### G2 check, CR-01 doc update (2026-12-02, PR #9)
 
@@ -113,26 +125,27 @@ Approval is journey by journey (G2). The canvas opens on **Start here**, then tw
 | Journey | Mobile page | Desktop page | Screens (state frames in brackets) | Status |
 |---|---|---|---|---|
 | J-01 Publish and try | Yes | Yes | S-06, S-07, S-08, S-09, S-01, S-02, S-05 (email sent) | Client review |
-| J-02 Fix the blocking stop *(on hold: CR-01)* | Yes | Yes | S-11, S-12, S-13, S-14, S-10 (map), S-15 (run), S-16 (run, blocked), S-17 (agreed, stale), S-18, S-19, S-20, S-21, S-30; CR-01 adds S-48, S-49, S-52 | Client review; CR-01 screens specified, to draw |
-| J-03 On the day and after *(on hold: CR-01)* | Yes | Yes | S-22 (offline), S-23, S-31, S-24; CR-01 adds S-48 | Client review; CR-01 screens specified, to draw |
+| J-02 Fix the blocking stop *(revised, CR-01)* | Yes | Yes | S-11, S-12, S-13, S-14, S-10 (map), S-48 (mention, limits), S-15 (run), S-49 (options and memory), S-16 (run, blocked), S-17 (agreed, stale), S-18, S-19, S-20, S-21, S-30, S-52 (this group, memory off) | Client review (CR-01 drawn 2026-12-02) |
+| J-03 On the day and after *(revised, CR-01)* | Yes | Yes | S-22 (offline), S-48 offline, S-23, S-31, S-24 | Client review (CR-01 drawn 2026-12-02) |
 | J-04 A correction travels | Yes | Yes | S-25, S-26, S-27 | Client review |
-| J-05 Plan the next one *(on hold: CR-01)* | Yes | Yes | S-33, S-28, S-29 (run), S-32; CR-01 adds S-50 | Client review; CR-01 screens specified, to draw |
-| J-09 Report and moderation *(on hold: CR-01)* | Yes (S-04, S-03) | Yes | S-04 (sent), S-03 (invite); desktop adds S-05 staff code and the ops console S-34–S-37 (wireframes); CR-01 adds S-48, S-51 | Client review; CR-01 screens specified, to draw |
+| J-05 Plan the next one *(revised, CR-01)* | Yes | Yes | S-33, S-28, S-50 from Plan the next one, S-29 (run), S-32 | Client review (CR-01 drawn 2026-12-02) |
+| J-09 Report and moderation *(revised, CR-01)* | Yes | Yes | S-04 (sent), S-03 (invite), S-48 message actions, S-51 (sent); desktop adds S-05 staff code and the ops console S-34–S-37 (wireframes) | Client review (CR-01 drawn 2026-12-02) |
 | J-10 Study setup | — | Yes | S-38, S-39, S-40 (wireframes) | Client review |
 | J-08 Evidence to decision | — | Yes | S-41–S-47 (wireframes) | Client review |
-| J-11 Plan an outing alone *(new, CR-01)* | To draw | To draw | S-01, S-33, S-50, S-49, S-29, S-10, S-11 | Specified in UI_DESIGN.md; not drawn |
+| J-11 Plan an outing alone *(new, CR-01)* | Yes | Yes | S-50 (start, unavailable), S-10 solo, S-49 solo; S-33, S-29, S-11 are drawn on J-05 and J-02 and linked from the brief | Client review (drawn 2026-12-02) |
 
-**CR-01** (chat space and Companion conversation) revises J-02, J-03, J-05 and J-09, adds J-11 and adds S-48–S-52; those journeys stay in Client review until the screens are drawn. UI_DESIGN.md now specifies 52 screens (purpose, R-xx, states, flows, navigation with the *Chat* tab); the canvas still holds the 47 drawn so far. J-01, J-04, J-10 and J-08 can be approved now. S-06, S-30, S-32, S-36 and S-37 are on no journey step (`check_ui_trace.py`); they sit on the page of the journey they support.
+**CR-01** (chat space and Companion conversation) revises J-02, J-03, J-05 and J-09, adds J-11 and adds S-48–S-52. All 52 screens are now on the canvas (158 frames: mobile and desktop, plus state frames). J-01, J-04, J-10 and J-08 are unchanged and can be approved as they are. S-06, S-30, S-32, S-36 and S-37 are on no journey step (`check_ui_trace.py`); they sit on the page of the journey they support.
 
 ## Change requests
 
 | CR | Request | Impact | Status |
 |---|---|---|---|
-| [CR-01](../docs/sources/CR-01-chat-and-companion.md) | Group chat per plan, private Companion chat, Companion in the group chat on @mention, solo local planning, **Companion memory map** (personal and group) | [Impact analysis](changes/CR-01-impact.md): 12 requirements changed, 19 new, J-11, AS-09–AS-12, D-06, S-48–S-52, ADR-036, ADR-037 + 10 amended, about +8–12 engineer-weeks; [implementation tracking](changes/CR-01-impact.md#implementation-tracking) | **Approved** 2026-12-02. **Stage 1–2 docs, ADR-036, ADR-037 and contracts 0.2.0 applied and approved (PR #9, 2026-12-02).** Next: screens S-48–S-52 and the revisions |
+| [CR-01](../docs/sources/CR-01-chat-and-companion.md) | Group chat per plan, private Companion chat, Companion in the group chat on @mention, solo local planning, **Companion memory map** (personal and group) | [Impact analysis](changes/CR-01-impact.md): 12 requirements changed, 19 new, J-11, AS-09–AS-12, D-06, S-48–S-52, ADR-036, ADR-037 + 10 amended, about +8–12 engineer-weeks; [implementation tracking](changes/CR-01-impact.md#implementation-tracking) | **Approved** 2026-12-02. **Stage 1–2 docs, ADR-036, ADR-037 and contracts 0.2.0 applied and approved (PR #9, 2026-12-02).** **Screens drawn 2026-12-02 (`design/screens-cr01`), in client review.** Next: client review of J-02, J-03, J-05, J-09, J-11 |
 
 ## Open questions and risks
 
-- **No open questions.** Q-38–Q-51 (CR-01) are resolved: A-38–A-45 decided 02:46, Q-46 and A-47–A-51 approved 02:50 on 2026-12-02 ([QUESTIONS.md](../docs/product/QUESTIONS.md#cr-01-decisions-2026-12-02)). Accepted answers with later checkpoints ([QUESTIONS.md](../docs/product/QUESTIONS.md#accepted-with-the-checkpoint-the-prd-names)):
+- **For the product owner (screens review):** should S-01 Explore show the **Plan an outing** entry now (it reopens J-01 for review), or wait for the HTML prototypes? Until then J-11 starts from My plans on the canvas.
+- **No open requirement questions.** Q-38–Q-51 (CR-01) are resolved: A-38–A-45 decided 02:46, Q-46 and A-47–A-51 approved 02:50 on 2026-12-02 ([QUESTIONS.md](../docs/product/QUESTIONS.md#cr-01-decisions-2026-12-02)). Accepted answers with later checkpoints ([QUESTIONS.md](../docs/product/QUESTIONS.md#accepted-with-the-checkpoint-the-prd-names)):
   - **Decided in Stage 2a:** Q-08, Q-32, Q-33 (product owner) and Q-11, Q-35 (tech lead); see [QUESTIONS.md, Stage 2a decisions](../docs/product/QUESTIONS.md).
   - **Decided in Stage 2b (tech lead, 2026-12-01):** Q-15, Q-16 (ADR-027), Q-17 (ADR-028), Q-21 (ADR-029).
   - **Before enrollment:** Q-28–Q-31 (retention, adult confirmation, contact cadence, named owners). Q-34 cost caps are set (ADR-022).
@@ -146,6 +159,13 @@ Approval is journey by journey (G2). The canvas opens on **Start here**, then tw
 - **Project setup.** The `main` ruleset (squash only, PR required, auto-delete head branches) is not verified from here.
 
 ## Recent decisions
+
+- 2026-12-02 · **CR-01 screens drawn** (branch `design/screens-cr01`). Calls made while drawing, all reversible (no ADR):
+  - **One tab bar everywhere in the workspace:** Plan, Map, Chat, Group, More, with an unread count and an "@" mention badge on Chat. It replaces the four-tab bar on every workspace screen (S-10, S-10 map, S-16, S-18, S-19, S-22), and the desktop sidebar gains Chat, Ask Isla privately and What Isla remembers.
+  - **Desktop conversation panel:** 400 px beside the plan, with two tabs, *Group chat* and *Only you · Isla*. S-48 and S-49 on desktop are that panel open on the plan.
+  - **Where screens live:** S-50 is drawn on the J-11 page; J-05 shows its "from Plan the next one" state. S-52 is on J-02 (step J-02.b9). The S-48 states sit on the journey that uses them (J-02, J-03 offline, J-09 message actions).
+  - **S-01 is unchanged.** UI_DESIGN.md's navigation model says Explore also offers **Plan an outing** (J-11.1), but S-01 is not in CR-01's revised list and J-01 is ready to approve. J-11 starts from My plans (S-33) on the canvas. Owner decision below.
+  - **tokens.md:** five contrast pairs added for chat text (private and info text on white and grey, white on the mention badge); no colour changed.
 
 - 2026-12-02 · **CR-01 doc update approved by the product owner** ("approved", 03:34): the docs and contracts in PR #9, the tech-lead calls listed below (including the two deviations: private chat and personal memory in the `private` schema), and threats TH-40–TH-49. Next stage: draw S-48–S-52 and the 12 revised screens.
 
