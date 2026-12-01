@@ -1,6 +1,6 @@
 # CR-01 impact analysis: chat space and Companion conversation
 
-2026-12-02 · Tech lead · Status: **defaults decided (A-38–A-45, 02:46); memory map added; scope, estimate and Q-46–Q-51 awaiting product-owner approval** (PROCESS.md, *Change control* step 3). No baselined doc (REQUIREMENTS, ARCHITECTURE, AGENT_ARCHITECTURE, UI_DESIGN) changes until it is approved. Source: [CR-01](../../docs/sources/CR-01-chat-and-companion.md).
+2026-12-02 · Tech lead · Status: **approved by the product owner 2026-12-02 02:50** (scope incl. memory map, +8–12 engineer-weeks, Q-46 build on our stack, A-38–A-51) (PROCESS.md, *Change control* step 3). No baselined doc (REQUIREMENTS, ARCHITECTURE, AGENT_ARCHITECTURE, UI_DESIGN) changes until it is approved. Source: [CR-01](../../docs/sources/CR-01-chat-and-companion.md).
 
 ## Summary
 
@@ -317,7 +317,7 @@ CR-01 is tracked in [STATUS.md](../STATUS.md#change-requests) until every item i
 | Request recorded (CR-01, addendum 1) | Done |
 | Impact analysis | Done |
 | Defaults A-38–A-45 | Decided |
-| Scope, estimate, Q-46, A-47–A-51 | Awaiting product owner |
+| Scope, estimate, Q-46, A-47–A-51 | Approved 2026-12-02 02:50 |
 | Stage 1–2 docs, ADR-036, ADR-037, contracts | Not started |
 | Screens S-48–S-52 and revisions; client review | Not started |
 | Specs, build, evals (leak, injection, sensitive memory) | Stage 3 onward |

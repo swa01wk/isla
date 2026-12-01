@@ -1,5 +1,5 @@
 # STATUS: Isla        Updated: 2026-12-01
-Current stage: Stage 2c screens in **client review** (PR #7); **CR-01 chat and Companion: impact analysis awaiting approval** (PR on `cr/01-chat-companion`) | Current milestone: none (pre-M0) | Next gate: G2 Design review and screens on TBD
+Current stage: Stage 2c screens in client review (PR #7); **CR-01 approved** (PR #8) — next: apply CR-01 to the Stage 1–2 docs, then redraw J-02, J-03, J-05, J-09 | Current milestone: none (pre-M0) | Next gate: G2 Design review and screens on TBD
 
 ## Gates
 
@@ -113,7 +113,7 @@ Approval is journey by journey (G2). The canvas opens on **Start here**, then tw
 
 | CR | Request | Impact | Status |
 |---|---|---|---|
-| [CR-01](../docs/sources/CR-01-chat-and-companion.md) | Group chat per plan, private Companion chat, Companion in the group chat on @mention, solo local planning, **Companion memory map** (personal and group) | [Impact analysis](changes/CR-01-impact.md): 12 requirements changed, 19 new, J-11, AS-09–AS-12, D-06, S-48–S-52, ADR-036, ADR-037 + 10 amended, about +8–12 engineer-weeks; [implementation tracking](changes/CR-01-impact.md#implementation-tracking) | Defaults A-38–A-45 **decided** (2026-12-02). Awaiting: scope, estimate, Q-46 (build vs chat vendor), memory assumptions A-47–A-51 |
+| [CR-01](../docs/sources/CR-01-chat-and-companion.md) | Group chat per plan, private Companion chat, Companion in the group chat on @mention, solo local planning, **Companion memory map** (personal and group) | [Impact analysis](changes/CR-01-impact.md): 12 requirements changed, 19 new, J-11, AS-09–AS-12, D-06, S-48–S-52, ADR-036, ADR-037 + 10 amended, about +8–12 engineer-weeks; [implementation tracking](changes/CR-01-impact.md#implementation-tracking) | **Approved** 2026-12-02: scope incl. memory map, +8–12 engineer-weeks, build chat on our stack (Q-46), A-38–A-51. Next: update Stage 1–2 docs, ADR-036, ADR-037, contracts; then screens S-48–S-52 |
 
 ## Open questions and risks
 
@@ -132,6 +132,7 @@ Approval is journey by journey (G2). The canvas opens on **Start here**, then tw
 
 ## Recent decisions
 
+- 2026-12-02 · **CR-01 approved by the product owner** ("looks good", 02:50): scope including the memory map, estimate +8–12 engineer-weeks, chat built on our stack (Q-46 → ADR-036), memory defaults A-47–A-51.
 - 2026-12-02 · **CR-01 defaults decided by the product owner:** group chat only; text, links and plan cards; the Companion reads at most the last 30 group messages, only when mentioned; messages kept 90 days after a plan closes; opt-in daily email digest; 30 Companion replies per plan and 15 per person per day; solo planning uses P-03; time in Isla's chat counts as organizer time. **Added to CR-01:** a Companion memory map for groups and solo users (analysed; assumptions A-47–A-51 await approval).
 - 2026-12-02 · **CR-01 received and analysed** (chat space and Companion conversation, the product owner's retention driver). Recorded verbatim in docs/sources; impact analysis in plans/changes/CR-01-impact.md. No baselined doc changed; J-02, J-03, J-05 and J-09 screen approval on hold.
 - 2026-12-01 · **Canvas regrouped for review** (product owner found it overwhelming): a Start here page; Mobile and Desktop journey pages, each opening with a what-it-solves brief; shorter notes; reference cards removed; full map and what-it-solves tables moved to two reference pages at the end. No screen content or requirement changed.

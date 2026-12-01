@@ -39,3 +39,11 @@ The product owner quoted the proposed defaults from the impact analysis and repl
 > i agree but keep track of this implementation; essentially we should be building a memory map which helps the companion to understand better about the group or the solo user
 
 Recorded as: assumptions A-38 to A-45 accepted as decisions; **a Companion memory map for the group and for the solo user added to CR-01's scope**, analysed in the impact analysis, *Companion memory map*.
+
+## Addendum 2, verbatim (2026-12-02 02:50 IST)
+
+In reply to the request to approve the scope including the memory map, the +8–12 engineer-week estimate, Q-46 (build chat on our stack) and the memory defaults A-47–A-51:
+
+> looks good ; there are two PRs 7 and 8, next know what to do next
+
+Recorded as: **CR-01 approved** (PROCESS.md, *Change control* step 3): the scope as analysed, including the memory map; the estimate; Q-46 build on our stack (ADR-036); A-47–A-51 as proposed.
