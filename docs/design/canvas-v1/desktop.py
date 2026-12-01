@@ -45,7 +45,7 @@ def header(signed_in=True):
             f'<nav aria-label="Main" style="display:flex;gap:16px;flex:1">{nav}</nav><div style="display:flex;gap:8px;align-items:center">{right}</div></header>')
 
 
-def ws_sidebar(active, title=PLAN_TITLE, sub=f"{PLAN_DATE} · 5 people", unread=3):
+def ws_sidebar(active, title=PLAN_TITLE, sub=f"{PLAN_DATE} · 5 people", unread=4):
     """Workspace sections on desktop (CR-01 adds Chat, Ask Isla privately and What Isla remembers)."""
     items = [("plan", "Plan", "list", F("S-10")), ("map", "Map", "map", V("S-10-map")), ("chat", "Chat", "chat", F("S-48")), ("group", "Group", "users", F("S-18")),
              ("more", "History", "history", F("S-19")), ("private", "Ask Isla privately", "lock", F("S-49")), ("memory", "What Isla remembers", "brain", F("S-52")),
@@ -156,7 +156,7 @@ def d07():
     return shell(two_col(h("Edit guide", 1, 28) + left, right), True, crumb=(F("S-06"), "My guides"))
 
 
-def chat_panel(active, inner, comp, banner="", unread=3):
+def chat_panel(active, inner, comp, banner="", unread=4):
     """Desktop: the plan's conversation as a panel beside the plan (S-48); the private Companion chat (S-49) behind the "Only you" tab."""
     def tb(k, lbl, ic, href, extra=""):
         on = k == active
@@ -221,7 +221,7 @@ def _phone(key):
 
 def d48(key, active="group", agreed=False, banner="", unread=None, side=None, compact=None):
     body, comp = _phone(key)
-    u = 0 if active == "group" else 3
+    u = 0 if active == "group" else 4
     if unread is not None:
         u = unread
     panel = chat_panel(active, body, comp, banner, u)
@@ -276,8 +276,8 @@ def d50(key):
         "S-50-unavailable": [msg("Meera", "4:03 pm", "saturday morning near ulsoor. idli, lake walk, then chaat", own=True),
                              isla("4:03 pm", "Isla can't reply right now. Enter your stops yourself; your message stays here beside them.")],
         "S-50-next": [isla("7:40 pm", "Tell Isla where you'd like to go, and when."),
-                      msg("Meera", "7:41 pm", "a slow afternoon in indiranagar: books, then a quiet café, dosa for dinner", own=True),
-                      isla("7:41 pm", "Here's a draft from places in the catalogue, on the right.", "", mem_chips("Quiet places (you)", private=True))],
+                      msg("Meera", "7:41 pm", "saturday: idli at filter house, then the ulsoor lake walk, end with chaat at sri sagar stall", own=True),
+                      isla("7:41 pm", "Here's a draft, on the right. One stop needs a choice and one I couldn't find.", "", mem_chips("Quiet places (you)", private=True))],
     }[key]
     comp = {"S-50": composer("Tell Isla more, or ask to change a stop", "po", ""), "S-50-empty": composer("Where and when?", "po0", ""),
             "S-50-unavailable": "", "S-50-next": composer("Tell Isla more", "pn", "")}[key]
@@ -292,10 +292,7 @@ def d50(key):
         right = card(h("Your stops", 2, 18) + field("Stop 1", "Idli at Filter House", "", "", "m1") + field("Stop 2", "Ulsoor Lake walk", "", "", "m2")
                      + field("Stop 3", "", "Name or landmark", "", "m3") + btn("Add a stop", None, "secondary", False, "plus", False), gap=10)
     else:
-        CAP.clear()
-        PHONE["S-50-next"][1]()
-        b = CAP["body"]
-        right = b[b.index('<section aria-label="Draft stops"'):].split("</section>", 1)[0] + "</section>"
+        right = sd.draft_list()
     chk = card(btn("Check these stops", F("S-29"), "primary", False, None, False) + cap("Nothing is created until you check the stops. The plan will be yours; nobody is invited until you share it."), pad=12, gap=6)
     intro = {"S-50-next": notice("A new plan you'll own. No one from “Sunday in Indiranagar” is added; you choose whom to invite.", "agreed", "check")}.get(key, "")
     main = (h("Plan an outing" if key != "S-50-next" else "New outing: talk it through", 1, 28) + intro

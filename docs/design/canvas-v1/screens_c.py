@@ -186,7 +186,7 @@ def s30():
     body = (h("Inbox", 1, 22)
             + h(PLAN_TITLE, 2, 16)
             + f'<ul style="margin:0;padding:0;display:flex;flex-direction:column;gap:8px">'
-            + it("3 new messages · You were mentioned", "Why: Rohan mentioned you in this plan's chat. Opens at the first unread message", "From Rohan", F("S-48"), True)
+            + it("4 new messages · You were mentioned", "Why: Rohan mentioned you in this plan's chat. Opens at the first unread message", "From Rohan", F("S-48"), True)
             + it("Revision 2 was agreed", "Why you see this: a material change to a plan you're in", "From Rohan", F("S-19"), True)
             + it("Did you go?", "Why: you agreed to be asked after the outing", "From Isla's research team", F("S-23")) + "</ul>"
             + h("Koramangala thali crawl", 2, 16)
@@ -261,7 +261,7 @@ def s33():
                  + btn("Start a plan for this group", F("S-10"), "ghost", True, "users", False)
                  + cap("Same 5 people are invited to join; the group's memory carries over. Nobody is added automatically.")) + "</ul>"
             + h("Drafts", 2, 16) + f'<ul style="margin:0;padding:0;display:flex;flex-direction:column;gap:8px">'
-            + pl("Saturday at Ulsoor", "Solo draft · 3 stops · no revision yet", "Yours", "Draft", "neutral", V("S-50"),
-                 btn("Resume", V("S-50"), "secondary", True, None, False)) + "</ul>")
+            + pl("Saturday at Ulsoor", "Solo draft · 3 stops · no revision yet", "Yours", "Draft", "neutral", F("S-50"),
+                 btn("Resume", F("S-50"), "secondary", True, None, False)) + "</ul>")
     top = topbar("Isla", right=iconbtn("inbox", "Inbox", F("S-30")) + iconbtn("settings", "Settings", F("S-32")))
     return phone("My plans", body, top, h=1500)

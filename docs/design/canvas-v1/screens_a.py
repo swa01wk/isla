@@ -28,6 +28,8 @@ def s01():
                  for t, on in [("Indiranagar", True), ("Under ₹800", False), ("Half day", True), ("Step-free", False)]], wrap=True)
     body = (h("Outings people have actually done", 1, 22)
             + small("Checked by the Isla editors. Costs are what the author spent on the day they went.")
+            + card(row(icon("chat", 20, T["primary"]), col(p("<strong>Have your own idea?</strong>", 15), small("Talk it through with Isla. You'll sign in first; nobody is invited until you share."), gap=0), align="flex-start")
+                   + btn("Plan an outing", F("S-50"), "secondary", True, "plus", False), pad=12, gap=8)
             + filt
             + guide_card(GUIDE_TITLE, "by " + CREATOR + " · creator", "4 stops · about 4 h · ₹1,050 per person on the day · step-free: partly unknown",
                          "Observed visit", F("S-02"), "23 Nov 2026")

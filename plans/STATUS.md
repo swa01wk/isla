@@ -24,6 +24,20 @@ Current stage: Stage 2c screens in client review; **CR-01 screens drawn on the c
 
 REQUIREMENTS.md is baselined as v1.0; from here it changes only through change control. **v1.1 (2026-12-02) applies CR-01** through change control (PROCESS.md, step 4): 155 R-xx (128 Must, 10 Should, 3 Could, 14 Won't), 32 NFR-xx, 11 journeys, 27 stories, 12 agent steps, 25 features, 15 KPIs, 51 questions, all resolved.
 
+### G2 check, journey sync audit (2026-12-02, branch `design/screens-cr01`)
+
+All in-scope journeys (J-01–J-05, J-08–J-11) were checked against the canvas on both devices. New check: [`check_canvas_sync.py`](../docs/design/check_canvas_sync.py) runs on a canvas build. It checks that each step's screens are on the journey's page or linked from its brief, that links resolve on the same device, that mobile and desktop frames pair up, that Play follows the main flow, and that frames are in step order.
+
+| Check | Result | Evidence |
+|---|---|---|
+| Journeys fully captured (REQUIREMENTS.md → UI_DESIGN.md steps) | Pass after fix | J-04 named two branches with no step row. Added J-04.b2 (the second group chooses the original) and J-04.b3 (chooses the correction but skips the changed stop). Now 90 steps. Every other journey's main flow and branches already had steps |
+| Steps → frames, links, parity (`check_canvas_sync.py`) | Pass | 0 failures across 16 journey pages. Before the fix: My plans (S-33) linked to a frame that does not exist (**Plan an outing** and **Resume**) |
+| Play follows the main flow | Pass | Every consecutive pair of steps is joined within two clicks, except 8 handoffs where the person or the time changes. Those are listed by the check, for example creator → reader in J-01 and reporter → operator in J-09 |
+| Frames in step order | Pass, 1 warning kept | J-02, J-03, J-05 and J-09 desktop reordered to the step table (CR-01 steps follow the v1 steps). The J-10 warning is kept: S-39 sits between S-38 and S-40 as in the J-10 flow, although its only step is a branch |
+| Content and story | Fixed | (1) S-16 run said “Started by Meera's condition”. It named whose condition, against R-29; it now says “a condition on this stop” and that who and what stay private. (2) Story order: Meera's private chat (S-49) now comes before the proposal, which posts to the chat; Isla's chat reply points to that proposal and says it never shares limits; times match S-19. (3) S-50 from Plan the next one now drafts the same Ulsoor idea that S-29 checks. (4) J-11.1: S-01 Explore gains **Plan an outing**, as the navigation model specifies. (5) The phone's More tab now opens a More menu (S-10 state, mobile only), so S-49 and S-52 can be reached from the workspace as the navigation model lists |
+| Privacy scan | Pass | No frame names whose private condition or limit it is |
+| `check_ui_trace.py`, `check_contrast.py`, lint | Pass | 52 screens, 90 steps, 141 pilot R-xx; 29/29 pairs; 0 lint problems |
+
 ### G2 check, CR-01 screens (2026-12-02, branch `design/screens-cr01`)
 
 | Check | Result | Evidence |
@@ -124,17 +138,17 @@ Approval is journey by journey (G2). The canvas opens on **Start here**, then tw
 
 | Journey | Mobile page | Desktop page | Screens (state frames in brackets) | Status |
 |---|---|---|---|---|
-| J-01 Publish and try | Yes | Yes | S-06, S-07, S-08, S-09, S-01, S-02, S-05 (email sent) | Client review |
-| J-02 Fix the blocking stop *(revised, CR-01)* | Yes | Yes | S-11, S-12, S-13, S-14, S-10 (map), S-48 (mention, limits), S-15 (run), S-49 (options and memory), S-16 (run, blocked), S-17 (agreed, stale), S-18, S-19, S-20, S-21, S-30, S-52 (this group, memory off) | Client review (CR-01 drawn 2026-12-02) |
-| J-03 On the day and after *(revised, CR-01)* | Yes | Yes | S-22 (offline), S-48 offline, S-23, S-31, S-24 | Client review (CR-01 drawn 2026-12-02) |
+| J-01 Publish and try | Yes | Yes | S-06, S-07, S-08, S-09, S-01, S-02, S-05 (email sent) | Client review (S-01 gained **Plan an outing** for J-11.1, 2026-12-02) |
+| J-02 Fix the blocking stop *(revised, CR-01)* | Yes | Yes | S-11, S-12, S-13, S-14, S-10 (map, More menu), S-15 (run), S-16 (run, blocked), S-17 (agreed, stale), S-18, S-21, S-20, S-19, S-48 (mention, limits), S-49 (options and memory), S-52 (this group, memory off), S-30 | Client review (CR-01 drawn 2026-12-02) |
+| J-03 On the day and after *(revised, CR-01)* | Yes | Yes | S-22 (offline), S-23, S-31, S-24, S-48 offline | Client review (CR-01 drawn 2026-12-02) |
 | J-04 A correction travels | Yes | Yes | S-25, S-26, S-27 | Client review |
-| J-05 Plan the next one *(revised, CR-01)* | Yes | Yes | S-33, S-28, S-50 from Plan the next one, S-29 (run), S-32 | Client review (CR-01 drawn 2026-12-02) |
+| J-05 Plan the next one *(revised, CR-01)* | Yes | Yes | S-33, S-28, S-29 (run), S-50 from Plan the next one, S-32 | Client review (CR-01 drawn 2026-12-02) |
 | J-09 Report and moderation *(revised, CR-01)* | Yes | Yes | S-04 (sent), S-03 (invite), S-48 message actions, S-51 (sent); desktop adds S-05 staff code and the ops console S-34–S-37 (wireframes) | Client review (CR-01 drawn 2026-12-02) |
 | J-10 Study setup | — | Yes | S-38, S-39, S-40 (wireframes) | Client review |
 | J-08 Evidence to decision | — | Yes | S-41–S-47 (wireframes) | Client review |
 | J-11 Plan an outing alone *(new, CR-01)* | Yes | Yes | S-50 (start, unavailable), S-10 solo, S-49 solo; S-33, S-29, S-11 are drawn on J-05 and J-02 and linked from the brief | Client review (drawn 2026-12-02) |
 
-**CR-01** (chat space and Companion conversation) revises J-02, J-03, J-05 and J-09, adds J-11 and adds S-48–S-52. All 52 screens are now on the canvas (158 frames: mobile and desktop, plus state frames). J-01, J-04, J-10 and J-08 are unchanged and can be approved as they are. S-06, S-30, S-32, S-36 and S-37 are on no journey step (`check_ui_trace.py`); they sit on the page of the journey they support.
+**CR-01** (chat space and Companion conversation) revises J-02, J-03, J-05 and J-09, adds J-11 and adds S-48–S-52. All 52 screens are now on the canvas (159 frames: mobile and desktop, plus state frames). J-10 and J-08 are unchanged; J-04 gained two branch steps (frames unchanged) and J-01's S-01 gained **Plan an outing**. Frames on each page follow UI_DESIGN.md's step table (`check_canvas_sync.py`). S-06, S-30, S-32, S-36 and S-37 are on no journey step (`check_ui_trace.py`); they sit on the page of the journey they support.
 
 ## Change requests
 
@@ -144,7 +158,6 @@ Approval is journey by journey (G2). The canvas opens on **Start here**, then tw
 
 ## Open questions and risks
 
-- **For the product owner (screens review):** should S-01 Explore show the **Plan an outing** entry now (it reopens J-01 for review), or wait for the HTML prototypes? Until then J-11 starts from My plans on the canvas.
 - **No open requirement questions.** Q-38–Q-51 (CR-01) are resolved: A-38–A-45 decided 02:46, Q-46 and A-47–A-51 approved 02:50 on 2026-12-02 ([QUESTIONS.md](../docs/product/QUESTIONS.md#cr-01-decisions-2026-12-02)). Accepted answers with later checkpoints ([QUESTIONS.md](../docs/product/QUESTIONS.md#accepted-with-the-checkpoint-the-prd-names)):
   - **Decided in Stage 2a:** Q-08, Q-32, Q-33 (product owner) and Q-11, Q-35 (tech lead); see [QUESTIONS.md, Stage 2a decisions](../docs/product/QUESTIONS.md).
   - **Decided in Stage 2b (tech lead, 2026-12-01):** Q-15, Q-16 (ADR-027), Q-17 (ADR-028), Q-21 (ADR-029).
@@ -159,6 +172,9 @@ Approval is journey by journey (G2). The canvas opens on **Start here**, then tw
 - **Project setup.** The `main` ruleset (squash only, PR required, auto-delete head branches) is not verified from here.
 
 ## Recent decisions
+
+- 2026-12-02 · **Journey sync audit** (product owner asked to check every journey against its screens and capture all journeys): all fixes on the canvas, in UI_DESIGN.md (J-04.b2, J-04.b3) and in the new `check_canvas_sync.py`; see the G2 check above. Two calls: S-01 Explore gets **Plan an outing** now, so J-11 is captured from both of its entries (this resolves the question raised with the screens); the phone's More tab opens a More menu, drawn on mobile only because the desktop sidebar already lists those items.
+- **Noted, not changed:** UI_DESIGN.md's S-29 row says **Create my plan** opens S-11 (Share), while the J-11 flow shows S-29 → S-10. The canvas follows the S-29 row; S-11 links back to the plan.
 
 - 2026-12-02 · **CR-01 screens drawn** (branch `design/screens-cr01`). Calls made while drawing, all reversible (no ADR):
   - **One tab bar everywhere in the workspace:** Plan, Map, Chat, Group, More, with an unread count and an "@" mention badge on Chat. It replaces the four-tab bar on every workspace screen (S-10, S-10 map, S-16, S-18, S-19, S-22), and the desktop sidebar gains Chat, Ask Isla privately and What Isla remembers.

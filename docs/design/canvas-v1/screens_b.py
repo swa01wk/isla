@@ -33,7 +33,7 @@ def ask_privately(href=None):
 def chat_peek():
     """CR-01: the plan's chat with its unread count and mention (mobile: the Chat tab is the way in)."""
     return (f'<a href="{F("S-48")}" style="display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;border:1px solid {T["border"]};background:{T["surface"]};color:{T["ink"]};text-decoration:none">'
-            f'{icon("chat", 20, T["primary"])}<span style="flex:1;min-width:0"><span style="display:block;font-size:14px;line-height:20px;font-weight:600">Chat · 3 new · Rohan mentioned you</span>'
+            f'{icon("chat", 20, T["primary"])}<span style="flex:1;min-width:0"><span style="display:block;font-size:14px;line-height:20px;font-weight:600">Chat · 4 new · Rohan mentioned you</span>'
             f'<span style="display:block;font-size:14px;line-height:20px;color:{T["muted"]};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Arjun: Option A works for me</span></span>{icon("chev", 18, T["muted"])}</a>')
 
 
@@ -200,7 +200,7 @@ def s16run():
                  f'<li><strong>The plan changed while we were working.</strong> Ask again on the latest revision</li>'
                  f'<li><strong>Proposals used up:</strong> the agreed plan, manual edits and rule-based options remain</li>'
                  f'<li><strong>Reconnecting…</strong> then the same step</li><li><strong>Stopped</strong> · Start again</li></ul>', gap=6)
-    body = (h("A change to Roastery Lane", 1, 22) + small("Started by Meera's condition · on revision 1") + rp
+    body = (h("A change to Roastery Lane", 1, 22) + small("Started by a condition on this stop · on revision 1. Who set it, and what it is, stay private.") + rp
             + f'<div aria-hidden="true" style="display:flex;flex-direction:column;gap:8px">{skeleton(120)}{skeleton(120)}</div>' + other
             + link("See the result", F("S-16"), 14))
     return phone("Proposal running", body, topbar("Proposal", back=F("S-10")), h=1000)
@@ -231,7 +231,7 @@ S16_CHIPS_B = _chips("Sunday mornings")
 def s16_source():
     """CR-01: where the request came from (R-142)."""
     return (f'<p style="margin:0;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px;line-height:20px;color:{T["muted"]}">'
-            f'{icon("chat", 16, T["muted"])}<span><a href="{F("S-48")}">Asked in the chat by Kabir</a> · also from I\'d go if… on this stop</span></p>')
+            f'{icon("chat", 16, T["muted"])}<span>From I\'d go if… on this stop · <a href="{F("S-48")}">also asked in the chat by Kabir</a></span></p>')
 
 
 @reg("S-16", "Proposal: compare the smallest change", 1440)
@@ -344,7 +344,7 @@ def s19():
     body = (h("What changed", 1, 22)
             + rv("Revision 2 · agreed", "Today, 10:14 am", ["Roastery Lane replaced by Kaapi Katte", "Paper Kite Books moved to 11:20 am"], "agreed",
                  "Accepted by Rohan, Meera · sources checked 2 days ago")
-            + rv("Proposal · option B", "Today, 10:02 am", ["Single pour-over at Roastery Lane"], "neutral", "Superseded by revision 2")
+            + rv("Proposal · option B", "Today, 9:50 am", ["Single pour-over at Roastery Lane"], "neutral", "Superseded by revision 2")
             + rv("Proposal · earlier", "Yesterday", ["Move breakfast to 9:00 am"], "neutral", "Expired: no second yes in 48 h")
             + rv("Revision 1", "Yesterday, 9:40 pm", [f"Started from {GUIDE_TITLE}, version 2"], "neutral", "Created by Rohan")
             + cap("Never shows anyone's private condition.")

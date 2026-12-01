@@ -340,11 +340,11 @@ def iconbtn(ic, label, href=None):
 WS = "S-10-plan.dc.html"
 
 
-def tabbar(active="plan", unread=3, mention=True):
+def tabbar(active="plan", unread=4, mention=True):
     """Workspace tabs as the PRD lists them (CR-01): Plan, Map, Chat, Group, More."""
     CAP["tab"] = active
     items = [("plan", "Plan", "list", WS), ("map", "Map", "map", "S-10-map.dc.html"), ("chat", "Chat", "chat", "S-48-group-chat.dc.html"),
-             ("group", "Group", "users", "S-18-group.dc.html"), ("more", "More", "more", "S-19-history.dc.html")]
+             ("group", "Group", "users", "S-18-group.dc.html"), ("more", "More", "more", "S-10-more.dc.html")]
     out = []
     for k, lbl, ic, href in items:
         on = k == active

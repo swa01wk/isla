@@ -95,7 +95,7 @@ def plan_card(kind_badge, title, meta, href, action="Open"):
             + link(action, href, 14, "chev") + "</article>")
 
 
-def proposal_card(href, sub="2 options for stop 3 · 3 of 5 answered"):
+def proposal_card(href, sub="2 options for stop 3 · 2 of 5 answered"):
     return (f'<article aria-label="Proposal card" style="max-width:280px;border:1px dashed {T["proposed_border"]};border-radius:12px;background:{T["surface"]};padding:10px 12px;display:flex;flex-direction:column;gap:6px">'
             + row(badge("Proposed", "proposed"), cap(sub), wrap=True)
             + f'<p style="margin:0;font-size:15px;line-height:22px;font-weight:600">A change to Roastery Lane</p>'
@@ -142,14 +142,14 @@ def group_thread(unread=True, tail=None):
         msg("Meera", "9:51 pm", "In! Love that bookshop", own=True),
         msg("Divya", "9:55 pm", "", state="deleted"),
         divider_label("Today"),
+        sysmsg("New options for stop 3, Roastery Lane", "sparkle", F("S-16")),
     ]
     if unread:
-        items.append(divider_label("3 new messages", "unread"))
+        items.append(divider_label("4 new messages", "unread"))
     items += [
         msg("Kabir", "10:01 am", '<a href="#" style="color:{0};font-weight:600;text-decoration:none">@Isla</a> can we do something cheaper than Roastery Lane?'.format(T["info"])),
-        isla("10:01 am", "I looked for smaller changes to stop 3. Two options keep the rest of the plan as it is. I can't see or share anyone's private limits.",
+        isla("10:01 am", "There's a proposal for stop 3 with two smaller changes. Both keep the rest of the plan as it is. I never share anyone's private limits.",
              proposal_card(F("S-16")), mem_chips("Sunday mornings", "Walking between stops")),
-        sysmsg("New options for stop 3, Roastery Lane", "sparkle", F("S-16")),
         msg("Rohan", "10:04 am", '<a href="#" style="color:{0};font-weight:600;text-decoration:none">@Meera</a> can you check if Paper Kite is open on Sundays?'.format(T["private"]), mention_me=True),
         msg("Arjun", "10:06 am", "Option A works for me", edited=True),
     ]

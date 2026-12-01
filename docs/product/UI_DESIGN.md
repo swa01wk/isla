@@ -1,12 +1,12 @@
 # UI design: Isla
 
-Stage 2b, 2026-12-01; **CR-01 applied 2026-12-02** (chat, Companion conversation, memory map: S-48–S-52 added, 12 screens revised; drawn on the canvas 2026-12-02) · Draft for Gate G2 · Requirements: [REQUIREMENTS.md v1.1](REQUIREMENTS.md) · Architecture: [ARCHITECTURE.md](../architecture/ARCHITECTURE.md) (web route groups) · Agents and AG-UI: [AGENT_ARCHITECTURE.md](../architecture/AGENT_ARCHITECTURE.md), [docs/contracts/agui/](../contracts/agui/README.md) · Tokens: [docs/design/tokens.md](../design/tokens.md) (Stage 2c)
+Stage 2b, 2026-12-01; **CR-01 applied 2026-12-02** (chat, Companion conversation, memory map: S-48–S-52 added, 12 screens revised; drawn on the canvas 2026-12-02; journey sync audit 2026-12-02 added J-04.b2 and J-04.b3, the two J-04 branches REQUIREMENTS.md names, and `check_canvas_sync.py`) · Draft for Gate G2 · Requirements: [REQUIREMENTS.md v1.1](REQUIREMENTS.md) · Architecture: [ARCHITECTURE.md](../architecture/ARCHITECTURE.md) (web route groups) · Agents and AG-UI: [AGENT_ARCHITECTURE.md](../architecture/AGENT_ARCHITECTURE.md), [docs/contracts/agui/](../contracts/agui/README.md) · Tokens: [docs/design/tokens.md](../design/tokens.md) (Stage 2c)
 
 **Scope.** The pilot only: journeys J-01–J-05 and J-11 (participants), J-08–J-10 (operators, research and product lead). Travel journeys J-06 and J-07 and their requirements R-123–R-136 are out of scope (X-01) and have no screens. Nothing here adds a requirement: every screen serves a story and the R-xx listed against it.
 
 **What this document owns.** The screen inventory (S-xx IDs and planned prototype paths), what each screen is for, the flows between them, the designed states, the accessibility and language rules for screens, and the R-xx → screen trace. It does not own visual design: colours, type and spacing go in `tokens.md`, and layouts are drawn on the Claude Design canvas in Stage 2c. Client architecture (API client, stream client, service worker, components) is [ADR-033](../adr/ADR-033-web-client-architecture.md); maps are [ADR-026](../adr/ADR-026-maps-leaflet-osm-now-google-later.md); accessibility and the test profile are [ADR-027](../adr/ADR-027-accessibility-and-client-test-profile.md).
 
-**Check.** `python3 -I docs/product/check_ui_trace.py` (J-11 added to its in-scope journeys for CR-01) verifies that every pilot R-xx maps to a screen or is listed as not user-facing, that every in-scope journey step maps to a screen, that every screen has a designed-state row, and that the R-xx → screen table matches the screen inventory.
+**Checks.** `python3 -I docs/design/check_canvas_sync.py <canvas build>` verifies that the canvas matches the steps below (every step's screens drawn on its journey page or linked from its brief, links resolve on the same device, mobile and desktop frames pair up, Play follows the main flow, frames follow step order). `python3 -I docs/product/check_ui_trace.py` (J-11 added to its in-scope journeys for CR-01) verifies that every pilot R-xx maps to a screen or is listed as not user-facing, that every in-scope journey step maps to a screen, that every screen has a designed-state row, and that the R-xx → screen table matches the screen inventory.
 
 ## Journeys and stories in scope
 
@@ -79,6 +79,8 @@ Each step of each in-scope journey, including branches, and the screen that serv
 | J-04.6 | Chooses one and starts their own plan | S-27, S-10 | — |
 | J-04.7 | Reports the outing and whether they tried the changed stop | S-23 | — |
 | J-04.b1 | Branch: keeps the outing private | S-25 | — |
+| J-04.b2 | Branch: the second group chooses the original route | S-27, S-10 | — |
+| J-04.b3 | Branch: the second group chooses the correction but skips the changed stop; says so on Did you go? | S-23 | — |
 | J-05.1 | Former guest reopens a prior outing | S-33, S-10 | — |
 | J-05.2 | Taps **Plan the next one** | S-28 | — |
 | J-05.3 | Pastes an idea (link or note) or starts blank | S-28 | — |

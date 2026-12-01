@@ -65,8 +65,12 @@ VARIANT_NOTE = {
     "S-51-sent": "S-51 state · Sent: case ID; a personal-details report hides the message for everyone at once (R-146). Never says whether it was hidden because of this report.",
     "S-52-group": "S-52 state · This group tab (R-151, R-155): group entries with author, date and source; add with the “everyone in this group sees this” preview; refused entry (money amounts, sensitive categories, a member's name); leave the group removes your entries.",
     "S-52-off": "S-52 state · Memory off (R-87, R-150): what memory does and what it never keeps; Turn on is a separate consent.",
+    "S-10-more": "S-10 state · More menu (mobile only; desktop shows these in the workspace sidebar): Ask Isla privately (S-49), What Isla remembers (S-52), history, share, constraints, personal link, privacy, close, leave (UI_DESIGN.md, Navigation model).",
     "S-10-solo": "S-10 state · Solo plan, only you so far (J-11.4–J-11.5, R-144): revision 1 you own; “Only you so far. Share when you're ready”; Share invite turns it into a group plan (J-02); Ask Isla privately.",
 }
+
+
+MOBILE_ONLY = {"S-10-more"}
 
 
 def is_staff(key):
@@ -158,7 +162,9 @@ def build():
     for device in ("mobile", "desktop"):
         for j in journeys.J:
             jid, name = j[0], j[1]
-            keys = list(j[7]) if device == "mobile" else list(j[7]) + list(j[8])
+            # desktop: the journey's own desktop order if given (staff screens interleaved by step), else mobile + desktop-only;
+            # mobile-only frames (the phone's More menu) have no desktop frame: the desktop sidebar holds those items
+            keys = list(j[7]) if device == "mobile" else [k for k in (j[9] if len(j) > 9 else list(j[7]) + list(j[8])) if k not in MOBILE_ONLY]
             if not keys:
                 continue
             pid = f"{device[0]}-{jid.lower().replace('-', '')}"

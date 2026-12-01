@@ -3,6 +3,7 @@
 Specified in UI_DESIGN.md (CR-01 rows of the screen tables, state matrix, navigation with the Chat tab).
 """
 from chat import *
+from screens_b import ws_top
 
 S = {}
 
@@ -38,7 +39,7 @@ def s48():
 @reg("S-48-mention", "Group chat · @mention and Isla replying", 1100)
 def s48mention():
     tail = [msg("Meera", "10:12 am", "Paper Kite opens at 11 on Sundays, I called them", own=True),
-            msg("Kabir", "10:14 am", '<a href="#" style="color:{0};font-weight:600;text-decoration:none">@Isla</a> what time would we finish with option A?'.format(T["info"])),
+            msg("Kabir", "10:13 am", '<a href="#" style="color:{0};font-weight:600;text-decoration:none">@Isla</a> what time would we finish with option A?'.format(T["info"])),
             isla_working()]
     picker = (f'<div role="listbox" aria-label="Mention someone" style="margin:0 12px;border:1px solid {T["border_strong"]};border-radius:12px;background:{T["surface"]};box-shadow:{E2};overflow:hidden">'
               + "".join(f'<div role="option" aria-selected="{"true" if i == 0 else "false"}" style="display:flex;gap:10px;align-items:center;min-height:48px;padding:6px 12px;'
@@ -113,10 +114,10 @@ def suggested_condition():
 
 @reg("S-49", "Companion private chat", 1300)
 def s49():
-    items = [isla("10:30 am", "Ask me anything about this plan. Only you see this chat."),
-             msg("Meera", "10:31 am", "honestly the tasting flight is too much for me this month, anything under 400 is fine", own=True),
-             isla("10:31 am", "Understood. Want me to save that as a private condition on Roastery Lane?", suggested_condition()),
-             msg("Meera", "10:33 am", "saved. are there options that would fit?", own=True),
+    items = [isla("9:44 am", "Ask me anything about this plan. Only you see this chat."),
+             msg("Meera", "9:45 am", "honestly the tasting flight is too much for me this month, anything under 400 is fine", own=True),
+             isla("9:45 am", "Understood. Want me to save that as a private condition on Roastery Lane?", suggested_condition()),
+             msg("Meera", "9:47 am", "saved. are there options that would fit?", own=True),
              isla_working("Looking for the smallest change to Roastery Lane…")]
     body = log(items, "Your private chat with Isla")
     return phone("Ask Isla privately", body, private_top(), bottom(composer("Message Isla privately", "pm", "Only you see this"), "more"), h=1300)
@@ -134,10 +135,10 @@ def s49memory():
            + small("Isla would use it in your future plans. Only you see it, and you can edit or delete it any time.")
            + row(btn("Remember", None, "primary", False, None, False), btn("No", None, "ghost", False, None, False))
            + f'<p style="margin:0;font-size:13px;line-height:18px;color:{T["muted"]}">Memory is off for you. Remember turns it on. <a href="{V("S-52-off")}">What memory does</a></p></article>')
-    items = [msg("Meera", "10:33 am", "are there options that would fit?", own=True),
-             isla("10:34 am", "Two smaller changes are now on the plan for everyone. This one fits your limit:", opt),
-             msg("Meera", "10:35 am", "nice. also I always prefer the quieter places, the flight bar is so loud", own=True),
-             isla("10:35 am", "Noted for this plan.", mem)]
+    items = [msg("Meera", "9:47 am", "are there options that would fit?", own=True),
+             isla("9:50 am", "Two smaller changes are now on the plan for everyone. This one fits your limit:", opt),
+             msg("Meera", "9:52 am", "nice. also I always prefer the quieter places, the flight bar is so loud", own=True),
+             isla("9:52 am", "Noted for this plan.", mem)]
     body = log(items, "Your private chat with Isla") + cap("Cap reached: “I've reached today's limit for you.” Offline: “You're offline” (private chat is never cached).")
     return phone("Options and memory", body, private_top(), bottom(composer("Message Isla privately", "pm", "Only you see this"), "more"), h=1340)
 
@@ -205,14 +206,10 @@ def s50unavail():
 
 @reg("S-50-next", "Plan an outing · from Plan the next one", 1260)
 def s50next():
-    dl = (f'<section aria-label="Draft stops" style="border:1px solid {T["border"]};border-radius:16px;background:{T["surface"]};padding:12px;display:flex;flex-direction:column;gap:8px">'
-          + row(badge("Draft · not a plan yet", "proposed"), cap("3 stops"), justify="space-between")
-          + route(stop(1, "Paper Kite Books", "3:00 pm", "Matched · catalogue · Sunday hours unknown", ext=False),
-                  stop(2, "Kaapi Katte", "4:15 pm", "Matched · catalogue · quiet upstairs", ext=False),
-                  stop(3, "Hoysala Tiffin Room", "6:30 pm", "Matched · catalogue · dosa for dinner", ext=False)) + "</section>")
+    dl = draft_list(compact=True)
     items = [isla("7:40 pm", "Tell Isla where you'd like to go, and when."),
-             msg("Meera", "7:41 pm", "a slow afternoon in indiranagar: books, then a quiet café, dosa for dinner", own=True),
-             isla("7:41 pm", "Here's a draft from places in the catalogue.", dl, mem_chips("Quiet places (you)", private=True))]
+             msg("Meera", "7:41 pm", "saturday: idli at filter house, then the ulsoor lake walk, end with chaat at sri sagar stall", own=True),
+             isla("7:41 pm", "Here's a draft. Check these stops: one needs a choice and one I couldn't find.", dl, mem_chips("Quiet places (you)", private=True))]
     body = (notice("A new plan you'll own. No one from “Sunday in Indiranagar” is added; you choose whom to invite.", "agreed", "check")
             + log(items, "Conversation with Isla")
             + card(row(icon("mail", 20, T["info"]), small("You joined as a guest. Confirm an email so this plan is yours."), align="flex-start")
@@ -320,6 +317,25 @@ def s52off():
     return phone("Memory off", body, mem_top(), bar, h=960)
 
 
+# ---------------- S-10 More menu (mobile only: desktop shows these in the workspace sidebar) ----------------
+@reg("S-10-more", "Plan · More menu (mobile only)", 900)
+def s10more():
+    def it(lbl, ic, href, sub="", kind=None):
+        c = T["danger"] if kind == "danger" else (T["private"] if kind == "private" else T["ink"])
+        s = f'<span style="display:block;font-size:13px;line-height:18px;color:{T["muted"]};font-weight:400">{sub}</span>' if sub else ""
+        return (f'<li style="list-style:none"><a href="{href}" style="display:flex;gap:12px;align-items:center;min-height:52px;padding:6px 12px;border-radius:10px;'
+                f'color:{c};text-decoration:none;font-size:16px;font-weight:600">{icon(ic, 20, c)}<span style="flex:1">{lbl}{s}</span>{icon("chev", 16, T["muted"])}</a></li>')
+    menu = (f'<nav aria-label="More"><ul style="margin:0;padding:0;display:flex;flex-direction:column;gap:2px">'
+            + it("Ask Isla privately", "lock", F("S-49"), "Only you see this chat", "private")
+            + it("What Isla remembers", "brain", F("S-52"), "You and this group")
+            + it("History", "history", F("S-19")) + it("Share invite", "share", F("S-11"))
+            + it("Outing constraints", "settings", F("S-12"), "Organizer") + it("Personal link", "lock", F("S-14"))
+            + it("Privacy and consent", "shield", F("S-31")) + it("Close the plan", "x", F("S-21"), "Organizer")
+            + it("Leave this plan", "x", F("S-18"), "", "danger") + "</ul></nav>")
+    body = h("More", 1, 22) + menu + cap("Organizer-only items are hidden for members.")
+    return phone("More", body, ws_top(), tabbar("more"), h=900)
+
+
 # ---------------- J-11 solo variant of S-10 ----------------
 @reg("S-10-solo", "Plan · solo, only you so far", 1180)
 def s10solo():
@@ -327,7 +343,7 @@ def s10solo():
                + h(SOLO_TITLE, 1, 22) + small(f"{SOLO_DATE} · 8:00 am to about 11:30 am · only you"), gap=6)
     rt = route(stop(1, "Filter House, 12th Main", "8:00 am", "Idli · 40 min", "₹120–180 per person"), leg("Walk 9 min"),
                stop(2, "Ulsoor Lake promenade", "9:00 am", "Walk · 60 min · little cover", "Free"), leg("Walk 12 min"),
-               stop(3, "Sri Sagar chaat stall", "10:30 am", "Entered by you · hours unknown", "Unknown", tag=badge("not in catalogue", "proposed", "tilde")))
+               stop(3, "Sri Sagar chaat stall", "9:44 am", "Entered by you · hours unknown", "Unknown", tag=badge("not in catalogue", "proposed", "tilde")))
     empty = card(p("<strong>Only you so far. Share when you're ready.</strong>") + small("Invite people and it becomes a group plan: they can answer, chat and agree changes.")
                  + btn("Share invite", F("S-11"), "primary", True, "share", False), gap=8)
     ask = (f'<a href="{V("S-49-solo")}" style="display:flex;gap:10px;align-items:center;padding:12px;border-radius:12px;border:1px solid {T["private"]};background:{T["private_bg"]};'

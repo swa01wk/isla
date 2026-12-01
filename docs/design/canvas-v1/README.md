@@ -9,6 +9,7 @@ cd docs/design/canvas-v1
 python3 build.py     # writes $CANVAS_OUT/project (default /tmp/isla-canvas-v1): canvas.json + 158 artboards;
                      # with Playwright + Chrome it renders each artboard and fits frame heights to the content
 python3 lint.py      # tag balance and stray template holes
+python3 -I ../check_canvas_sync.py $CANVAS_OUT   # canvas ↔ UI_DESIGN.md journey steps (pages, links, parity, Play, order)
 ```
 
 | File | Holds |
