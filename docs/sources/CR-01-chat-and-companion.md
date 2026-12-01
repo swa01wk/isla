@@ -19,4 +19,23 @@ These were proposed by the tech lead in reply to the second message and accepted
 3. **What "solo" means.** One person planning a local outing in Bengaluru with the Companion. Planning trips elsewhere stays out (X-01, the Bali proof of concept).
 4. **How to proceed.** Record the request as CR-01 and run the full impact analysis, changing no baselined doc until the product owner approves the scope and date impact.
 
-Not decided in the thread: 1:1 messages between the host and one guest (asked, not answered). The impact analysis carries it as an open question.
+Not decided in the thread: 1:1 messages between the host and one guest (asked, not answered). The impact analysis carries it as an open question. *(Decided 2026-12-02 02:46: group chat only, see below.)*
+
+## Addendum 1, verbatim (2026-12-02 02:46 IST)
+
+The product owner quoted the proposed defaults from the impact analysis and replied:
+
+> Defaults (listed in full in the impact doc):
+>
+> * group chat only;
+> * text, links and plan cards only;
+> * the Companion reads up to the last 30 group messages, only when mentioned;
+> * messages kept 90 days after the plan closes;
+> * an opt-in daily email digest;
+> * 30 Companion replies per plan per day, 15 per person;
+> * solo planning uses the existing organizer persona;
+> * time spent in Isla's chat counts as organizer time in the study.
+>
+> i agree but keep track of this implementation; essentially we should be building a memory map which helps the companion to understand better about the group or the solo user
+
+Recorded as: assumptions A-38 to A-45 accepted as decisions; **a Companion memory map for the group and for the solo user added to CR-01's scope**, analysed in the impact analysis, *Companion memory map*.

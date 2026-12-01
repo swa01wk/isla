@@ -107,13 +107,13 @@ Approval is journey by journey (G2). The canvas opens on **Start here**, then tw
 | J-10 Study setup | — | Yes | S-38, S-39, S-40 (wireframes) | Client review |
 | J-08 Evidence to decision | — | Yes | S-41–S-47 (wireframes) | Client review |
 
-**CR-01** (chat space and Companion conversation) revises J-02, J-03, J-05 and J-09 and adds S-48–S-51; those journeys stay in Client review until it is approved and the screens are redrawn. J-01, J-04, J-10 and J-08 can be approved now. All 47 screens are on the canvas. S-06, S-30, S-32, S-36 and S-37 are on no journey step (`check_ui_trace.py`); they sit on the page of the journey they support.
+**CR-01** (chat space and Companion conversation) revises J-02, J-03, J-05 and J-09 and adds S-48–S-52; those journeys stay in Client review until it is approved and the screens are redrawn. J-01, J-04, J-10 and J-08 can be approved now. All 47 screens are on the canvas. S-06, S-30, S-32, S-36 and S-37 are on no journey step (`check_ui_trace.py`); they sit on the page of the journey they support.
 
 ## Change requests
 
 | CR | Request | Impact | Status |
 |---|---|---|---|
-| [CR-01](../docs/sources/CR-01-chat-and-companion.md) | Group chat per plan, private Companion chat, Companion in the group chat on @mention, solo local planning | [Impact analysis](changes/CR-01-impact.md): 8 requirements changed, 13 new, J-11, AS-09–AS-11, S-48–S-51, ADR-036 + 10 ADRs amended, about +6–9 engineer-weeks | Awaiting product-owner approval of scope, estimate, Q-46 (build vs chat vendor) and A-38–A-45 |
+| [CR-01](../docs/sources/CR-01-chat-and-companion.md) | Group chat per plan, private Companion chat, Companion in the group chat on @mention, solo local planning, **Companion memory map** (personal and group) | [Impact analysis](changes/CR-01-impact.md): 12 requirements changed, 19 new, J-11, AS-09–AS-12, D-06, S-48–S-52, ADR-036, ADR-037 + 10 amended, about +8–12 engineer-weeks; [implementation tracking](changes/CR-01-impact.md#implementation-tracking) | Defaults A-38–A-45 **decided** (2026-12-02). Awaiting: scope, estimate, Q-46 (build vs chat vendor), memory assumptions A-47–A-51 |
 
 ## Open questions and risks
 
@@ -132,6 +132,7 @@ Approval is journey by journey (G2). The canvas opens on **Start here**, then tw
 
 ## Recent decisions
 
+- 2026-12-02 · **CR-01 defaults decided by the product owner:** group chat only; text, links and plan cards; the Companion reads at most the last 30 group messages, only when mentioned; messages kept 90 days after a plan closes; opt-in daily email digest; 30 Companion replies per plan and 15 per person per day; solo planning uses P-03; time in Isla's chat counts as organizer time. **Added to CR-01:** a Companion memory map for groups and solo users (analysed; assumptions A-47–A-51 await approval).
 - 2026-12-02 · **CR-01 received and analysed** (chat space and Companion conversation, the product owner's retention driver). Recorded verbatim in docs/sources; impact analysis in plans/changes/CR-01-impact.md. No baselined doc changed; J-02, J-03, J-05 and J-09 screen approval on hold.
 - 2026-12-01 · **Canvas regrouped for review** (product owner found it overwhelming): a Start here page; Mobile and Desktop journey pages, each opening with a what-it-solves brief; shorter notes; reference cards removed; full map and what-it-solves tables moved to two reference pages at the end. No screen content or requirement changed.
 - 2026-12-01 · **Canvas v1 revised after design review** (product owner asked to resolve all issues): Isla stays a responsive web app, mobile first (PRD *MVP decision*: "mobile web link"; NFR-27 desktop browsers), and every participant screen now also has a desktop-browser frame (site header, workspace sidebar instead of bottom tabs, two-column S-02, S-07, S-10, S-16, S-17, S-27). Fixed: frames fitted to measured content (9 were clipped, staff frames had empty space); stacked states split into their own frames (S-03, S-04, S-05, S-17); map tab drawn (S-10); S-16/S-17 numbers made consistent; Publish on S-10 waits until after the outing; S-07 spend inline on its stop and photo upload with alt text; S-17 answers are Accept/Decline buttons; S-43 wording and wrapping. tokens.md gains desktop layout tokens. UI_DESIGN.md unchanged.

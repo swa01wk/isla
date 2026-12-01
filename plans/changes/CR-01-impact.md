@@ -1,13 +1,14 @@
 # CR-01 impact analysis: chat space and Companion conversation
 
-2026-12-02 · Tech lead · Status: **awaiting product-owner approval** (PROCESS.md, *Change control* step 3). No baselined doc (REQUIREMENTS, ARCHITECTURE, AGENT_ARCHITECTURE, UI_DESIGN) changes until it is approved. Source: [CR-01](../../docs/sources/CR-01-chat-and-companion.md).
+2026-12-02 · Tech lead · Status: **defaults decided (A-38–A-45, 02:46); memory map added; scope, estimate and Q-46–Q-51 awaiting product-owner approval** (PROCESS.md, *Change control* step 3). No baselined doc (REQUIREMENTS, ARCHITECTURE, AGENT_ARCHITECTURE, UI_DESIGN) changes until it is approved. Source: [CR-01](../../docs/sources/CR-01-chat-and-companion.md).
 
 ## Summary
 
-The pilot gains three things:
+The pilot gains four things:
 1. **A group chat in every plan** for the host and all guests.
 2. **A private Companion chat** for each person.
 3. **Solo planning** of a local outing with the Companion.
+4. **A Companion memory map** (addendum 1): what Isla knows about a person and about a group, stated or confirmed by them, so the Companion understands them better from one plan to the next.
 
 WhatsApp keeps one job: carrying the invite link.
 
@@ -15,12 +16,12 @@ The goal is retention: the group's planning conversation and the Companion live 
 
 | Area | Impact |
 |---|---|
-| Requirements | 8 changed (X-09, X-13, NFR-08, NFR-12, R-44, R-83, R-84, US-03), 13 new (proposed R-137–R-149), 2 new NFRs, 3 new agent steps, 1 new journey, 5 new stories, 1 diagnostic KPI |
-| Screens | 4 new (S-48–S-51, each mobile and desktop), 12 revised; J-02, J-03, J-05 and J-09 approval waits for the revision |
-| ADRs | 10 amended, 1 new (ADR-036 messaging), 1 decision for the product owner (build on our stack or use a chat vendor) |
+| Requirements | 12 changed (X-02, X-09, X-13, NFR-08, NFR-12, R-30, R-44, R-78, R-83, R-84, R-87, US-03), 19 new (proposed R-137–R-155), 2 new NFRs, 4 new agent steps, 1 new journey, 7 new stories, 1 diagnostic KPI, 1 new moat hypothesis |
+| Screens | 5 new (S-48–S-52, each mobile and desktop), 12 revised; J-02, J-03, J-05 and J-09 approval waits for the revision |
+| ADRs | 10 amended, 2 new (ADR-036 messaging, ADR-037 memory map, which supersedes ADR-017's "no long-term agent memory"), 1 decision for the product owner (build on our stack or use a chat vendor) |
 | Contracts | OpenAPI, AG-UI events and components, domain and analytics events, DB schema, agent tools |
 | Specs, tests, dates | None exist yet (Stage 3 not started), so no rework; Stage 3 plans the larger scope |
-| Effort | About +6 to +9 engineer-weeks to the pilot build; about 2–3 days to update Stage 1–2 docs and screens (estimate, before Stage 3 sizing) |
+| Effort | About +8 to +12 engineer-weeks to the pilot build (memory map +2–3); about 2–3 days to update Stage 1–2 docs and screens (estimate, before Stage 3 sizing) |
 
 ## What the PRD already says
 
@@ -167,6 +168,69 @@ Verifiers stay as today: the deterministic validator for proposals, and the memb
 
 **Approvals:** J-01, J-04, J-10 and J-08 are unaffected and can be approved now. J-02, J-03, J-05 and J-09 wait for the revised screens.
 
+## Companion memory map (addendum 1)
+
+**What it is.** Two small, readable stores the Companion uses as context:
+- **Personal memory**, private to one person, across all their plans. Examples: vegetarian; prefers quiet places; avoids long walks after noon; comfortable spending up to about ₹600 on an afternoon.
+- **Group memory**, visible to every member of a group, across the group's plans. Examples: usually Sunday mornings; Indiranagar or Ulsoor; five of us; liked Kaapi Katte; Roastery Lane was too expensive for the group.
+
+People see and edit it on S-52 *What Isla remembers*. When the Companion uses an entry it says so: "Because the group usually meets on Sunday mornings…".
+
+**Why it fits the product.** The Companion's proposals get better with each plan, and a group's history is something a fresh WhatsApp thread does not have. That is a retention and moat argument (D-06 below).
+
+**What makes it safe.** These are the rules the requirements encode:
+- **Stated or confirmed only.** The Companion may suggest an entry, but nothing is saved until the person (personal) or the entry's author (group) confirms it. It never infers facts, never scores people, and never stores sensitive categories (A-48).
+- **Private stays private.** A private condition (R-29) never becomes group memory. A personal comfort range is used only inside that person's own private chat and fit checks, never shown to the group or sent to providers as a value (NFR-08).
+- **Visible, editable, erasable.** Every entry shows who added it, when, and where it came from (chat, outcome, preference form). Each can be edited or deleted, and memory can be paused.
+- **Separate consent.** Memory is off until the person gives its own optional consent (A-49). Declining keeps every planning feature (as R-88 does for research).
+- **Not research, not training.** Memory content is excluded from research, analytics content and model training (R-148).
+
+### Requirements
+
+**Changed:**
+
+| ID | Today | Proposed |
+|---|---|---|
+| R-30 | Reusable preferences kept separate from workspace values | Becomes the personal memory (R-150), with the same rule: the person chooses what carries into a plan |
+| R-78 | Nothing carries over to a new plan except an attribution reference | Unchanged for **Plan the next one** (a new group). A new plan *for the same group* carries the group and its memory (Q-47); private limits, votes and research consent still never carry over |
+| X-02 | Browsable group history and personalised recommendations are out | Narrowed: a group's memory and its list of plans are in; feeds, follows, collections and recommendations outside a plan stay out |
+| R-87 | Separate consents | Adds a separate, optional consent for memory |
+
+**New (proposed):**
+
+| ID | Requirement | Priority | Acceptance (short) | Trace |
+|---|---|---|---|---|
+| R-150 | **Personal memory.** Each person has a private memory of stated or confirmed preferences, needs and comfort ranges, used by the Companion in that person's private chat, in their fit checks and in proposals as private constraints | Must | Given Meera saved "vegetarian", when she starts a new plan, then her private chat and proposals respect it without her repeating it | CR-01; R-30; PRD·T02 (Reusable profile) |
+| R-151 | **Groups and group memory.** A group spans its plans. Any member can add an entry to group memory; it is visible to all members and labelled with author, date and source. Only the author or the owner can edit or remove it | Must | Given the group's third plan, then the Companion's first proposal reflects "usually Sunday mornings" and says so | CR-01 (addendum 1) |
+| R-152 | **Confirm before remembering.** The Companion can suggest an entry ("Remember that you prefer quiet places?"); it is saved only on an explicit yes. Outcomes can suggest group entries ("The group liked Kaapi Katte"), also only on confirmation | Must | Given the Companion suggests an entry, when the person ignores it, then nothing is stored | CR-01; NFR-12 |
+| R-153 | **What Isla remembers.** A screen (S-52) shows personal and group memory with source and date, and lets the person edit, delete, pause or export it | Must | Given any entry, then it can be deleted in two taps and disappears from the next Companion context | CR-01; NFR-28 |
+| R-154 | **Memory in context.** Memory enters the Companion's context as data with source and date, only within its scope: personal memory only in that person's private context, group memory only in that group's plans. Replies name the entry they relied on | Must | Given a group-chat mention, then the context holds group memory and no member's personal memory | CR-01; ADR-017 |
+| R-155 | **Memory boundaries.** No inferred or sensitive entries, no scoring, no cross-group sharing, no use for research or training; retention per A-51; erasure removes entries everywhere | Must | Given a message saying "I'm fasting this week", then no entry is created unless the person confirms one, and health-related entries are refused | CR-01; NFR-12; NFR-28 |
+
+**Also new:**
+- **AS-12, memory suggestions.** The Companion proposes entries from chat and outcomes. Level L2: a suggestion only, and the person confirms. Excluded: saving anything unconfirmed, sensitive categories, reading other groups.
+- **US-26 (P-04).** As a member, I want Isla to remember what I told it, so I don't repeat myself, and to see and delete what it knows.
+- **US-27 (P-03).** As an organizer, I want Isla to know what our group usually likes, so the first proposal is already close.
+- **D-06 (new moat hypothesis).** Group memory makes Isla better for a returning group than a fresh chat. Proof checkpoint: in groups' second and later plans, proposals are accepted with fewer rounds than in first plans, and repeat groups keep their memory on. No threshold yet, so it is tracked only.
+- **KPI-15 additions:** share of people and groups with memory on; entries used per proposal; deletion and pause rates.
+
+### Design and architecture
+
+- **Screens.**
+  - New: **S-52 What Isla remembers**, with *You* and *This group* tabs.
+  - Memory chips ("Used: Sunday mornings") on S-16 options and on Companion replies in S-48 and S-49.
+  - A save prompt in S-49.
+  - The memory consent on S-31.
+  - "Start a plan for this group" on S-33.
+- **ADR-037 (new), memory map.** Memory entries in `core` (personal) and `core` group-scoped tables, each with author, source, timestamps and consent reference. They are read only by the context builder within scope and never written by a model without a confirmed command. This supersedes ADR-017's "no shared or long-term agent memory" for these two stores only. Runs still never read other runs' context.
+- **Also amended:**
+  - ADR-010: memory excluded from the consent filter.
+  - ADR-021: retention per A-51.
+  - SECURITY.md: threats are a sensitive fact saved by mistake, a group entry exposing a member, and injection through a memory entry.
+  - PRIVACY_NOTICE.md: memory purpose, consent and erasure.
+  - Contracts: memory endpoints, a context-envelope section, and a `memory_entry` table.
+- **Effort:** +2–3 engineer-weeks, mostly the confirm-before-save flows, scoping tests and the memory evals (leak, sensitive-category refusal, stale entry).
+
 ## Architecture, ADRs and contracts
 
 | Item | Change |
@@ -202,29 +266,58 @@ No specs, test plans or milestone dates exist yet (Stage 3 has not started), so 
 | Screens and web client for chat | 1 |
 | **Total** | **6–9** |
 
-## Open questions (become Q-38–Q-46 with assumptions A-38–A-46 on approval)
+## Decisions and open questions
+
+Decided by the product owner on 2026-12-02 02:46 (become Q-38–Q-45, resolved, with these values):
+
+| ID | Question | Decision |
+|---|---|---|
+| Q-38 | 1:1 messages between the host and one guest? | No: group chat only |
+| Q-39 | Message types? | Text, emoji, links and Isla's plan cards; no photos, files or voice |
+| Q-40 | How much of the group chat does the Companion read when mentioned? | Messages since its last reply, at most the last 30, only when mentioned |
+| Q-41 | How long are messages kept? | While the plan is open and 90 days after it closes; erasure at any time |
+| Q-42 | Chat notifications outside the app? | In-product by default; opt-in daily email digest outside quiet hours |
+| Q-43 | Companion reply caps? | 30 per plan per day, 15 per person per day, within ADR-022's ₹50 per owner |
+| Q-44 | Solo planner persona? | P-03 planning alone; no new persona |
+| Q-45 | Does time in Isla's chat count as organizer time in the study? | Yes, same wording in both arms |
+
+Still open:
 
 | ID | Question | Proposed assumption |
 |---|---|---|
-| Q-38 | 1:1 messages between the host and one guest? | A-38: not in the pilot; group chat only |
-| Q-39 | Message types? | A-39: text, emoji, links and Isla's plan cards; no photos, files or voice |
-| Q-40 | How much of the group chat does the Companion read when mentioned? | A-40: messages since its last reply, at most the last 30 |
-| Q-41 | How long are messages kept? | A-41: while the plan is open and 90 days after it closes; erasure at any time |
-| Q-42 | Chat notifications outside the app? | A-42: in-product by default; opt-in daily email digest outside quiet hours |
-| Q-43 | Companion reply caps? | A-43: 30 Companion replies per plan per day and 15 per person per day, within ADR-022's ₹50 per owner |
-| Q-44 | Solo planner persona? | A-44: P-03 planning alone; no new persona |
-| Q-45 | Does time in Isla's chat count as organizer time in the study? | A-45: yes, with the same wording in both arms |
 | Q-46 | Build chat on our stack, or use a hosted chat vendor? | A-46: build on PostgreSQL and SSE (ADR-036): data stays in our store and region (DPDP), no new vendor, smaller pilot cost; revisit if scale needs it |
+| Q-47 | Does a group persist across plans, so group memory has somewhere to live? | A-47: yes. A **group** is the set of people who planned together. Any member can start a new plan *for this group*; anyone can leave it. Plan the next one still lets a former guest start a new group instead (R-77) |
+| Q-48 | What may go into memory? | A-48: only facts a person stated or confirmed. The Companion may *suggest* an entry; nothing is stored until confirmed. Never inferred, never sensitive categories (health, religion, caste, politics, sexuality); a money comfort range only in personal memory |
+| Q-49 | Consent for memory? | A-49: a separate, optional consent (R-87), asked the first time an entry would be saved; off until given; can be paused or withdrawn at any time |
+| Q-50 | What happens to a leaver's entries in group memory? | A-50: removed when they leave the group; their personal memory is never in group memory |
+| Q-51 | How long is memory kept? | A-51: until deleted, or 12 months without use (personal) or without group activity (group), then deleted |
 
 ## What the product owner approves
 
-1. The scope above: in and out.
-2. The +6 to +9 engineer-week estimate, to be firmed up in Stage 3.
+Decided: the defaults A-38 to A-45 (2026-12-02 02:46).
+
+Still needed:
+1. The scope above, including the memory map: in and out.
+2. The estimate: +8 to +12 engineer-weeks, to be firmed up in Stage 3.
 3. Q-46: build chat on our stack (recommended) or use a vendor.
-4. The assumptions A-38 to A-45, or changes to them.
+4. Q-47 to Q-51: memory assumptions A-47 to A-51, or changes to them.
 
 **After approval:**
 - Update REQUIREMENTS, QUESTIONS, ARCHITECTURE, AGENT_ARCHITECTURE, SECURITY, PRIVACY_NOTICE and UI_DESIGN.
-- Write ADR-036 and amend the ten ADRs listed.
+- Write ADR-036 and ADR-037 and amend the ten ADRs listed.
 - Update the contracts.
-- Draw S-48 to S-51 and the revised screens, then return J-02, J-03, J-05 and J-09 to client review.
+- Draw S-48 to S-52 and the revised screens, then return J-02, J-03, J-05 and J-09 to client review.
+
+## Implementation tracking
+
+CR-01 is tracked in [STATUS.md](../STATUS.md#change-requests) until every item is done. After approval, Stage 3 turns each line below into specs (F-23 Chat, F-24 Companion conversation, F-25 Memory map) with their own S-xx, R-xx and tests.
+
+| Item | State |
+|---|---|
+| Request recorded (CR-01, addendum 1) | Done |
+| Impact analysis | Done |
+| Defaults A-38–A-45 | Decided |
+| Scope, estimate, Q-46, A-47–A-51 | Awaiting product owner |
+| Stage 1–2 docs, ADR-036, ADR-037, contracts | Not started |
+| Screens S-48–S-52 and revisions; client review | Not started |
+| Specs, build, evals (leak, injection, sensitive memory) | Stage 3 onward |
