@@ -132,7 +132,7 @@ The same containers run in two places ([ADR-024](../adr/ADR-024-local-first-mvp-
 |---|---|---|
 | `web`, `api`, `research-api`, workers, `link-fetcher`, `routing` | Docker Compose services from the same images | ECS Fargate services (ADR-002) |
 | PostgreSQL | `postgres:17` with the roles from `schema.sql` | RDS for PostgreSQL 17 (ADR-003) |
-| Object storage | MinIO through the S3 API | S3 with SSE-KMS |
+| Object storage | SeaweedFS through the S3 API ([ADR-031](../adr/ADR-031-local-object-storage-seaweedfs.md)) | S3 with SSE-KMS |
 | Email | Mailpit (nothing leaves the machine) | Amazon SES |
 | Model | OpenAI development project (ADR-025) | OpenAI production project with India data residency and retention controls |
 | Map tiles | OpenStreetMap tiles through Leaflet (ADR-026) | Same until the Google Maps switch |

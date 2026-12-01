@@ -10,7 +10,7 @@ Owner: Tech lead · Decided by the tech lead (Stage 2a)
 - **Server-authoritative events:** domain services emit analytics events in the same transaction as the fact they describe (via the outbox), for example `try_started` when the workspace commits and `revision_approved` when the agreed revision commits.
 - **Render-confirmed events** (`experience_viewed`, `proposal_presented`, `correction_options_seen`) come from a client beacon (`POST /v1/client-events`) that the server validates against state: the viewer may see that object, the referenced version or proposal exists, and for `correction_options_seen` both routes were in the response. Author previews and staff test accounts are flagged and excluded (R-115).
 - **Attribution:** one first-party cookie records the first-touch channel and initiating link when cookies are allowed; otherwise the source is `unknown` (R-117). No fingerprinting.
-- **Storage:** the `worker` projects events into `analytics.event` (separate schema and grants). KPI and metric queries are versioned SQL in `research-api`'s `metrics` module and run over a snapshot (R-101), with suppression applied in the view layer (R-119; threshold A-21 in SECURITY.md, Stage 2b).
+- **Storage:** the `worker` projects events into `analytics.event` (separate schema and grants). KPI and metric queries are versioned SQL in `research-api`'s `metrics` module and run over a snapshot (R-101), with suppression applied in the view layer (R-119; thresholds in [ADR-029](ADR-029-creator-evidence-and-small-cohort-suppression.md), Q-21).
 - **Schema:** [docs/contracts/events/analytics-event.schema.json](../contracts/events/analytics-event.schema.json).
 
 **Alternatives.**
