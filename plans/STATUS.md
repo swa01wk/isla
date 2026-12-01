@@ -73,7 +73,7 @@ Design docs: [UI_DESIGN.md](../docs/product/UI_DESIGN.md), [TECH_STACK.md](../do
 | 1 | Threat model and accepted risks not yet reviewed | Tech lead and product owner | Review SECURITY.md; confirm AR-02, AR-06, AR-07 (accepted by the tech lead) and the rest |
 | 2 | Phase A runs at about $535 a month (≈ ₹48,000; production ≈ $360, staging ≈ $160); about $400 with the levers in TECH_STACK.md | Product owner | Accept the estimate or the levers before A1; GuardDuty (≈ $5) is recommended, not required |
 | 3 | DPDP: the Rules' one-year minimum retention (Rule 8(3)) may conflict with ADR-021's shorter periods and erasure on request; cross-border inference | Client legal (A6) | Added to the A6 brief in SECURITY.md; access logs now kept 13 months (ADR-021) |
-| 4 | About 18 tool versions marked *(confirm)*; AWS prices approximate | Tech lead | Exact pins in the M0 lockfiles; AWS Pricing Calculator at A1 |
+| 4 | About 20 tool versions marked *(confirm)*; AWS prices approximate | Tech lead | Exact pins in the M0 lockfiles; AWS Pricing Calculator at A1 |
 | 5 | Production map tiles: provider and cost undecided if Google billing is not approved | Product owner, tech lead | Decide at A7 (ADR-026) |
 | 6 | MinIO's community images are gone | — | Closed: SeaweedFS locally (ADR-031) |
 | 7 | Notice text and grievance contact for DPDP | Product owner | Before enrolment (Q-31, A6) |
