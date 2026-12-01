@@ -191,7 +191,7 @@ The client operating Isla is the **Data Fiduciary**. Processors: AWS (hosting, e
 | Purpose limitation and minimisation | Coarse starting areas, no contacts, phones, GPS or chat reading (NFR-12); envelopes to the model carry only what the task needs (ADR-017) | Design-wide |
 | Adults only | 18+ self-declaration recorded with consent (R-90, A-29) | S-13, S-24 |
 | Access, correction and erasure | Data requests from S-31 handled by the operator through an export, correction or erasure job; erasure removes C2–C4 and runs the research withdrawal checklist (R-89); audit keeps only non-identifying facts | S-31, S-47; RUNBOOK |
-| Grievance redressal | Grievance officer in the notice and on S-31, reached at `privacy@{domain}` (a role mailbox created with the sending domain, RUNBOOK A2); acknowledged within 7 days, resolved within 30; requests logged with dates | The product owner holds the role until named (Q-31) |
+| Grievance redressal | A Grievance Officer role in the notice and on S-31, reached at `privacy@{domain}` (a role mailbox created with the sending domain, RUNBOOK A2); acknowledged within 7 days, resolved within 30; requests logged with dates | The product owner holds the role until someone is appointed (Q-31); counsel confirms a role-based contact is enough (packet question 5) |
 | Nomination | Handled through the grievance contact as a manual request in the pilot | RUNBOOK |
 | Reasonable security safeguards (Rule 6): encryption, access control, logging and monitoring, backups | Encryption at rest and in transit; role matrix and RLS; access and audit logs; restore drills (ADR-021) | This document; ADR-021; OBSERVABILITY.md |
 | Keep access and processing logs at least one year | Access and security log class kept 13 months (ADR-021, amended 2026-12-01) | ADR-021 |
@@ -222,7 +222,7 @@ No real participant's personal data enters Isla until Phase A is live and ADR-02
 
 - **Phase L and staging** show a fixed banner "Test environment: use made-up data" on every screen, use the OpenAI development project, and seed only synthetic fixtures (Q-19).
 - **Production starts with joining switched off.** `PARTICIPANT_JOIN_ENABLED=false` makes the join, Try this and publish commands return "not open yet" for everyone except staff test accounts. Terraform sets it to `true` only from a variable that the A8 sign-off changes, so the change is a reviewed, audited PR.
-- The A8 checklist lists A1–A7 and L6 with dates, and the product owner's sign-off is recorded in STATUS.md.
+- The A8 checklist lists A1–A7 and L6 with dates, requires `docs/product/check_notice.py` to pass (no placeholders left in the privacy notice), and the product owner's sign-off is recorded in STATUS.md.
 
 ## Threat model (STRIDE)
 
