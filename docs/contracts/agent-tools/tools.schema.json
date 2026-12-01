@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://schemas.isla.invalid/v0/agent-tools/tools.schema.json",
-  "x-contract-version": "0.1.0",
+  "x-contract-version": "0.1.1",
   "title": "Agent tool registry and tool input/output schemas",
   "description": "Every tool an agent may call, through the tool gateway (ADR-016). `x-tools` is the registry: tier, allowed task types, scope rule, timeout, retry and receipt policy. `$defs` holds each tool's input and output. No tool has an external write effect in the pilot.",
   "x-tools": [
@@ -788,6 +788,13 @@
       "properties": {
         "place_id": {
           "$ref": "../common.schema.json#/$defs/PlaceId"
+        },
+        "google_place_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Google place_id linked by an operator (ADR-026); may be stored. Null until linked."
         },
         "name": {
           "type": "string"

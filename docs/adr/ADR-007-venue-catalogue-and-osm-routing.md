@@ -1,6 +1,6 @@
 # ADR-007: Venue data: an operator-curated catalogue, self-hosted OSRM on OpenStreetMap, and Google Maps URLs for outbound links
 
-Status: Accepted    Date: 2026-11-30
+Status: Accepted; amended by [ADR-026](ADR-026-maps-leaflet-osm-now-google-later.md) on 2026-12-01 (map display; planned Google Maps switch)    Date: 2026-11-30
 Owner: Tech lead · **Approved by the product owner on 2026-11-30** (Stage 2a thread; Q-08)
 
 **Context.** Proposals must be grounded: every place is a resolved entity with source and retrieval time, and one place ID is used across comparison, itinerary and map link (R-39). Feasibility is validated in code against opening windows, visit duration and route time (R-34); unknown hours or costs stay visible and make an option provisional (R-35); a failed route lookup shows the segment as unverified (R-43). Each stop has an external map link (R-43). Provider terms and venue data rights are enforced and unavailable data is labelled (NFR-30). External venue providers receive only coarse queries (NFR-08; PRD *Separation of duties*). Approved revisions keep their route minutes in history (R-53, R-57). The accepted answer A-08: an operator-curated, verified Indiranagar catalogue plus a maps provider for travel time and outbound links. Google Maps Platform restricts caching of most Routes API content, and Mapbox terms prohibit caching or storing results without a separate agreement, so neither can supply minutes we store in a revision.

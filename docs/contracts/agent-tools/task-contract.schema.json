@@ -164,7 +164,7 @@
         "extraction",
         "synthesis_long_context"
       ],
-      "description": "Model capability; the router maps it to a model on the India profile (ADR-018)."
+      "description": "Model capability; the router maps it to a model and reasoning effort (ADR-018, ADR-025)."
     },
     "skill_version": {
       "type": "string",

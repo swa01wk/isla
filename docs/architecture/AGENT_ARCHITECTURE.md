@@ -48,7 +48,7 @@ Workflows without an agent, deliberately: feasibility validation, budget arithme
 | Artifact | `agent.artifact` (+ S3 by hash) | Content hash, immutable, producer and inputs (ADR-019) |
 | UI projection | Read models behind `streams` and GET endpoints | Eventually consistent; never used as a guard |
 
-**External systems of record.** Amazon SES owns whether an email was accepted; Isla records intent and the SES message ID, and a send without a receipt stays `unknown` (ADR-005). Bedrock owns nothing durable. The routing engine and catalogue are ours.
+**External systems of record.** Amazon SES owns whether an email was accepted; Isla records intent and the SES message ID, and a send without a receipt stays `unknown` (ADR-005). The model provider (OpenAI) owns nothing durable: every request sets `store: false` (ADR-025). The routing engine and catalogue are ours.
 
 ## Journeys → agents
 
@@ -123,22 +123,22 @@ Schemas are versioned in [docs/contracts/agent-tools/](../contracts/agent-tools/
 
 ## Harness
 
-Interface, checkpoints and delegation policy: [ADR-014](../adr/ADR-014-harness-interface-and-checkpoints.md). In short: a thin custom loop behind a provider-neutral interface (`start`, `resume`, `interrupt`, `cancel`, `inspect`, `subscribe`); checkpoints at each completed model turn and tool batch; a resumed attempt never repeats a recorded tool result; no sub-agents in the pilot. Model access through `ModelPort` (Bedrock adapter and a deterministic fake); tools through the gateway.
+Interface, checkpoints and delegation policy: [ADR-014](../adr/ADR-014-harness-interface-and-checkpoints.md). In short: a thin custom loop behind a provider-neutral interface (`start`, `resume`, `interrupt`, `cancel`, `inspect`, `subscribe`); checkpoints at each completed model turn and tool batch; a resumed attempt never repeats a recorded tool result; no sub-agents in the pilot. Model access through `ModelPort` (OpenAI adapter for GPT-6 Luna, ADR-025, and a deterministic fake); tools through the gateway.
 
-**Prompts and skills** are versioned releases: each task type has a skill manifest (tasks, inputs, outputs, tools, permissions, success criteria) and a prompt version; changing either is a release with evals (ADR-018). A skill never grants authority.
+**Prompts and skills** are versioned releases: each task type has a skill manifest (tasks, inputs, outputs, tools, permissions, success criteria) and a prompt version; changing either is a release with evals (ADR-018, ADR-025). A skill never grants authority.
 
 ### Budgets and limits
 
 Initial limits per run, enforced by the harness and reserved at admission (ADR-018). Stage 3 tunes them from evals. Cost caps, workspace and study allocations and review capacity are in [ADR-022](../adr/ADR-022-initial-budget-caps.md) (Q-34); admission refuses any run whose cap is unset.
 
-| Task type | Steps | Model calls | Tool calls | Input tokens | Output tokens | Wall time | Retries | Children | Cost cap |
+| Task type | Steps | Model calls | Tool calls | Input tokens | Output tokens (incl. reasoning) | Wall time | Retries | Children | Cost cap |
 |---|---|---|---|---|---|---|---|---|---|
-| `companion.propose_change` | 6 | 3 | 30 | 30k | 3k | 45 s | 2 | 0 | ₹15 |
-| `companion.interpret_condition_note` | 2 | 2 | 3 | 4k | 0.5k | 15 s | 1 | 0 | ₹3 |
-| `companion.extract_stops` | 6 | 3 | 20 | 20k | 2k | 60 s | 2 | 0 | ₹10 |
-| `research.link_cases` | 8 | 6 | 40 | 60k | 6k | 5 min | 2 | 0 | ₹30 |
-| `research.code_case` | 6 | 3 | 15 | 40k | 4k | 3 min | 2 | 0 | ₹20 |
-| `research.draft_brief` | 12 | 6 | 40 | 150k | 12k | 10 min | 2 | 0 | ₹70 |
+| `companion.propose_change` | 6 | 3 | 30 | 30k | 12k | 45 s | 2 | 0 | ₹2 |
+| `companion.interpret_condition_note` | 2 | 2 | 3 | 4k | 2k | 15 s | 1 | 0 | ₹0.50 |
+| `companion.extract_stops` | 6 | 3 | 20 | 20k | 6k | 60 s | 2 | 0 | ₹1 |
+| `research.link_cases` | 8 | 6 | 40 | 60k | 20k | 5 min | 2 | 0 | ₹2 |
+| `research.code_case` | 6 | 3 | 15 | 40k | 12k | 3 min | 2 | 0 | ₹2 |
+| `research.draft_brief` | 12 | 6 | 40 | 150k | 40k | 10 min | 2 | 0 | ₹5 |
 
 ## Tools and external effects
 
@@ -221,7 +221,7 @@ Planned as T-xx in Stage 3 (TEST_STRATEGY.md). Milestone column follows PROCESS.
 | 4 | Sandbox isolation and tool authorisation | [ADR-016](../adr/ADR-016-tool-gateway-and-isolation.md) |
 | 5 | Scheduler, leases, fencing and reconciliation | [ADR-005](../adr/ADR-005-postgres-job-queue-leases-fencing.md) |
 | 6 | Context freshness, retrieval permissions and memory writes | [ADR-017](../adr/ADR-017-context-freshness-retrieval-memory.md) |
-| 7 | Model routing, budgets, fallback and data residency | [ADR-018](../adr/ADR-018-model-routing-budgets-residency.md) |
+| 7 | Model routing, budgets, fallback and data residency | [ADR-018](../adr/ADR-018-model-routing-budgets-residency.md) (routing, budgets, fallback rules), [ADR-025](../adr/ADR-025-model-provider-gpt-6-luna.md) (GPT-6 Luna, data controls), [ADR-022](../adr/ADR-022-initial-budget-caps.md) (caps) |
 | 8 | Artifacts, identity, provenance and trusted verification | [ADR-019](../adr/ADR-019-artifacts-identity-provenance-verification.md) |
 | 9 | The streamed UI (AG-UI) and approval binding | [ADR-008](../adr/ADR-008-sse-streams-agui-and-approval-binding.md) |
 | 10 | Operational security, retention, SLOs and disaster recovery | [ADR-021](../adr/ADR-021-operational-security-retention-slos-dr.md), with cost caps in [ADR-022](../adr/ADR-022-initial-budget-caps.md) |

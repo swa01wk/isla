@@ -1,5 +1,5 @@
 # STATUS: Isla        Updated: 2026-12-01
-Current stage: Stage 2a complete and merged (architecture, ADRs, contracts; gaps closed); next Stage 2b — UI_DESIGN, TECH_STACK, SECURITY, OBSERVABILITY | Current milestone: none (pre-M0) | Next gate: G2 Design review and screens on TBD
+Current stage: Stage 2a complete and merged; amendments open on `docs/stage-2a-amendments` (local-first MVP, GPT-6 Luna, Leaflet/OSM); next Stage 2b — UI_DESIGN, TECH_STACK, SECURITY, OBSERVABILITY | Current milestone: none (pre-M0) | Next gate: G2 Design review and screens on TBD
 
 ## Gates
 
@@ -26,7 +26,7 @@ REQUIREMENTS.md is baselined as v1.0; from here it changes only through change c
 
 ### G2 check, Stage 2a parts (2026-12-01)
 
-Design docs: [ARCHITECTURE.md](../docs/architecture/ARCHITECTURE.md), [AGENT_ARCHITECTURE.md](../docs/architecture/AGENT_ARCHITECTURE.md), [ADR-001–ADR-021](../docs/adr/README.md), [docs/contracts/](../docs/contracts/README.md).
+Design docs: [ARCHITECTURE.md](../docs/architecture/ARCHITECTURE.md), [AGENT_ARCHITECTURE.md](../docs/architecture/AGENT_ARCHITECTURE.md), [ADR-001–ADR-026](../docs/adr/README.md), [docs/contracts/](../docs/contracts/README.md).
 
 | Criterion | Result | Evidence |
 |---|---|---|
@@ -41,22 +41,23 @@ Design docs: [ARCHITECTURE.md](../docs/architecture/ARCHITECTURE.md), [AGENT_ARC
 
 | # | Gap | Resolution |
 |---|---|---|
-| 1 | A member's own private note sent to the model | Confirmed. It is what Q-07's accepted answer requires; it runs only on the member's request, on Bedrock India with zero retention, and manual entry stays available (ADR-017) |
+| 1 | A member's own private note sent to the model | Confirmed. It is what Q-07's accepted answer requires; it runs only on the member's request, under ADR-025's controls (no participant data before they are approved), and manual entry stays available (ADR-017) |
 | 2 | Three security tactics | Kept (row above) |
-| 3 | Q-34 cost caps | Set: ₹15–₹70 per run, ₹500 per workspace owner, ₹15,000 per study, 40 review items a week (ADR-022) |
+| 3 | Q-34 cost caps | Set, then revised for GPT-6 Luna: ₹0.50–₹5 per run, ₹50 per workspace owner, ₹2,000 per study, 40 review items a week (ADR-022) |
 | 4 | Versions to pin | Model IDs pinned on the India profile; Haiku 4.5 lacks native structured outputs there, so every task uses forced tool output plus schema validation (ADR-018). AG-UI 1.x fields verified (ADR-008). IaC: Terraform (ADR-023). Package versions come from the M0 lockfiles |
 | 5 | OpenAPI lint | Both files validate against the official OpenAPI 3.1 schema, now vendored and part of `check_contracts.py`. The lint found 13 stray keys from unquoted commas; all fixed |
 | 6 | DB draft omissions | Added private-condition write functions, RLS on every member-scoped and personal table, and indexes; 25/25 checks pass |
 | 7 | Retention values the PRD does not set | Set in ADR-021 as pilot defaults for legal review before enrollment (Q-37; RUNBOOK item 7) |
 | 8 | SLOs and KPI → event mapping | SLOs per key journey set in ADR-021. The KPI → event mapping already lives in REQUIREMENTS.md; every named event exists in the analytics schema. OBSERVABILITY.md (2b) adds signals, dashboards and alerts |
-| 9 | SES and Bedrock access | Cannot be done from the repo. Steps and owners are in [RUNBOOK.md, Pre-pilot setup](../docs/ops/RUNBOOK.md), items 1–3 and 6, before M0 exits |
-| 10 | Catalogue curation | Operator work. Intake template and steps: RUNBOOK item 5, before recruiting |
+| 9 | Email and model access | Replanned by phase (2026-12-01): Mailpit and an OpenAI development project locally now; SES and the India-residency OpenAI project at the AWS cut-over. [RUNBOOK.md, Pre-pilot setup](../docs/ops/RUNBOOK.md) L1–L2, A2–A3 |
+| 10 | Catalogue curation | Operator work. Intake template and steps: RUNBOOK L6, before recruiting |
 
-Owner actions still open (not design gaps): RUNBOOK items 1–7.
+Owner actions still open (not design gaps): RUNBOOK Phase L (L1–L8), Phase A (A1–A8), Phase G (G1–G3).
 
 | Milestone | Scope | Status | Exit date |
 |---|---|---|---|
-| M0 Foundation | Walking skeleton per docs/PROCESS.md, Milestones | Not started | TBD |
+| M0 Foundation | Walking skeleton per docs/PROCESS.md, Milestones, on the local Compose stack (ADR-024) | Not started | TBD |
+| AWS cut-over | Phase A in RUNBOOK; ends at the participant-data gate (A8) | Not started | Before recruiting |
 
 Feature milestones (M1–Mn) and hardening are defined in Stage 3 (plans/DELIVERY_PLAN.md).
 
@@ -74,12 +75,18 @@ Feature milestones (M1–Mn) and hardening are defined in Stage 3 (plans/DELIVER
   - **Decided in Stage 2a:** Q-08, Q-32, Q-33 (product owner) and Q-11, Q-35 (tech lead); see [QUESTIONS.md, Stage 2a decisions](../docs/product/QUESTIONS.md).
   - **Stage 2b, tech lead decides:** Q-15–Q-17, Q-21.
   - **Before enrollment:** Q-28–Q-31 (retention, adult confirmation, contact cadence, named owners). Q-34 cost caps are set (ADR-022).
-- **Risk: legal review.** DPDP obligations (Q-37) are accepted as assumptions; a client legal review before enrollment is recommended.
+- **Risk: legal review.** DPDP obligations (Q-37) are accepted as assumptions; a client legal review before enrollment is recommended (RUNBOOK A6).
+- **Risk: cross-border model inference.** OpenAI's India data residency stores data at rest in India, but inference runs in the US or Europe (ADR-025). Needs the legal review (A6) and approved retention controls (L7) before participant data.
+- **Participant-data gate.** No real participant personal data until Phase A is live and ADR-025's controls are approved (ADR-024, RUNBOOK A8). Local work uses synthetic or team data only.
+- **Risk: OpenStreetMap tile policy.** The public tile server is for light use; production must move to Google Maps or another tile source (ADR-026, RUNBOOK A7).
 - **Risk: single signatory.** G1 was signed by the repo owner as product owner and tech lead. If a separate client product owner exists, add their confirmation here.
 - **Pre-enrollment task:** two reviewers calibrate on the partial-outing worked example (Q-25).
 - **Project setup.** The `main` ruleset (squash only, PR required, auto-delete head branches) is not verified from here.
 
 ## Recent decisions
+
+- 2026-12-01 · **Product owner accepted for now:** model inference outside India (still subject to the legal review, A6) and requesting OpenAI retention controls now (L7). Google Maps: the product owner will apply for the Google Cloud free trial for development; billing for production is still to be decided (RUNBOOK G1).
+- 2026-12-01 · **Stage 2a amendments** (branch `docs/stage-2a-amendments`, product owner's decisions): build and run the MVP locally with Docker Compose, with AWS still the target before recruiting (ADR-024). Model provider changed to GPT-6 Luna through the OpenAI API (ADR-025; ADR-018 superseded in part; ADR-022 caps recomputed). Map display uses Leaflet and OpenStreetMap tiles now, with Google Maps planned (ADR-026). Contracts 0.1.1 add an optional `google_place_id`. RUNBOOK setup is replanned into Phase L, A and G.
 
 - 2026-12-01 · **Stage 2a gaps closed; PR #3 merged.** New ADR-022 (cost caps, Q-34) and ADR-023 (Terraform). ADR-018 pins Claude Sonnet 5 and Haiku 4.5 on Bedrock's India profile, with forced tool output because Haiku 4.5 lacks structured outputs there. ADR-021 sets retention defaults and SLOs per journey. ADR-008 pins AG-UI 1.x fields. The DB draft is complete for the pilot's privacy model. Owner actions are in RUNBOOK.md.
 

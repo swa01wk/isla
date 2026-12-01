@@ -28,7 +28,8 @@ flowchart TB
 
   chat["Group chat (WhatsApp etc.)<br/>carries invite links; not integrated"]:::ext
   email["Amazon SES<br/>sign-in links, recovery links, opted-in notifications"]:::ext
-  bedrock["Amazon Bedrock, India inference profile<br/>Claude models for the Companion and research agent"]:::ext
+  llm["OpenAI API<br/>GPT-6 Luna for the Companion and research agent"]:::ext
+  tiles["OpenStreetMap tile server<br/>map tiles for Leaflet (Google Maps later)"]:::ext
   osm["OpenStreetMap data<br/>routing extract for Bengaluru"]:::ext
   gmaps["Google Maps (in the user's browser)<br/>outbound map links only"]:::ext
   web["Public web pages<br/>links a user pastes into Plan the next one"]:::ext
@@ -43,7 +44,8 @@ flowchart TB
   organizer -. shares invite link .-> chat
   chat -. opens link .-> guest
   isla --> email
-  isla --> bedrock
+  isla --> llm
+  isla -. map tiles in the browser .-> tiles
   osm -. monthly extract .-> isla
   isla -. link opens .-> gmaps
   isla --> web
@@ -51,7 +53,8 @@ flowchart TB
 
 | Element | Relationship | Decision |
 |---|---|---|
-| Amazon Bedrock | Inference only, India geographic profile, zero data retention, no training | [ADR-018](../adr/ADR-018-model-routing-budgets-residency.md) |
+| OpenAI API (GPT-6 Luna) | Inference only; `store: false`; no training on API data; India data residency and retention controls required before participant data | [ADR-025](../adr/ADR-025-model-provider-gpt-6-luna.md) |
+| OpenStreetMap tiles | Map display through Leaflet within the tile policy; never cached offline; Google Maps planned | [ADR-026](../adr/ADR-026-maps-leaflet-osm-now-google-later.md) |
 | OpenStreetMap | Imported extract served by our own routing engine; nothing is queried outside | [ADR-007](../adr/ADR-007-venue-catalogue-and-osm-routing.md) |
 | Google Maps | URL links built from our own coordinates; no API, nothing stored | ADR-007 |
 | Amazon SES | Email out only; a guest receives email only if they chose to give an address | [ADR-006](../adr/ADR-006-guest-identity-and-sign-in.md), [ADR-009](../adr/ADR-009-notifications-email-channel.md) |
@@ -59,7 +62,7 @@ flowchart TB
 
 ## Containers (C4 level 2)
 
-All containers run in AWS ap-south-1 ([ADR-002](../adr/ADR-002-cloud-aws-mumbai.md)). The Python codebase is one modular monolith deployed as six processes, each with its own IAM role and database role ([ADR-001](../adr/ADR-001-modular-monolith-workers-postgres-outbox.md)).
+The production target is AWS ap-south-1 ([ADR-002](../adr/ADR-002-cloud-aws-mumbai.md)); the initial MVP runs the same containers locally with Docker Compose ([ADR-024](../adr/ADR-024-local-first-mvp-aws-target.md), see *Deployment phases*). The Python codebase is one modular monolith deployed as six processes, each with its own IAM role and database role ([ADR-001](../adr/ADR-001-modular-monolith-workers-postgres-outbox.md)).
 
 ```mermaid
 flowchart TB
@@ -82,7 +85,7 @@ flowchart TB
   pg[("RDS PostgreSQL 17<br/>schemas: core, private, agent, ops, analytics, study, research, research_identity")]:::data
   s3[("S3<br/>media-private, media-public, research-raw, artifacts")]:::data
   ses["Amazon SES"]:::ext
-  bedrock["Amazon Bedrock<br/>India profile"]:::ext
+  llm["OpenAI API<br/>GPT-6 Luna"]:::ext
 
   browser --> cdn
   cdn --> webapp
@@ -98,11 +101,11 @@ flowchart TB
   worker --> ses
   worker --> s3
   agent --> pg
-  agent --> bedrock
+  agent --> llm
   agent --> routing
   agent --> fetcher
   rworker --> pg
-  rworker --> bedrock
+  rworker --> llm
   filter --> pg
   cdn -->|public renditions| s3
 ```
@@ -113,13 +116,28 @@ flowchart TB
 | `api` | FastAPI: consumer and ops endpoints, the control plane (all domain transitions), SSE workspace and run streams | `isla_api`: `core` (row-level security), `ops`, `private` through functions only, `study` assignment view | ADR-001, [ADR-003](../adr/ADR-003-postgresql-on-rds.md), [ADR-008](../adr/ADR-008-sse-streams-agui-and-approval-binding.md) |
 | `research-api` | FastAPI: study set-up and freeze, intake, case review, metrics, briefs, decision log, withdrawal checklist | `isla_research_api`: `study`, `research`, read `analytics`; no `core`, `private` or `research_identity` | [ADR-010](../adr/ADR-010-research-separation-and-consent-filter.md) |
 | `worker` | Outbox relay and consumers: read-model projectors, analytics projector, notifications (SES), scheduled jobs (outcome prompts, reminders, expiries, retention, renditions), agent-result acceptance | `isla_worker`: `core`, `ops`, `analytics`, `agent` (acceptance) | [ADR-005](../adr/ADR-005-postgres-job-queue-leases-fencing.md), ADR-009, [ADR-011](../adr/ADR-011-first-party-product-analytics.md) |
-| `agent-worker` | Companion runs: bounded harness, context assembler, tool gateway, Bedrock model router | `isla_agent`: read-only views of workspace and catalogue; write `agent` and candidate rows only; no canonical writes | [ADR-014](../adr/ADR-014-harness-interface-and-checkpoints.md), [ADR-016](../adr/ADR-016-tool-gateway-and-isolation.md) |
+| `agent-worker` | Companion runs: bounded harness, context assembler, tool gateway, model router (OpenAI adapter) | `isla_agent`: read-only views of workspace and catalogue; write `agent` and candidate rows only; no canonical writes | [ADR-014](../adr/ADR-014-harness-interface-and-checkpoints.md), [ADR-016](../adr/ADR-016-tool-gateway-and-isolation.md) |
 | `research-worker` | Research agent runs (AS-04–AS-06), snapshot freezing, deterministic metric jobs | `isla_research_agent`: research snapshot views, candidate cases, codes and draft briefs; no `core` | ADR-010, ADR-016 |
 | `consent-filter` | Consumes product events, checks research consent, pseudonymises, writes evidence; fails closed | `isla_consent`: read consent and selected `core` events, `research_identity`, write `research.evidence` | ADR-010 |
 | `link-fetcher` | Fetches a pasted public link and returns plain text; SSRF-guarded | No database, no AWS credentials; egress to public 80/443 only | ADR-016 |
 | `routing` | OSRM with `foot` and `car` profiles | Internal only; receives coordinates | [ADR-007](../adr/ADR-007-venue-catalogue-and-osm-routing.md) |
 | PostgreSQL | RDS PostgreSQL 17, single-AZ, PITR, snapshots copied to ap-south-2 | Schema per domain, role per identity | ADR-003, [ADR-021](../adr/ADR-021-operational-security-retention-slos-dr.md) |
 | S3 | `media-private` (uploads), `media-public` (renditions behind CloudFront), `research-raw` (own KMS key), `artifacts` (large agent artifacts) | Bucket policies per role | ADR-002, ADR-010, [ADR-019](../adr/ADR-019-artifacts-identity-provenance-verification.md) |
+
+### Deployment phases
+
+The same containers run in two places ([ADR-024](../adr/ADR-024-local-first-mvp-aws-target.md)):
+
+| Container or service | Phase L: local MVP (now) | Phase A: AWS (before recruiting) |
+|---|---|---|
+| `web`, `api`, `research-api`, workers, `link-fetcher`, `routing` | Docker Compose services from the same images | ECS Fargate services (ADR-002) |
+| PostgreSQL | `postgres:17` with the roles from `schema.sql` | RDS for PostgreSQL 17 (ADR-003) |
+| Object storage | MinIO through the S3 API | S3 with SSE-KMS |
+| Email | Mailpit (nothing leaves the machine) | Amazon SES |
+| Model | OpenAI development project (ADR-025) | OpenAI production project with India data residency and retention controls |
+| Map tiles | OpenStreetMap tiles through Leaflet (ADR-026) | Same until the Google Maps switch |
+
+**Participant-data gate:** no real participant's personal data enters Isla until Phase A is live and ADR-025's data controls are approved.
 
 ## Components (C4 level 3)
 
@@ -230,12 +248,12 @@ flowchart LR
   job["job claim<br/>lease + fencing token"]:::h
   harness["harness<br/>start, resume, interrupt, cancel, inspect, subscribe"]:::h
   ctx["context_assembler<br/>fresh envelope per inference, read versions"]:::h
-  router["model_router<br/>capability to model, budgets, fallback within India profile"]:::h
+  router["model_router<br/>capability to reasoning effort, budgets, retries (ADR-025)"]:::h
   skills["skills<br/>versioned prompts and output schemas per task type"]:::h
   gw["tool_gateway<br/>authorise, reserve, execute, receipt"]:::h
   ckpt["checkpoints and artifacts"]:::h
   tools["tool adapters<br/>planning, catalogue, routing, workspace read, candidate write, link fetch, research snapshot"]:::det
-  bedrock["Bedrock"]:::ext
+  llm["OpenAI API"]:::ext
   pg[("agent schema + read views")]:::data
 
   job --> harness
@@ -244,7 +262,7 @@ flowchart LR
   harness --> skills
   harness --> gw
   harness --> ckpt
-  router --> bedrock
+  router --> llm
   gw --> tools
   ckpt --> pg
   ctx --> pg
@@ -275,8 +293,8 @@ The same harness runs in both workers; each worker has its own tool registry and
 |---|---|---|
 | `web.public` | Experience page, collection, unavailable page, both routes | Server-rendered, CDN-cached by version, purged on unpublish |
 | `web.creator` | Draft editor, media rights, preview, publish, versions, activity | Preview uses the same renderer as the public page (R-05) |
-| `web.workspace` | Plan, group decision, change preview, private fit check, history, stop edits, shortlist | Every control keyboard-operable; text route list (R-43) |
-| `web.day_of` | Day view and offline cache | Service worker; read-only offline; never sends a queued edit (R-61) |
+| `web.workspace` | Plan, group decision, change preview, private fit check, history, stop edits, shortlist, map | Every control keyboard-operable; text route list first (R-43); Leaflet map behind a `MapView` interface (ADR-026) |
+| `web.day_of` | Day view and offline cache | Service worker; read-only offline; never sends a queued edit (R-61); never caches map tiles (ADR-026) |
 | `web.outcome` | Did you go?, changed stop, correction flow, Plan the next one, control-arm form | |
 | `web.ops` | Catalogue curation, editorial check, seed permission, moderation, kill switches | Staff only |
 | `web.research` | Study overview, case inbox and detail, review, briefs, decisions, intervention log | Calls `research-api` |
@@ -393,7 +411,7 @@ sequenceDiagram
   participant DB as PostgreSQL
   participant AW as agent-worker
   participant P as planning tools
-  participant B as Bedrock
+  participant B as OpenAI (GPT-6 Luna)
   participant R as worker (acceptance)
   G->>A: I'd go if… (private ₹ ceiling on café) at rev 3
   A->>DB: private condition (via function), conditional response, outbox
@@ -439,9 +457,9 @@ One scenario per NFR: what happens, what the system does, how it is measured, an
 | NFR-09 | A test run with synthetic PII → logs and traces contain none in clear text | Zero matches in a scan | Structured logging with an allow-list of fields; trace attributes use IDs and hashes |
 | NFR-10 | The consent store is unavailable → nothing is ingested into research and an alert fires | Zero rows ingested during the outage | Consent filter fails closed (ADR-010) |
 | NFR-11 | A raw research file passes 30 days after verified extraction → it is deleted and the deletion recorded | Deletion job record exists | S3 lifecycle plus a retention job keyed on `extracted_verified_at` (ADR-010, ADR-021) |
-| NFR-12 | Review of shipped client and server → no scoring, covert tracking, GPS, fingerprinting, contact upload, chat reading or training on participant data | Checklist passes; Bedrock configured with no training and zero retention | No third-party analytics SDK (ADR-011); no location APIs in the client; Bedrock India profile (ADR-018) |
+| NFR-12 | Review of shipped client and server → no scoring, covert tracking, GPS, fingerprinting, contact upload, chat reading or training on participant data | Checklist passes; OpenAI API data not used for training; retention controls approved before participant data (ADR-025) | No third-party analytics SDK (ADR-011); no location APIs in the client; `store: false` and retention controls (ADR-025) |
 | NFR-13 | A keyboard-only or 320 px guest follows an invite → reads prices and sources, responds privately, reviews the agreed revision, leaves | Automated and manual WCAG 2.2 AA checks pass | Text route list; no drag-only or map-only controls; registry components carry accessible text (R-44) |
-| NFR-14 | Bedrock is unavailable → members can still view the guide, respond and agree a manually chosen revision | Journey completes without the model | Agreement and commit never depend on the model; deterministic top candidates with templated explanations when the model is down (ADR-020) |
+| NFR-14 | The model provider is unavailable → members can still view the guide, respond and agree a manually chosen revision | Journey completes without the model | Agreement and commit never depend on the model; deterministic top candidates with templated explanations when the model is down (ADR-020) |
 | NFR-15 | A pilot month passes → experience page and workspace availability is measured | ≥ 99.0% monthly (A-17) | Stateless containers behind ALB with two tasks for `web` and `api`; single-AZ RDS with PITR (ADR-003) |
 | NFR-16 | Restore drill → data loss and recovery time are measured | RPO ≤ 24 h, RTO ≤ 4 h (A-17) | PITR, snapshots copied to ap-south-2, restore with dispatch paused, reconcile outbox and receipts (ADR-021) |
 | NFR-17 | A run hits its step or token limit → it stops in a safe incomplete state and says what would unblock it | Run status `budget_exhausted` with an unblock message | Budgets reserved at admission and enforced by the harness (ADR-018) |
@@ -455,7 +473,7 @@ One scenario per NFR: what happens, what the system does, how it is measured, an
 | NFR-25 | A proposal run → one trace links request, agent run, tool calls and commit, with no private values | One trace ID across processes | Trace context propagated through outbox events and job payloads; redacted tool references |
 | NFR-26 | Any pilot screen → copy is English | Review passes | Single English copy catalogue; no translation layer in the pilot |
 | NFR-27 | Pilot journeys on the supported browser matrix → pass E2E | All pass | Progressive enhancement; no browser-specific APIs beyond service worker and SSE (supported on the matrix) |
-| NFR-28 | Privacy review → each DPDP obligation in A-37 maps to a control | Every obligation has a control | Consent events, access, correction and erasure flows, grievance contact, Bedrock India residency; controls listed in SECURITY.md (Stage 2b) |
+| NFR-28 | Privacy review → each DPDP obligation in A-37 maps to a control | Every obligation has a control | Consent events, access, correction and erasure flows, grievance contact, the participant-data gate and model-provider controls (ADR-024, ADR-025); controls listed in SECURITY.md (Stage 2b) |
 | NFR-29 | Release check: owner, member, removed member, external reader; simultaneous edits, stale voting links, revocation during a worker run, invalid component payload, map-provider failure, ambiguous import, deleted public content, research unavailable | QA records fixture, expected, actual, owner, action | Each item has a designed response: expected-version check, action grants, job revalidation, registry fallback, unverified segments, manual entry path, neutral unavailable page, asynchronous research |
 | NFR-30 | A data source without confirmed rights → not used in production | Catalogue rejects unconfirmed sources | `venue_source.rights_confirmed` required for production use; OSM attribution; seed permission required (R-18) |
 

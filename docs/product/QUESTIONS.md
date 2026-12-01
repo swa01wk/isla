@@ -12,10 +12,10 @@ Where an accepted answer leaves a vendor or mechanism to Stage 2 (Q-08, Q-32, Q-
 
 | Question | Decision | ADR | Decided by |
 |---|---|---|---|
-| Q-08 Venue data | Operator-curated catalogue; self-hosted OSRM on OpenStreetMap for route minutes; Google Maps URLs for outbound links | [ADR-007](../adr/ADR-007-venue-catalogue-and-osm-routing.md) | Product owner |
+| Q-08 Venue data | Operator-curated catalogue; self-hosted OSRM on OpenStreetMap for route minutes; Google Maps URLs for outbound links. Map display: Leaflet with OpenStreetMap tiles now, Google Maps planned (2026-12-01) | [ADR-007](../adr/ADR-007-venue-catalogue-and-osm-routing.md), [ADR-026](../adr/ADR-026-maps-leaflet-osm-now-google-later.md) | Product owner |
 | Q-11 Notification channel | In-product inbox first; opted-in email through Amazon SES | [ADR-009](../adr/ADR-009-notifications-email-channel.md) | Tech lead |
 | Q-32 Guest identity and sign-in | In-house invite-scoped guest sessions with a personal recovery link; email magic links for account holders | [ADR-006](../adr/ADR-006-guest-identity-and-sign-in.md) | Product owner |
-| Q-33 Model provider | Claude on Amazon Bedrock through the India geographic inference profile; zero retention, no training | [ADR-018](../adr/ADR-018-model-routing-budgets-residency.md) | Product owner |
+| Q-33 Model provider | GPT-6 Luna through the OpenAI API, `store: false`; India data residency and retention controls before participant data (changed 2026-12-01 from Claude on Bedrock India) | [ADR-025](../adr/ADR-025-model-provider-gpt-6-luna.md) (supersedes [ADR-018](../adr/ADR-018-model-routing-budgets-residency.md) in part) | Product owner |
 | Q-34 Cost caps and review capacity | ₹15–₹70 per run by task; ₹500 per workspace owner; ₹15,000 per study; 40 review items a week | [ADR-022](../adr/ADR-022-initial-budget-caps.md) | Tech lead, on the product owner's instruction (2026-12-01) |
 | Q-35 Substitutes in code | Yes: candidates found and validated in code; the model chooses among them and explains | [ADR-020](../adr/ADR-020-substitutes-found-in-code.md) | Tech lead |
 
