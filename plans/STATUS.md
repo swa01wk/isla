@@ -109,6 +109,7 @@ Inventory, requirements and states per screen: [UI_DESIGN.md](../docs/product/UI
   - **Decided in Stage 2a:** Q-08, Q-32, Q-33 (product owner) and Q-11, Q-35 (tech lead); see [QUESTIONS.md, Stage 2a decisions](../docs/product/QUESTIONS.md).
   - **Decided in Stage 2b (tech lead, 2026-12-01):** Q-15, Q-16 (ADR-027), Q-17 (ADR-028), Q-21 (ADR-029).
   - **Before enrollment:** Q-28–Q-31 (retention, adult confirmation, contact cadence, named owners). Q-34 cost caps are set (ADR-022).
+- **Deferred owner inputs (not a priority; the product owner will supply them later, noted 2026-12-01):** the legal entity's name, its postal address, the domain, and the notice's publication date. They fill the four placeholders in [PRIVACY_NOTICE.md](../docs/product/PRIVACY_NOTICE.md) and block only recruiting: `check_notice.py` must pass at RUNBOOK A8. Stage 2c, Stage 3 and the local MVP do not wait on them. Sending the counsel packet (A6) waits with them.
 - **Risk: legal review.** DPDP obligations (Q-37) are accepted as assumptions; a client legal review before enrollment is recommended (RUNBOOK A6).
 - **Risk: cross-border model inference.** OpenAI's India data residency stores data at rest in India, but inference runs in the US or Europe (ADR-025). Needs the legal review (A6) and approved retention controls (L7) before participant data.
 - **Participant-data gate.** No real participant personal data until Phase A is live and ADR-025's controls are approved (ADR-024, RUNBOOK A8). Local work uses synthetic or team data only.
