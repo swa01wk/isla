@@ -21,6 +21,7 @@ Owner: Tech lead · Decided by the tech lead (Stage 2a) · Agent decision 10: op
 | Workspaces, plans, responses and attendance (product records) | While the account is in use; guest accounts with no activity for 12 months are deleted; erasure on request at any time (A-37) |
 | Sessions, sign-in links, recovery links, idempotency records | Sessions 30 days after expiry; magic links 24 h after expiry; idempotency records 7 days; revoked recovery links 30 days |
 | Logs and traces (redacted, NFR-09) | 30 days |
+| Access and security logs (added 2026-12-01, Stage 2b): sign-ins, session and invite events, staff actions, authorisation denials and API request metadata (time, route template, status, actor pseudonym, workspace ID); no request or response bodies | 13 months, in a separate restricted log group. The DPDP Rules 2025 ask every Data Fiduciary to keep access and processing logs for at least one year (in force from 13 May 2027); SECURITY.md, *Personal data*, lists this for the legal review (A6) |
 | Audit events | Study close + 12 months; after erasure only non-identifying facts remain (R-89) |
 | Backups | Point-in-time recovery 7 days; daily snapshots 35 days, copied to ap-south-2. A withdrawal's "expiring backups" item completes when the last snapshot holding the data expires (R-89) |
 

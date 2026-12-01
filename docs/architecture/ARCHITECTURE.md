@@ -29,7 +29,7 @@ flowchart TB
   chat["Group chat (WhatsApp etc.)<br/>carries invite links; not integrated"]:::ext
   email["Amazon SES<br/>sign-in links, recovery links, opted-in notifications"]:::ext
   llm["OpenAI API<br/>GPT-6 Luna for the Companion and research agent"]:::ext
-  tiles["OpenStreetMap tile server<br/>map tiles for Leaflet (Google Maps later)"]:::ext
+  tiles["Google Maps (Phase G only)<br/>map display; today the basemap is self-hosted"]:::ext
   osm["OpenStreetMap data<br/>routing extract for Bengaluru"]:::ext
   gmaps["Google Maps (in the user's browser)<br/>outbound map links only"]:::ext
   web["Public web pages<br/>links a user pastes into Plan the next one"]:::ext
@@ -45,7 +45,7 @@ flowchart TB
   chat -. opens link .-> guest
   isla --> email
   isla --> llm
-  isla -. map tiles in the browser .-> tiles
+  isla -. Phase G: map in the browser .-> tiles
   osm -. monthly extract .-> isla
   isla -. link opens .-> gmaps
   isla --> web
@@ -54,7 +54,7 @@ flowchart TB
 | Element | Relationship | Decision |
 |---|---|---|
 | OpenAI API (GPT-6 Luna) | Inference only; `store: false`; no training on API data; India data residency and retention controls required before participant data | [ADR-025](../adr/ADR-025-model-provider-gpt-6-luna.md) |
-| OpenStreetMap tiles | Map display through Leaflet within the tile policy; never cached offline; Google Maps planned | [ADR-026](../adr/ADR-026-maps-leaflet-osm-now-google-later.md) |
+| Map display | Leaflet over a self-hosted OpenStreetMap basemap (PMTiles on our own storage, [ADR-035](../adr/ADR-035-self-hosted-osm-basemap-pmtiles.md)); no third-party tile server; never cached offline; Google Maps planned | [ADR-026](../adr/ADR-026-maps-leaflet-osm-now-google-later.md) |
 | OpenStreetMap | Imported extract served by our own routing engine; nothing is queried outside | [ADR-007](../adr/ADR-007-venue-catalogue-and-osm-routing.md) |
 | Google Maps | URL links built from our own coordinates; no API, nothing stored | ADR-007 |
 | Amazon SES | Email out only; a guest receives email only if they chose to give an address | [ADR-006](../adr/ADR-006-guest-identity-and-sign-in.md), [ADR-009](../adr/ADR-009-notifications-email-channel.md) |
@@ -132,10 +132,10 @@ The same containers run in two places ([ADR-024](../adr/ADR-024-local-first-mvp-
 |---|---|---|
 | `web`, `api`, `research-api`, workers, `link-fetcher`, `routing` | Docker Compose services from the same images | ECS Fargate services (ADR-002) |
 | PostgreSQL | `postgres:17` with the roles from `schema.sql` | RDS for PostgreSQL 17 (ADR-003) |
-| Object storage | MinIO through the S3 API | S3 with SSE-KMS |
+| Object storage | SeaweedFS through the S3 API ([ADR-031](../adr/ADR-031-local-object-storage-seaweedfs.md)) | S3 with SSE-KMS |
 | Email | Mailpit (nothing leaves the machine) | Amazon SES |
 | Model | OpenAI development project (ADR-025) | OpenAI production project with India data residency and retention controls |
-| Map tiles | OpenStreetMap tiles through Leaflet (ADR-026) | Same until the Google Maps switch |
+| Map tiles | Self-hosted Bengaluru PMTiles file through Leaflet (ADR-035) | Same file on S3 behind CloudFront until the Google Maps switch |
 
 **Participant-data gate:** no real participant's personal data enters Isla until Phase A is live and ADR-025's data controls are approved.
 

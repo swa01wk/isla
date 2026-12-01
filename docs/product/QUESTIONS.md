@@ -4,7 +4,7 @@ Stage 1 intake · Source: [PRD v2.4](../sources/PRD-v2.4.md) · Requirements: [R
 
 Every gap or ambiguity in the PRD is a `Q-xx`; `A-xx` (same number) is the assumption the baseline builds on if nobody answers.
 
-**Status 2026-11-30: all 37 questions resolved; no open questions.** 20 were answered from the PRD. The other 17 were answered by the product owner accepting the assumption, with the deferral the PRD names kept as a checkpoint. G1 passed on 2026-11-30 ([STATUS.md](../../plans/STATUS.md)).
+**Status 2026-12-01: all 37 questions resolved; no open questions.** Stage 2b confirmed Q-15, Q-16, Q-17 and Q-21 (below). 20 were answered from the PRD. The other 17 were answered by the product owner accepting the assumption, with the deferral the PRD names kept as a checkpoint. G1 passed on 2026-11-30 ([STATUS.md](../../plans/STATUS.md)).
 
 Where an accepted answer leaves a vendor or mechanism to Stage 2 (Q-08, Q-32, Q-33, Q-35), the answer fixes the requirement and the specific choice is made in a Stage 2 ADR, with the product owner's approval for the expensive-to-reverse ones.
 
@@ -16,10 +16,19 @@ Where an accepted answer leaves a vendor or mechanism to Stage 2 (Q-08, Q-32, Q-
 | Q-11 Notification channel | In-product inbox first; opted-in email through Amazon SES | [ADR-009](../adr/ADR-009-notifications-email-channel.md) | Tech lead |
 | Q-32 Guest identity and sign-in | In-house invite-scoped guest sessions with a personal recovery link; email magic links for account holders | [ADR-006](../adr/ADR-006-guest-identity-and-sign-in.md) | Product owner |
 | Q-33 Model provider | GPT-6 Luna through the OpenAI API, `store: false`; India data residency and retention controls before participant data (changed 2026-12-01 from Claude on Bedrock India) | [ADR-025](../adr/ADR-025-model-provider-gpt-6-luna.md) (supersedes [ADR-018](../adr/ADR-018-model-routing-budgets-residency.md) in part) | Product owner |
-| Q-34 Cost caps and review capacity | ₹15–₹70 per run by task; ₹500 per workspace owner; ₹15,000 per study; 40 review items a week | [ADR-022](../adr/ADR-022-initial-budget-caps.md) | Tech lead, on the product owner's instruction (2026-12-01) |
+| Q-34 Cost caps and review capacity | ₹0.50–₹5 per run by task; ₹50 per workspace owner; ₹2,000 per study; 40 review items a week (recomputed 2026-12-01 for GPT-6 Luna) | [ADR-022](../adr/ADR-022-initial-budget-caps.md) | Tech lead, on the product owner's instruction (2026-12-01) |
 | Q-35 Substitutes in code | Yes: candidates found and validated in code; the model chooses among them and explains | [ADR-020](../adr/ADR-020-substitutes-found-in-code.md) | Tech lead |
 
-Q-17's targets are applied as SLOs per journey in [ADR-021](../adr/ADR-021-operational-security-retention-slos-dr.md), which also sets the retention periods A-28 leaves open. Q-15, Q-16 and Q-21 are decided in Stage 2b (UI_DESIGN.md, TEST_STRATEGY.md, SECURITY.md).
+**Stage 2b decisions (2026-12-01).** The product owner assigned Q-15, Q-16, Q-17 and Q-21 to the tech lead. Each accepted assumption is confirmed and made specific in an ADR, which owns it:
+
+| Question | Decision | ADR | Used by |
+|---|---|---|---|
+| Q-15 Accessibility conformance level | **A-15 confirmed:** WCAG 2.2 AA for every pilot screen, staff consoles included, plus Isla rules: text route first, 44 px targets for primary consumer actions, reflow at 320 px, polite live region for stream updates, expired action grants never lose input. axe-core in CI on every designed state; manual keyboard and screen-reader pass at each milestone exit | [ADR-027](../adr/ADR-027-accessibility-and-client-test-profile.md) | UI_DESIGN.md, *Accessibility* |
+| Q-16 Test device, network and browsers | **A-16 confirmed:** Lighthouse Moto G Power-class emulation, *Slow 4G*; "usable within 3 s" = LCP ≤ 3.0 s and TBT ≤ 300 ms at p75 of 10 cold loads; field LCP from a first-party beacon in Phase A; Playwright on Chromium, WebKit and Firefox plus a manual real-device run per milestone | [ADR-027](../adr/ADR-027-accessibility-and-client-test-profile.md) | TEST_STRATEGY.md (Stage 3), OBSERVABILITY.md |
+| Q-17 Availability, RPO, RTO | **A-17 confirmed:** 99.0% monthly, RPO 24 h, RTO 4 h, from Phase A. Availability = request SLI at the load balancer plus a one-minute external probe; multi-window burn-rate alerts; an error-budget policy | [ADR-028](../adr/ADR-028-availability-recovery-targets-and-error-budgets.md) (SLOs per journey stay in [ADR-021](../adr/ADR-021-operational-security-retention-slos-dr.md)) | OBSERVABILITY.md |
+| Q-21 Creator-facing suppression threshold | **A-21 confirmed and made specific:** count distinct corroborated groups; 1–2 shows "Tried by at least one group", 3 or more shows the number; weekly refresh; no breakdowns under 3; internal KPI breakdowns suppress cells under 3 groups with complementary suppression | [ADR-029](../adr/ADR-029-creator-evidence-and-small-cohort-suppression.md) | SECURITY.md, OBSERVABILITY.md |
+
+A-28's open retention periods are set in ADR-021.
 
 ## Open
 
@@ -39,10 +48,10 @@ The PRD names who confirms these and when. The accepted answer is binding for th
 |---|---|---|---|---|
 | Q-08 | Venue data source (identity, hours, price band, travel time) and data rights | *Pilot setup before recruiting*: engineering lead confirms "venue data rights, sources"; *Service architecture*: Google Maps or Mapbox are candidates | Engineering lead · Stage 2 ADR, with your approval | **A-08** Operator-curated, verified Indiranagar catalogue plus a maps provider for travel time and outbound links. |
 | Q-11 | External notification channel(s) and quiet hours | *Notification policy* fixes the rules (opt-in, reason, dedupe, quiet hours) but not the channel; *Pilot setup*: research lead freezes "acceptable contact cadence" | Tech lead (channel) · Stage 2; research lead (quiet hours) · study freeze | **A-11** One opt-in channel (web push or email); quiet hours 21:00–09:00 IST. |
-| Q-15 | Accessibility conformance level | PRD·P12 and the keyboard / small-screen release scenario define the behaviours, which are NFR-13's acceptance; no standard named | Tech lead · Stage 2 (UI_DESIGN.md) | **A-15** WCAG 2.2 AA as the test reference. |
-| Q-16 | The "representative mid-range phone and mobile connection"; browser matrix | *Service objectives* sets the 3 s / 2 s targets, not the test profile | Tech lead · Stage 2–3 (TEST_STRATEGY.md) | **A-16** Moto G Power-class Android, Lighthouse "Slow 4G", p75; browsers as NFR-27. |
-| Q-17 | Availability, RPO and RTO | *Service objectives* requires versioned migrations and restore drills, no targets | Tech lead · Stage 2 (OBSERVABILITY.md) | **A-17** 99.0% monthly; RPO 24 h; RTO 4 h. |
-| Q-21 | Suppression threshold for creator-facing evidence | Principle fixed: consent-safe evidence (*Value…*), no group names (*Notification policy*), suppress identifying breakdowns (*Guardrails*) | Tech lead · Stage 2 (SECURITY.md) | **A-21** Counts shown once ≥ 3 groups; otherwise "tried by at least one group". |
+| Q-15 | Accessibility conformance level | PRD·P12 and the keyboard / small-screen release scenario define the behaviours, which are NFR-13's acceptance; no standard named | Tech lead · Stage 2 (UI_DESIGN.md) | **A-15** WCAG 2.2 AA as the test reference. **Confirmed by the tech lead 2026-12-01: ADR-027.** |
+| Q-16 | The "representative mid-range phone and mobile connection"; browser matrix | *Service objectives* sets the 3 s / 2 s targets, not the test profile | Tech lead · Stage 2–3 (TEST_STRATEGY.md) | **A-16** Moto G Power-class Android, Lighthouse "Slow 4G", p75; browsers as NFR-27. **Confirmed by the tech lead 2026-12-01: ADR-027.** |
+| Q-17 | Availability, RPO and RTO | *Service objectives* requires versioned migrations and restore drills, no targets | Tech lead · Stage 2 (OBSERVABILITY.md) | **A-17** 99.0% monthly; RPO 24 h; RTO 4 h. **Confirmed by the tech lead 2026-12-01: ADR-028.** |
+| Q-21 | Suppression threshold for creator-facing evidence | Principle fixed: consent-safe evidence (*Value…*), no group names (*Notification policy*), suppress identifying breakdowns (*Guardrails*) | Tech lead · Stage 2 (SECURITY.md) | **A-21** Counts shown once ≥ 3 groups; otherwise "tried by at least one group". **Confirmed by the tech lead 2026-12-01: ADR-029.** |
 | Q-28 | Retention: raw files 30 days after verified extraction; pseudonymous evidence ≤ 90 days after study close | *Quality…*: "Proposed operating defaults for approval before enrollment" | Research lead and client · before enrollment | **A-28** The PRD's proposed values (NFR-11). |
 | Q-29 | How adulthood is confirmed | *Quality…* operating defaults (adults only), approval before enrollment | Research lead · before enrollment; mechanism in Stage 2 | **A-29** Self-declaration of 18+ recorded with consent. |
 | Q-30 | Timing of the single outcome reminder; contact cadence | PRD·P09 caps it at one reminder; *Pilot setup*: research lead freezes the contact cadence | Research lead · study freeze (R-91) | **A-30** 24 h after the first prompt, outside quiet hours. |
