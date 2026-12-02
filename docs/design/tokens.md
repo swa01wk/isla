@@ -1,6 +1,6 @@
 # Design tokens
 
-Stage 2c, 2026-12-01 · Owner of every shared visual value for Isla: colour, type, spacing, radius, elevation, sizes and motion. Screens on the [Claude Design canvas](../../plans/STATUS.md#screens), the HTML prototypes in `docs/design/screens/` and the production web client (Tailwind theme, [ADR-033](../adr/ADR-033-web-client-architecture.md)) all take their values from here. Accessibility target: WCAG 2.2 AA ([ADR-027](../adr/ADR-027-accessibility-and-client-test-profile.md)).
+Stage 2c, 2026-12-01; CR-01 chat pairs added 2026-12-02 (no colour changed) · Owner of every shared visual value for Isla: colour, type, spacing, radius, elevation, sizes and motion. Screens on the [Claude Design canvas](../../plans/STATUS.md#screens), the HTML prototypes in `docs/design/screens/` and the production web client (Tailwind theme, [ADR-033](../adr/ADR-033-web-client-architecture.md)) all take their values from here. Accessibility target: WCAG 2.2 AA ([ADR-027](../adr/ADR-027-accessibility-and-client-test-profile.md)).
 
 **Check.** `python3 -I docs/design/check_contrast.py` reads the two colour tables below and fails if any pair in *Contrast pairs* is under its minimum.
 
@@ -44,6 +44,7 @@ Rules:
 - **Agreed vs proposed** is never colour alone: agreed values carry the word "Agreed" or the revision number; proposed values carry "Proposed" and a dashed `proposed-border` outline (UI_DESIGN.md, S-10).
 - **Fit labels** use three words and three icons: ✓ "fits your limit" (`agreed`), ~ "may exceed your limit" (`proposed`), ✕ "over your limit" (`danger`). They differ in lightness as well as hue.
 - **Private** content always sits in a `private-bg` panel headed "Only you see this", with a lock icon.
+- **Chat (CR-01)** uses the same tokens: your own messages on `primary-soft`, others' on `surface`, Companion replies on `info-bg` under the name "Isla" and a "Companion" badge; a message that mentions you has a `private-text` outline; the unread marker and badge use `primary`, the mention badge `private-text`. The private Companion chat is headed by a `private-bg` "Only you see this" banner. Memory chips are text ("Used: Sunday mornings") on `surface-sunken`, or `private-bg` for personal entries.
 - **Map** route line uses `primary`; markers are numbered to match the text route. Attribution text uses `ink-muted` on `surface` (ADR-026, ADR-035).
 - **Dark mode:** not in the pilot (not asked for). Tokens are semantic so it can be added later without renaming.
 
@@ -77,6 +78,11 @@ Every text or control pair the screens use. Text needs 4.5:1 (AA); control bound
 | `focus` | `surface` | 3.0 |
 | `focus` | `surface-sunken` | 3.0 |
 | `on-dark` | `ink` | 4.5 |
+| `private-text` | `surface` | 4.5 |
+| `info-text` | `surface` | 4.5 |
+| `info-text` | `surface-sunken` | 4.5 |
+| `primary` | `surface-sunken` | 4.5 |
+| `on-primary` | `private-text` | 4.5 |
 
 ## Typography
 

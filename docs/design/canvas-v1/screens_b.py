@@ -22,6 +22,21 @@ def igo(n, name):
             f'font-size:14px;font-weight:600;text-decoration:none;white-space:nowrap">I\'d go if…</a>')
 
 
+def ask_privately(href=None):
+    """CR-01: "Ask Isla privately" entry on the plan (S-49)."""
+    return (f'<a href="{href or F("S-49")}" style="display:flex;gap:10px;align-items:center;padding:12px;border-radius:12px;border:1px solid {T["private"]};background:{T["private_bg"]};'
+            f'color:{T["private"]};text-decoration:none"><span style="flex:none">{icon("lock", 18, T["private"])}</span>'
+            f'<span style="flex:1"><span style="display:block;font-weight:600">Ask Isla privately</span>'
+            f'<span style="display:block;font-size:14px;line-height:20px;color:{T["ink"]}">Say what doesn\'t work for you in your own words. Only you see this chat.</span></span>{icon("chev", 18, T["private"])}</a>')
+
+
+def chat_peek():
+    """CR-01: the plan's chat with its unread count and mention (mobile: the Chat tab is the way in)."""
+    return (f'<a href="{F("S-48")}" style="display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;border:1px solid {T["border"]};background:{T["surface"]};color:{T["ink"]};text-decoration:none">'
+            f'{icon("chat", 20, T["primary"])}<span style="flex:1;min-width:0"><span style="display:block;font-size:14px;line-height:20px;font-weight:600">Chat · 4 new · Rohan mentioned you</span>'
+            f'<span style="display:block;font-size:14px;line-height:20px;color:{T["muted"]};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Arjun: Option A works for me</span></span>{icon("chev", 18, T["muted"])}</a>')
+
+
 def plan_stop(n, name, time, meta, cost, tag="", proposal=False):
     extra = f'<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">{igo(n, name)}</div>'
     return stop(n, name, time, meta, cost, extra=extra, tag=tag, kind="proposed" if proposal else "neutral")
@@ -50,11 +65,12 @@ def s10():
     totals = card(row(small("<strong style='color:#17211E'>Per person, whole outing</strong>"), p("<span class='tn'><strong>₹780–1,200</strong></span>", 16), justify="space-between")
                   + cap("Ranges come from the venue catalogue. Unknowns are not counted as zero."), pad=12, gap=4)
     usage = notice("Companion: 3 of 4 proposals left for this plan.", "info", "route")
+    ask = ask_privately()
     acts = (row(btn("Share invite", F("S-11"), "secondary", False, "share", False), wrap=True)
             + card(row(btn("Publish", None, "secondary", False, None, False).replace("<button", "<button disabled aria-describedby=\"pub-why\"").replace(f"color:{T['primary']}", f"color:{T['subtle']}"),
                        f'<p id="pub-why" style="margin:0;font-size:14px;line-height:20px;color:{T["muted"]}">Opens after the outing: share what your group changed.</p>', align="center"), pad=12))
     owner = row(link("Outing constraints", F("S-12"), 14), link("Edit stops", F("S-20"), 14), link("Close the plan", F("S-21"), 14), gap=16, wrap=True)
-    body = (hdr + prop + tabs2("route") + rt + cap(OSRM) + totals + usage + acts
+    body = (hdr + prop + chat_peek() + tabs2("route") + rt + cap(OSRM) + totals + usage + ask + acts
             + card(cap("Organizer tools (shown only to Rohan)") + owner, pad=12, gap=6))
     return phone("Plan", body, ws_top(F("S-33")), tabbar("plan"), h=1560)
 
@@ -151,7 +167,8 @@ def s15():
     body = (h("I'd go if…", 1, 22)
             + private_panel(cond_form()
                             + textarea("Or say it in your own words (optional)", "anything under 400 is fine, saving this month", "", "Private. Only used to suggest a value you confirm.", "note", 2)
-                            + btn("Turn my note into a value", None, "private", True, None, False))
+                            + btn("Turn my note into a value", None, "private", True, None, False)
+                            + f'<p style="margin:0;font-size:14px;line-height:20px">Rather say it in your own words? <a href="{F("S-49")}" style="color:{T["private"]};font-weight:600">Tell Isla privately</a>. You confirm the value it suggests here.</p>')
             + small("The group sees only that <strong>someone</strong> has a condition on this stop, never what it is or who set it."))
     bar = actionbar(btn("Save and ask for options", V("S-16-run")), btn("Cancel", F("S-10"), "ghost"))
     return phone("I'd go if…", body, topbar("Roastery Lane", back=F("S-10")), bar, h=1360)
@@ -183,13 +200,13 @@ def s16run():
                  f'<li><strong>The plan changed while we were working.</strong> Ask again on the latest revision</li>'
                  f'<li><strong>Proposals used up:</strong> the agreed plan, manual edits and rule-based options remain</li>'
                  f'<li><strong>Reconnecting…</strong> then the same step</li><li><strong>Stopped</strong> · Start again</li></ul>', gap=6)
-    body = (h("A change to Roastery Lane", 1, 22) + small("Started by Meera's condition · on revision 1") + rp
+    body = (h("A change to Roastery Lane", 1, 22) + small("Started by a condition on this stop · on revision 1. Who set it, and what it is, stay private.") + rp
             + f'<div aria-hidden="true" style="display:flex;flex-direction:column;gap:8px">{skeleton(120)}{skeleton(120)}</div>' + other
             + link("See the result", F("S-16"), 14))
     return phone("Proposal running", body, topbar("Proposal", back=F("S-10")), h=1000)
 
 
-def option(letter, title, change, spend, travel, fitkind, notes_, fresh, href):
+def option(letter, title, change, spend, travel, fitkind, notes_, fresh, href, chips=""):
     return (f'<article style="background:{T["surface"]};border:1px solid {T["border"]};border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px">'
             + row(badge(f"Option {letter}", "proposed"), cap(fresh), justify="space-between")
             + h(title, 2, 18)
@@ -199,7 +216,22 @@ def option(letter, title, change, spend, travel, fitkind, notes_, fresh, href):
               f'<dt style="color:{T["muted"]}">Travel</dt><dd class="tn" style="margin:0">{travel}</dd></dl>'
             + private_panel(row(fit(fitkind)) + small(notes_[0]), "Your fit · only you see this")
             + f'<ul style="margin:0;padding-left:18px;font-size:14px;line-height:20px;color:{T["muted"]}">' + "".join(f"<li>{n}</li>" for n in notes_[1:]) + "</ul>"
-            + btn("See what changes", href, "primary", True, None, False) + "</article>")
+            + chips + btn("See what changes", href, "primary", True, None, False) + "</article>")
+
+
+def _chips(*names):
+    from chat import mem_chips
+    return mem_chips(*names)
+
+
+S16_CHIPS_A = _chips("Sunday mornings", "Walking between stops")
+S16_CHIPS_B = _chips("Sunday mornings")
+
+
+def s16_source():
+    """CR-01: where the request came from (R-142)."""
+    return (f'<p style="margin:0;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px;line-height:20px;color:{T["muted"]}">'
+            f'{icon("chat", 16, T["muted"])}<span>From I\'d go if… on this stop · <a href="{F("S-48")}">also asked in the chat by Kabir</a></span></p>')
 
 
 @reg("S-16", "Proposal: compare the smallest change", 1440)
@@ -207,13 +239,14 @@ def s16():
     a = option("A", "Swap to Kaapi Katte", "Replace stop 3 with filter coffee at Kaapi Katte, 12th Main, 10:30 am",
                "₹120–160 at this stop · whole outing ₹300–660", "Walk 5 min instead of 8; auto 14 min instead of 12 · ends about 25 min earlier",
                "fits", ["Kaapi Katte fits your ₹400 limit.", "Hours checked 2 days ago from the venue's own page",
-                        "A 30-minute stop instead of 60, so the bookshop is reached at 11:20 am"], "Sources checked 2 days ago", F("S-17"))
+                        "A 30-minute stop instead of 60, so the bookshop is reached at 11:20 am"], "Sources checked 2 days ago", F("S-17"), S16_CHIPS_A)
     b = option("B", "Keep Roastery Lane, one pour-over", "Same stop, a single pour-over instead of the tasting flight",
                "₹350–450 at this stop · whole outing ₹530–950", "No change",
                "may", ["The range crosses your ₹400 limit, so it may go over.", "Provisional: price from the menu photo, 3 weeks old",
-                       "Tasting flight not included"], "Menu 3 weeks old", F("S-17"))
+                       "Tasting flight not included"], "Menu 3 weeks old", F("S-17"), S16_CHIPS_B)
     body = (h("Two smaller changes for Roastery Lane", 1, 22)
             + small("At most two options. Everything else in the plan stays as agreed. Unknowns are marked, not hidden.")
+            + s16_source()
             + row(badge("3 of 5 answered", "neutral"), badge("1 condition on this stop", "private", "lock"), wrap=True)
             + a + b
             + cap("Below 600 px the options are a list; wider, side by side. Changes are named in words, never shown by colour alone."))
@@ -284,16 +317,20 @@ def s17stale():
 def s18():
     def m(name, status, kind, own=False):
         rm = btn("Remove", None, "ghost", False, None, False) if own else ""
-        return (f'<li style="list-style:none;display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid {T["border"]}">'
-                f'<span aria-hidden="true" style="width:36px;height:36px;border-radius:999px;background:{T["primary_soft"]};color:{T["primary"]};display:inline-flex;align-items:center;justify-content:center;font-weight:700">{name[0]}</span>'
-                f'<div style="flex:1"><span style="display:block;font-weight:600">{name}</span>{badge(status, kind)}</div>{rm}</li>')
+        if not name.startswith("Rohan"):
+            rm = (f'<a href="{V("S-48-mention")}" aria-label="Mention {name} in chat" style="display:inline-flex;align-items:center;gap:4px;min-height:40px;padding:0 10px;border-radius:10px;'
+                  f'border:1px solid {T["border_strong"]};color:{T["primary"]};font-size:14px;font-weight:600;text-decoration:none">{icon("at", 16, T["primary"])}Mention</a>') + rm
+        acts = f'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">{rm}</div>' if rm else ""
+        return (f'<li style="list-style:none;display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid {T["border"]}">'
+                f'<span aria-hidden="true" style="flex:none;width:36px;height:36px;border-radius:999px;background:{T["primary_soft"]};color:{T["primary"]};display:inline-flex;align-items:center;justify-content:center;font-weight:700">{name[0]}</span>'
+                f'<div style="flex:1;min-width:0"><span style="display:block;font-weight:600">{name}</span>{badge(status, kind)}{acts}</div></li>')
     body = (h("Who answered", 1, 22)
             + card(p("<strong class='tn'>3 of 5 answered</strong> on option A", 18) + small("1 condition on Roastery Lane. What it is and whose it is stays private."), gap=4)
             + f'<ul aria-live="polite" style="margin:0;padding:0">'
             + m("Rohan (organizer)", "Accepted", "agreed") + m("Meera", "Accepted", "agreed", True)
             + m("Kabir", "Answered, not accepted", "neutral", True) + m("Divya", "Not answered yet", "neutral", True)
             + m("Arjun", "Hasn't confirmed this revision", "proposed", True) + "</ul>"
-            + cap("Remove is shown only to the organizer. Members see “Leave this plan” instead.")
+            + cap("Mention opens the chat with @name filled in. It never answers for them. Remove is shown only to the organizer; members see “Leave this plan” instead.")
             + btn("Leave this plan", None, "danger", True, None, False))
     return phone("Group", body, ws_top(), tabbar("group"), h=1060)
 
@@ -307,7 +344,7 @@ def s19():
     body = (h("What changed", 1, 22)
             + rv("Revision 2 · agreed", "Today, 10:14 am", ["Roastery Lane replaced by Kaapi Katte", "Paper Kite Books moved to 11:20 am"], "agreed",
                  "Accepted by Rohan, Meera · sources checked 2 days ago")
-            + rv("Proposal · option B", "Today, 10:02 am", ["Single pour-over at Roastery Lane"], "neutral", "Superseded by revision 2")
+            + rv("Proposal · option B", "Today, 9:50 am", ["Single pour-over at Roastery Lane"], "neutral", "Superseded by revision 2")
             + rv("Proposal · earlier", "Yesterday", ["Move breakfast to 9:00 am"], "neutral", "Expired: no second yes in 48 h")
             + rv("Revision 1", "Yesterday, 9:40 pm", [f"Started from {GUIDE_TITLE}, version 2"], "neutral", "Created by Rohan")
             + cap("Never shows anyone's private condition.")

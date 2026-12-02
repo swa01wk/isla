@@ -94,15 +94,22 @@ def grid2(*items):
 
 @reg("S-34", "Moderation", 1000)
 def s34():
-    q = table(["Case", "Reason", "Content", "Age", "State"], [
-        ["R-2041", "Personal details", f'<a href="{F("S-34")}">Guide: {GUIDE_TITLE}</a>', "12 min", tag("Hidden pending")],
-        ["R-2038", "Inaccurate", "Correction to Ulsoor Lake morning", "3 h", tag("Open")],
-        ["R-2030", "Abusive", "Guide: CMH Road bookshops", "1 d", tag("Open")]], "3 open cases, oldest first")
+    q = table(["Case", "Type", "Reason", "Content", "Age", "State"], [
+        ["M-3107", tag("Message"), "Personal details", "Chat message, 10:20 am", "4 min", tag("Hidden pending")],
+        ["R-2041", tag("Guide"), "Personal details", f'<a href="{F("S-34")}">Guide: {GUIDE_TITLE}</a>', "12 min", tag("Hidden pending")],
+        ["R-2038", tag("Correction"), "Inaccurate", "Correction to Ulsoor Lake morning", "3 h", tag("Open")],
+        ["R-2030", tag("Guide"), "Abusive", "Guide: CMH Road bookshops", "1 d", tag("Open")]], "4 open cases, newest first")
+    msgcase = wb("Case M-3107 · reported message", kv([("Reported", "Today 10:24 am · reason: exposes someone's personal details"),
+                                                       ("Message", "“Divya's flat is the one above the bakery on 12th Main, we could all meet there after”"),
+                                                       ("Author and time", "Member #212 · today 10:20 am"),
+                                                       ("Not shown", "The rest of the chat, the plan, other members")])
+                 + '<div style="display:flex;gap:8px;flex-wrap:wrap">' + "".join(wbtn(x) for x in ["Keep hidden", "Restore", "Block user"]) + "</div>"
+                 + wfield("Reason (required for every action)") + f'<p style="margin:0;color:{G["mid"]}">Only this message is visible to operators. Every action is audited.</p>')
     det = wb("Case R-2041", kv([("Reported", "Today 9:58 am · reason: shows my personal details"), ("Content snapshot", "Guide v2, hash 7f3a…c1 (frozen at report)"),
                                 ("History", "Auto-hidden 9:58 am"), ("Private workspaces", "Not visible to operators")])
              + '<div style="display:flex;gap:8px;flex-wrap:wrap">' + "".join(wbtn(x) for x in ["Restore", "Edit", "Unpublish", "Revoke links", "Block user", "Remove media"]) + "</div>"
              + wfield("Reason (required for every action)") + f'<p style="margin:0;color:{G["mid"]}">Every action is audited.</p>')
-    return console("S-34", "ops", "Moderation", "Reports by age and reason", q + det, wbtn("Controls", F("S-35")))
+    return console("S-34", "ops", "Moderation", "Reports of guides, corrections and chat messages", q + grid2(msgcase, det), wbtn("Controls", F("S-35")))
 
 
 @reg("S-35", "Controls", 860)
@@ -111,7 +118,11 @@ def s35():
         ["Public link", "isla.app/e/7KQ2", tag("Off"), "Today 10:01", wbtn("Release…")],
         ["Job kind", "outcome-email", tag("On"), "—", wbtn("Switch off")],
         ["Agent task", "propose_change", tag("On"), "—", wbtn("Switch off")],
-        ["Tool", "venue_hours_lookup", tag("On"), "—", wbtn("Switch off")]])
+        ["Tool", "venue_hours_lookup", tag("On"), "—", wbtn("Switch off")],
+        ["Chat posting", "Plan w-8812 (reading continues)", tag("Off"), "Today 10:30", wbtn("Release…")],
+        ["Chat posting", "Everywhere (reading continues)", tag("On"), "—", wbtn("Switch off")],
+        ["Companion replies", "Group and private chats", tag("On"), "—", wbtn("Switch off")],
+        ["Memory", "Saving and using entries", tag("On"), "—", wbtn("Switch off")]])
     rel = wb("Release isla.app/e/7KQ2", wfield("Remediation check", "Personal details removed in v3; checked by Priya") + wbtn("Release", None, True)
              + f'<p style="margin:0;color:{G["mid"]}">Blocked until a remediation check is recorded.</p>')
     em = wb("Emails with unknown outcome (never retried)", table(["Sent", "Kind", "To", ""], [["Today 8:00", "Outcome request", "member #41", wbtn("Mark reviewed")]]))
